@@ -14,6 +14,9 @@ export function optimizedImageUrl(src: string, width: number, quality = 65): str
       url.hostname.endsWith('.supabase.co') &&
       url.pathname.includes('/storage/v1/object/public/')
     ) {
+      // Keep the Storage URL for live fleet images to avoid new image transformation usage.
+      if (/^\/storage\/v1\/object\/public\/vehicle-(photos|media)\//.test(url.pathname)) return src;
+
       url.pathname = url.pathname.replace(
         '/storage/v1/object/public/',
         '/storage/v1/render/image/public/',

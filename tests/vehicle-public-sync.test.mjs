@@ -14,8 +14,8 @@ const projectUrl = 'https://example.supabase.co';
 const coverUrl = `${projectUrl}/storage/v1/object/public/vehicle-photos/company/${vehicleId}/cover.jpg`;
 const galleryUrl = `${projectUrl}/storage/v1/object/public/vehicle-media/company/${vehicleId}/vehicle_photos/one.jpg`;
 
-test('public vehicle payload uses same-origin versioned image proxy URLs', () => {
-  const refs = pruneExternalRefs(vehicleId, {
+test('public vehicle payload uses versioned Supabase Storage URLs', () => {
+  const refs = pruneExternalRefs({
     coverImageUrl: coverUrl,
     vehiclePhotoUpdatedAt: '2026-08-03T09:27:42.641Z',
     secret_internal_note: 'must not leak',
@@ -29,25 +29,35 @@ test('public vehicle payload uses same-origin versioned image proxy URLs', () =>
       },
       { id: 'document-1', category: 'registration', fileUrl: 'https://private.example/doc.pdf' },
     ],
-  }, '2026-08-03T09:28:08.774Z');
+  }, '2026-08-03T09:28:08.774Z', projectUrl);
 
-  assert.match(refs.coverImageUrl, /^\/api\/vehicles\?/);
-  assert.match(refs.coverImageUrl, /vehicleId=5e55fb77-5c0c-4111-a80f-85fd62a6c15b/);
-  assert.match(refs.coverImageUrl, /v=2026-08-03T09%3A27%3A42.641Z/);
+  assert.equal(refs.coverImageUrl, `${coverUrl}?cacheNonce=2026-08-03T09%3A27%3A42.641Z`);
   assert.equal(refs.mediaFiles.length, 1);
-  assert.match(refs.mediaFiles[0].fileUrl, /mediaId=media-1/);
+  assert.equal(refs.mediaFiles[0].fileUrl, `${galleryUrl}?cacheNonce=2026-08-03T09%3A28%3A08.774Z`);
   assert.equal('secret_internal_note' in refs, false);
-  assert.equal(JSON.stringify(refs).includes('supabase.co'), false);
 });
 
 test('public vehicle image URL falls back to the vehicle update timestamp', () => {
   const refs = pruneExternalRefs(
-    vehicleId,
     { coverImageUrl: coverUrl },
     '2026-08-03T09:28:08.774Z',
+    projectUrl,
   );
 
-  assert.match(refs.coverImageUrl, /v=2026-08-03T09%3A28%3A08.774Z/);
+  assert.match(refs.coverImageUrl, /cacheNonce=2026-08-03T09%3A28%3A08.774Z/);
+});
+
+test('public vehicle payload excludes private and external image URLs', () => {
+  const refs = pruneExternalRefs({
+    coverImageUrl: `${projectUrl}/storage/v1/object/sign/vehicle-photos/private.jpg?token=secret`,
+    mediaFiles: [
+      { id: 'external', category: 'vehicle_photos', fileUrl: 'https://other.example/cover.jpg' },
+      { id: 'gallery', category: 'vehicle_photos', fileUrl: galleryUrl },
+    ],
+  }, '', projectUrl);
+
+  assert.equal(refs.coverImageUrl, galleryUrl);
+  assert.deepEqual(refs.mediaFiles.map((file) => file.fileUrl), [galleryUrl]);
 });
 
 test('public vehicle payload exposes the customer monthly price without leaking owner settlement cost', () => {
