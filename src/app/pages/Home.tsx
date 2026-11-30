@@ -7,6 +7,7 @@ import { useSEO } from '@/hooks/useSEO';
 import { trackCtaClick, trackVehicleClick, trackZaloClick } from '@/lib/analytics';
 import { vehicleImageAlt } from '@/lib/imageAlt';
 import { optimizedImageSrcSet, optimizedImageUrl } from '@/lib/imageUrl';
+import { loadPublicBlogCards, type BlogPostCard } from '@/lib/publicBlogPosts';
 import { formatPrice, type Car as CarModel } from '@/data/cars';
 import { wave2LocalRentalAreas } from '@/data/localRentalExpansionAreas';
 import {
@@ -230,39 +231,14 @@ const homeFaqs = [
   },
 ];
 
-interface Post {
-  _id: string;
-  title: string;
-  slug: { current: string };
-  publishedAt: string;
-  excerpt?: string;
-  mainImageUrl?: string;
-  categories?: string[];
-}
-
 // Fallback images for blog posts without mainImage
 const BLOG_FALLBACKS = [
   'https://images.unsplash.com/photo-1503376780353-7e6692767b70?w=1200&q=80', // car on road
   'https://images.unsplash.com/photo-1449965408869-eaa3f722e40d?w=1200&q=80', // night driving
   'https://images.unsplash.com/photo-1502877338535-766e1452684a?w=1200&q=80', // mountain road
 ];
-function blogImage(post: Post, index: number): string {
+function blogImage(post: BlogPostCard, index: number): string {
   return post.mainImageUrl ?? BLOG_FALLBACKS[index % BLOG_FALLBACKS.length];
-}
-
-async function fetchPostList(path: string): Promise<Post[]> {
-  const res = await fetch(path);
-  if (!res.ok) throw new Error(`HTTP ${res.status}`);
-
-  const contentType = res.headers.get('content-type') || '';
-  const body = await res.text();
-  if (!contentType.includes('json') && body.trimStart().startsWith('<')) {
-    throw new Error(`Expected JSON from ${path}, received HTML`);
-  }
-
-  const data = JSON.parse(body) as unknown;
-  if (!Array.isArray(data)) throw new Error(`Expected post array from ${path}`);
-  return data as Post[];
 }
 
 export default function Home() {
@@ -274,7 +250,7 @@ export default function Home() {
     canonical: 'https://www.carmatch.vn/',
   });
 
-  const [posts, setPosts] = useState<Post[]>([]);
+  const [posts, setPosts] = useState<BlogPostCard[]>([]);
   const { cars, loading } = useVehicles();
   const { promotions } = usePromotions();
   const [promoIndex, setPromoIndex] = useState(0);
@@ -294,15 +270,10 @@ export default function Home() {
 
     async function loadPosts() {
       try {
-        const data = await fetchPostList('/api/posts');
-        if (!cancelled) setPosts(data.slice(0, 3));
+        const data = await loadPublicBlogCards('latest');
+        if (!cancelled) setPosts(data);
       } catch {
-        try {
-          const data = await fetchPostList('/data/blog-posts.json');
-          if (!cancelled) setPosts(data.slice(0, 3));
-        } catch {
-          if (!cancelled) setPosts([]);
-        }
+        if (!cancelled) setPosts([]);
       }
     }
 

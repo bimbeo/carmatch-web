@@ -6,17 +6,7 @@ import ZaloFAB from '../components/ZaloFAB';
 import MobileConversionBar from '../components/MobileConversionBar';
 import { useSEO } from '@/hooks/useSEO';
 import { optimizedImageSrcSet, optimizedImageUrl } from '@/lib/imageUrl';
-
-interface Post {
-  _id: string;
-  title: string;
-  slug: { current: string };
-  publishedAt: string;
-  excerpt: string;
-  mainImageUrl: string | null;
-  categories: string[];
-  author: string;
-}
+import { loadPublicBlogCards, type BlogPostCard } from '@/lib/publicBlogPosts';
 
 const guideTopics = [
   {
@@ -102,21 +92,6 @@ function formatDate(dateStr: string) {
   });
 }
 
-async function fetchPostList(path: string): Promise<Post[]> {
-  const res = await fetch(path);
-  if (!res.ok) throw new Error(`HTTP ${res.status}`);
-
-  const contentType = res.headers.get('content-type') || '';
-  const body = await res.text();
-  if (!contentType.includes('json') && body.trimStart().startsWith('<')) {
-    throw new Error(`Expected JSON from ${path}, received HTML`);
-  }
-
-  const data = JSON.parse(body) as unknown;
-  if (!Array.isArray(data)) throw new Error(`Expected post array from ${path}`);
-  return data as Post[];
-}
-
 export default function Blog() {
   useSEO({
     title: 'Blog — Kinh Nghiệm Thuê Xe & Ô Tô Hà Nội | Car Match',
@@ -124,7 +99,7 @@ export default function Blog() {
     canonical: 'https://www.carmatch.vn/blog',
   });
 
-  const [posts, setPosts] = useState<Post[]>([]);
+  const [posts, setPosts] = useState<BlogPostCard[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -133,15 +108,10 @@ export default function Blog() {
 
     async function loadPosts() {
       try {
-        const data = await fetchPostList('/api/posts');
+        const data = await loadPublicBlogCards('all');
         if (!cancelled) setPosts(data);
       } catch {
-        try {
-          const data = await fetchPostList('/data/blog-posts.json');
-          if (!cancelled) setPosts(data);
-        } catch {
-          if (!cancelled) setError('Không thể tải bài viết. Vui lòng thử lại sau.');
-        }
+        if (!cancelled) setError('Không thể tải bài viết. Vui lòng thử lại sau.');
       } finally {
         if (!cancelled) setLoading(false);
       }

@@ -188,27 +188,28 @@ function isVehicleImageMedia(file) {
   );
 }
 
-function imageProxyUrl(vehicleId, params = {}) {
-  const query = new URLSearchParams({ vehicleId: String(vehicleId) });
-  if (params.mediaId) query.set('mediaId', String(params.mediaId));
-  if (params.version) query.set('v', String(params.version));
-  return `/api/vehicles?${query.toString()}`;
-}
-
 export function isAllowedPublicVehicleImageUrl(value, configuredSupabaseUrl = supabaseUrl) {
   try {
     const imageUrl = new URL(String(value || ''));
     const projectUrl = new URL(String(configuredSupabaseUrl || ''));
-    if (imageUrl.protocol !== 'https:' || imageUrl.origin !== projectUrl.origin) return false;
+    if (imageUrl.protocol !== 'https:' || imageUrl.origin !== projectUrl.origin ||
+        imageUrl.username || imageUrl.password) return false;
     return (
-      imageUrl.pathname.includes('/storage/v1/object/public/vehicle-photos/') ||
-      imageUrl.pathname.includes('/storage/v1/object/public/vehicle-media/') ||
-      imageUrl.pathname.includes('/storage/v1/render/image/public/vehicle-photos/') ||
-      imageUrl.pathname.includes('/storage/v1/render/image/public/vehicle-media/')
+      imageUrl.pathname.startsWith('/storage/v1/object/public/vehicle-photos/') ||
+      imageUrl.pathname.startsWith('/storage/v1/object/public/vehicle-media/') ||
+      imageUrl.pathname.startsWith('/storage/v1/render/image/public/vehicle-photos/') ||
+      imageUrl.pathname.startsWith('/storage/v1/render/image/public/vehicle-media/')
     );
   } catch {
     return false;
   }
+}
+
+function publicVehicleImageUrl(source, version, configuredSupabaseUrl) {
+  if (!isAllowedPublicVehicleImageUrl(source, configuredSupabaseUrl)) return '';
+  const url = new URL(source);
+  if (version) url.searchParams.set('cacheNonce', String(version));
+  return url.href;
 }
 
 export function resolveVehicleImageSource(externalRefs, mediaId = '') {
@@ -283,29 +284,27 @@ async function serveVehicleImage(req, res) {
   return res.status(200).send(image);
 }
 
-export function pruneExternalRefs(vehicleId, externalRefs, vehicleUpdatedAt = '') {
+export function pruneExternalRefs(externalRefs, vehicleUpdatedAt = '', configuredSupabaseUrl = supabaseUrl) {
   const refs = externalRefs && typeof externalRefs === 'object' ? externalRefs : {};
   const mediaFiles = Array.isArray(refs.mediaFiles)
     ? refs.mediaFiles
         .filter(isVehicleImageMedia)
         .filter((file) => file.id)
+        .flatMap((file) => {
+          const fileUrl = publicVehicleImageUrl(
+            file.fileUrl, file.uploadedAt || refs.mediaUpdatedAt || vehicleUpdatedAt, configuredSupabaseUrl,
+          );
+          return fileUrl ? [{ category: 'vehicle_photos', fileUrl, mimeType: file.mimeType || 'image/jpeg' }] : [];
+        })
         .slice(0, 8)
-        .map((file) => ({
-          category: 'vehicle_photos',
-          fileUrl: imageProxyUrl(vehicleId, {
-            mediaId: file.id,
-            version: file.uploadedAt || refs.mediaUpdatedAt || vehicleUpdatedAt,
-          }),
-          mimeType: file.mimeType || 'image/jpeg',
-        }))
     : [];
-  const hasCover = Boolean(
-    refs.coverImageUrl || refs.vehiclePhotoUrl || refs.imageUrl || refs.image_url || mediaFiles[0],
-  );
   const coverVersion = refs.vehiclePhotoUpdatedAt || refs.mediaUpdatedAt || vehicleUpdatedAt;
+  const coverImageUrl = publicVehicleImageUrl(
+    resolveVehicleImageSource(refs), coverVersion, configuredSupabaseUrl,
+  ) || mediaFiles[0]?.fileUrl;
 
   return {
-    ...(hasCover ? { coverImageUrl: imageProxyUrl(vehicleId, { version: coverVersion }) } : {}),
+    ...(coverImageUrl ? { coverImageUrl } : {}),
     ...(mediaFiles.length > 0 ? { mediaFiles } : {}),
   };
 }
@@ -330,7 +329,7 @@ export function pruneVehicle(vehicle) {
       : Array.isArray(vehicle.seo_slug_aliases) ? vehicle.seo_slug_aliases : [],
     inventory_count: vehicle.inventory_count ?? 1,
     available_inventory_count: vehicle.available_inventory_count ?? 0,
-    external_refs: pruneExternalRefs(vehicle.id, vehicle.external_refs, vehicle.updated_at),
+    external_refs: pruneExternalRefs(vehicle.external_refs, vehicle.updated_at),
     vehicle_models: vehicle.vehicle_models
       ? {
           make: vehicle.vehicle_models.make ?? null,

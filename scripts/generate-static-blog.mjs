@@ -3291,7 +3291,7 @@ async function writeStaticVehicleData(vehicles) {
   );
 }
 
-function prunePostForClient(post) {
+function blogCardForClient(post) {
   return {
     _id: post._id,
     title: post.title,
@@ -3301,6 +3301,12 @@ function prunePostForClient(post) {
     mainImageUrl: post.mainImageUrl || null,
     categories: post.categories || [],
     author: post.author || 'Car Match',
+  };
+}
+
+function prunePostForClient(post) {
+  return {
+    ...blogCardForClient(post),
     body: post.body || [],
     bodyHtml: deTemplateDirectAnswer(post.bodyHtml || ''),
     seoTitle: post.seoTitle || undefined,
@@ -3320,12 +3326,14 @@ function prunePostForClient(post) {
 }
 
 async function writeStaticBlogData(posts) {
-  await mkdir(path.join(distDir, 'data'), { recursive: true });
-  await writeFile(
-    path.join(distDir, 'data', 'blog-posts.json'),
-    JSON.stringify(posts.map(prunePostForClient)),
-    'utf8',
-  );
+  const dataDir = path.join(distDir, 'data');
+  await mkdir(dataDir, { recursive: true });
+  const cards = posts.map(blogCardForClient);
+  await Promise.all([
+    writeFile(path.join(dataDir, 'blog-posts.json'), JSON.stringify(posts.map(prunePostForClient)), 'utf8'),
+    writeFile(path.join(dataDir, 'blog-cards.json'), JSON.stringify(cards), 'utf8'),
+    writeFile(path.join(dataDir, 'blog-latest.json'), JSON.stringify(cards.slice(0, 3)), 'utf8'),
+  ]);
 }
 
 async function createReactSsrRenderer() {
