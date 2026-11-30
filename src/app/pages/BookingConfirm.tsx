@@ -26,6 +26,7 @@ const BANK_ID = cleanBankValue(import.meta.env.VITE_BANK_ID || 'MB');
 const BANK_ACCOUNT_RAW = cleanBankValue(import.meta.env.VITE_BANK_ACCOUNT || '');
 const BANK_ACCOUNT = BANK_ACCOUNT_RAW === '0399118989' ? '' : BANK_ACCOUNT_RAW;
 const BANK_NAME = cleanBankValue(import.meta.env.VITE_BANK_ACCOUNT_NAME || 'CONG TY TNHH CAR MATCH');
+const BOOKING_STATUS_REFRESH_MS = 60_000;
 
 function buildVietQR(amount: number, info: string): string {
   const encodedInfo = encodeURIComponent(info);
@@ -64,6 +65,7 @@ export default function BookingConfirm() {
   const [inputRef, setInputRef] = useState(refParam.toUpperCase());
   const [inputPhone, setInputPhone] = useState(phoneParam);
   const [data, setData] = useState<BookingData | null>(null);
+  const [lookupTarget, setLookupTarget] = useState<{ ref: string; phone: string } | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [copied, setCopied] = useState(false);
@@ -71,46 +73,62 @@ export default function BookingConfirm() {
   const [proofLoading, setProofLoading] = useState(false);
   const [proofError, setProofError] = useState('');
   const trackedElectricConfirmationRef = useRef('');
+  const activeLookupRef = useRef<AbortController | null>(null);
 
   const lookup = useCallback(async (ref: string, phone: string, silent = false) => {
-    if (!ref.trim()) {
+    const target = { ref: ref.trim().toUpperCase(), phone: phone.trim() };
+    if (!target.ref) {
       setError('Vui lòng nhập mã booking');
       return;
     }
-    if (!phone.trim()) {
+    if (!target.phone) {
       setError('Vui lòng nhập số điện thoại đã đặt xe');
       return;
     }
-    if (!silent) setLoading(true);
+
+    if (silent && activeLookupRef.current) return;
+    activeLookupRef.current?.abort();
+    const controller = new AbortController();
+    activeLookupRef.current = controller;
+    if (!silent) {
+      setLoading(true);
+      setData(null);
+      setLookupTarget(null);
+    }
     setError('');
-    if (!silent) setData(null);
     try {
-      const qs = new URLSearchParams({
-        ref: ref.trim().toUpperCase(),
-        phone: phone.trim(),
-      });
-      const res = await fetch(`/api/bookings?${qs.toString()}`);
+      const qs = new URLSearchParams(target);
+      const res = await fetch(`/api/bookings?${qs.toString()}`, { signal: controller.signal });
       const json = await res.json();
+      if (controller.signal.aborted) return;
       if (!res.ok) throw new Error(json.error || 'Không tìm thấy');
       setData(json);
+      if (!silent) setLookupTarget(target);
     } catch (e: unknown) {
-      setError((e as Error).message || 'Lỗi tra cứu, thử lại sau');
+      if (!controller.signal.aborted) {
+        setError((e as Error).message || 'Lỗi tra cứu, thử lại sau');
+      }
     } finally {
-      if (!silent) setLoading(false);
+      if (activeLookupRef.current === controller) {
+        activeLookupRef.current = null;
+        if (!silent) setLoading(false);
+      }
     }
   }, []);
+
+  useEffect(() => () => activeLookupRef.current?.abort(), []);
 
   useEffect(() => {
     if (refParam && phoneParam) void lookup(refParam, phoneParam);
   }, [lookup, phoneParam, refParam]);
 
   useEffect(() => {
-    if (!data?.requires_confirmation || !inputRef || !inputPhone) return;
+    if (!data?.requires_confirmation || !lookupTarget) return;
     const timer = window.setInterval(() => {
-      void lookup(inputRef, inputPhone, true);
-    }, 12_000);
+      if (!document.hidden) void lookup(lookupTarget.ref, lookupTarget.phone, true);
+    }, BOOKING_STATUS_REFRESH_MS);
     return () => window.clearInterval(timer);
-  }, [data?.requires_confirmation, inputPhone, inputRef, lookup]);
+  }, [data?.requires_confirmation, lookupTarget, lookup]);
 
   useEffect(() => {
     if (data) trackLocalRentalConfirmation(data.booking_ref, data.status);
@@ -141,7 +159,7 @@ export default function BookingConfirm() {
   };
 
   const uploadProof = async () => {
-    if (!data || !proofFile) return;
+    if (!data || !proofFile || !lookupTarget) return;
     setProofLoading(true);
     setProofError('');
     try {
@@ -156,7 +174,7 @@ export default function BookingConfirm() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           booking_ref: data.booking_ref,
-          phone: inputPhone.trim(),
+          phone: lookupTarget.phone,
           file_base64: base64,
           file_name: proofFile.name,
         }),
@@ -164,7 +182,7 @@ export default function BookingConfirm() {
       const json = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(json.error || 'Không tải được ảnh chuyển khoản');
       setProofFile(null);
-      await lookup(inputRef, inputPhone, true);
+      await lookup(lookupTarget.ref, lookupTarget.phone, true);
     } catch (e: unknown) {
       setProofError(e instanceof Error ? e.message : 'Không tải được ảnh chuyển khoản');
     } finally {
@@ -252,13 +270,13 @@ export default function BookingConfirm() {
                 </div>
               </div>
 
-              {data.requires_confirmation && (
+              {data.requires_confirmation && lookupTarget && (
                 <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
                   <p className="font-bold">Car Match đang kiểm tra lịch và giờ bàn giao</p>
-                  <p className="mt-1 text-xs leading-relaxed">Trang này tự cập nhật. Khi nhân viên xác nhận xe còn trống, mã QR đặt cọc sẽ xuất hiện ngay tại đây.</p>
+                  <p className="mt-1 text-xs leading-relaxed">Trạng thái tự cập nhật mỗi phút khi anh chị đang xem trang. Khi lịch xe được xác nhận, mã QR đặt cọc sẽ xuất hiện tại đây.</p>
                   <button
                     type="button"
-                    onClick={() => void lookup(inputRef, inputPhone)}
+                    onClick={() => void lookup(lookupTarget.ref, lookupTarget.phone)}
                     disabled={loading}
                     className="mt-3 rounded-lg border border-amber-300 bg-white px-3 py-2 text-xs font-semibold text-amber-800 hover:bg-amber-100 disabled:opacity-50"
                   >

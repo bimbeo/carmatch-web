@@ -11,8 +11,6 @@ const supabase = supabaseUrl && supabaseServerKey
     })
   : null;
 
-const MAX_IMAGE_BYTES = 15 * 1024 * 1024;
-const FETCH_TIMEOUT_MS = 12_000;
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const PUBLIC_SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const SITE_URL = 'https://www.carmatch.vn';
@@ -232,18 +230,11 @@ export function resolveVehicleImageSource(externalRefs, mediaId = '') {
   );
 }
 
-async function fetchImage(url) {
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
-  try {
-    return await fetch(url, { signal: controller.signal });
-  } finally {
-    clearTimeout(timeout);
-  }
-}
-
 async function serveVehicleImage(req, res) {
-  if (req.method !== 'GET') return res.status(405).json({ error: 'Method not allowed' });
+  if (req.method !== 'GET' && req.method !== 'HEAD') {
+    res.setHeader('Allow', 'GET, HEAD');
+    return res.status(405).json({ error: 'Method not allowed' });
+  }
 
   const vehicleId = String(req.query?.vehicleId || '').trim();
   const mediaId = String(req.query?.mediaId || '').trim();
@@ -253,7 +244,7 @@ async function serveVehicleImage(req, res) {
 
   const { data: vehicle, error } = await supabase
     .from('vehicles')
-    .select('id,external_refs,published,seo_indexable')
+    .select('external_refs,published,seo_indexable,updated_at')
     .eq('id', vehicleId)
     .maybeSingle();
   if (error) throw error;
@@ -261,27 +252,17 @@ async function serveVehicleImage(req, res) {
     return res.status(404).json({ error: 'Vehicle image not found' });
   }
 
-  const sourceUrl = resolveVehicleImageSource(vehicle.external_refs, mediaId);
-  if (!sourceUrl || !isAllowedPublicVehicleImageUrl(sourceUrl)) {
+  const refs = vehicle.external_refs;
+  const coverVersion = mediaId ? undefined : refs?.vehiclePhotoUpdatedAt;
+  const version = coverVersion || refs?.mediaUpdatedAt || vehicle.updated_at;
+  const location = publicVehicleImageUrl(resolveVehicleImageSource(refs, mediaId), version, supabaseUrl);
+  if (!location) {
     return res.status(404).json({ error: 'Vehicle image not found' });
   }
 
-  const response = await fetchImage(sourceUrl);
-  if (!response.ok) return res.status(502).json({ error: 'Vehicle image unavailable' });
-  const contentType = String(response.headers.get('content-type') || '').toLowerCase();
-  const contentLength = Number(response.headers.get('content-length') || 0);
-  if (!contentType.startsWith('image/') || contentLength > MAX_IMAGE_BYTES) {
-    return res.status(415).json({ error: 'Invalid vehicle image' });
-  }
-
-  const image = Buffer.from(await response.arrayBuffer());
-  if (image.length > MAX_IMAGE_BYTES) return res.status(413).json({ error: 'Vehicle image is too large' });
-
-  res.setHeader('Content-Type', contentType || 'image/jpeg');
-  res.setHeader('Content-Length', String(image.length));
-  res.setHeader('X-Content-Type-Options', 'nosniff');
-  res.setHeader('Cache-Control', 'public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800');
-  return res.status(200).send(image);
+  res.setHeader('Cache-Control', 'public, max-age=300, s-maxage=3600');
+  res.setHeader('Location', location);
+  return res.status(307).end();
 }
 
 export function pruneExternalRefs(externalRefs, vehicleUpdatedAt = '', configuredSupabaseUrl = supabaseUrl) {
