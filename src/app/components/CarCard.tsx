@@ -145,8 +145,8 @@ export default function CarCard({
           <span className="sr-only">Xem chi tiết {vehicleLinkLabel}</span>
           <div className="aspect-[4/3]">
             <img
-              src={optimizedImageUrl(car.images[0], 640, 60)}
-              srcSet={optimizedImageSrcSet(car.images[0], [480, 720, 960], 60)}
+              src={car.thumbnail?.src || optimizedImageUrl(car.images[0], 640, 60)}
+              srcSet={car.thumbnail?.srcSet || optimizedImageSrcSet(car.images[0], [480, 720, 960], 60)}
               sizes="(min-width: 1280px) 302px, (min-width: 768px) 33vw, 100vw"
               alt={vehicleImageAlt(car)}
               className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.035]"
@@ -288,8 +288,8 @@ export default function CarCard({
       >
         <span className="sr-only">Xem chi tiết {vehicleLinkLabel} </span>
         <img
-          src={optimizedImageUrl(car.images[0], 480, 58)}
-          srcSet={optimizedImageSrcSet(car.images[0], [480, 720], 58)}
+          src={car.thumbnail?.src || optimizedImageUrl(car.images[0], 480, 58)}
+          srcSet={car.thumbnail?.srcSet || optimizedImageSrcSet(car.images[0], [480, 720], 58)}
           sizes="(min-width: 1280px) 411px, (min-width: 768px) 33vw, 100vw"
           alt={vehicleImageAlt(car)}
           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"

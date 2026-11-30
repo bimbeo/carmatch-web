@@ -56,3 +56,15 @@ export function optimizedImageSrcSet(
     .map((width) => `${optimizedImageUrl(src, width, quality)} ${width}w`)
     .join(', ');
 }
+
+export const VEHICLE_THUMBNAIL_WIDTHS = [320, 720];
+
+export function vehicleThumbnailUrl(coverUrl: string, width: number) {
+  return coverUrl.replace(/\.webp$/, `-thumb-${width}.webp`);
+}
+
+export function vehicleThumbnailSrcSet(coverUrl: string) {
+  return VEHICLE_THUMBNAIL_WIDTHS
+    .map((width) => `${vehicleThumbnailUrl(coverUrl, width)} ${width}w`)
+    .join(', ');
+}

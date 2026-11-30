@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import type { Car } from '@/data/cars';
+import { vehicleThumbnailSrcSet, vehicleThumbnailUrl } from '@/lib/imageUrl';
 
 // Default conditions shown on every car (same as ops rental policy)
 const DEFAULT_CONDITIONS = [
@@ -79,6 +80,8 @@ interface SupabaseVehicle {
   km_surcharge?: number | null;
   rental_conditions?: string[] | null;
   external_refs: Record<string, unknown> | null;
+  thumbnailCoverUrl?: string;
+  thumbnailSourceUrl?: string;
   vehicle_models: {
     make: string | null;
     model: string | null;
@@ -157,14 +160,19 @@ export function mergeLiveVehicles(
     const snapshot = snapshotById.get(liveVehicle.id) || snapshotBySlug.get(vehiclePayloadSlug(liveVehicle));
     if (!snapshot) return liveVehicle;
 
+    const hasLiveImages = hasVehicleImages(liveVehicle.external_refs);
+    const thumbnailMatches = snapshot.id === liveVehicle.id && (
+      !hasLiveImages ||
+      liveVehicle.thumbnailCoverUrl === snapshot.thumbnailCoverUrl ||
+      (snapshot.thumbnailSourceUrl && snapshot.thumbnailSourceUrl === liveVehicle.external_refs?.coverImageUrl)
+    );
     return {
       ...snapshot,
       ...liveVehicle,
       slug: snapshot.slug || liveVehicle.slug,
       slugAliases: snapshot.slugAliases || liveVehicle.slugAliases,
-      external_refs: hasVehicleImages(liveVehicle.external_refs)
-        ? liveVehicle.external_refs
-        : snapshot.external_refs,
+      external_refs: hasLiveImages ? liveVehicle.external_refs : snapshot.external_refs,
+      thumbnailCoverUrl: thumbnailMatches ? snapshot.thumbnailCoverUrl : undefined,
     };
   });
 
@@ -299,6 +307,10 @@ function mapToCar(v: SupabaseVehicle): Car {
     inventoryCount: v.inventory_count ?? 1,
     availableInventoryCount: v.available_inventory_count ?? (isBookable ? 1 : 0),
     images: galleryImages.length > 0 ? galleryImages : [PLACEHOLDER_IMAGE],
+    thumbnail: v.thumbnailCoverUrl ? {
+      src: vehicleThumbnailUrl(v.thumbnailCoverUrl, 720),
+      srcSet: vehicleThumbnailSrcSet(v.thumbnailCoverUrl),
+    } : undefined,
     category: mapCategory(fuel),
     description: v.website_description?.trim() || undefined,
     useCases: undefined,
