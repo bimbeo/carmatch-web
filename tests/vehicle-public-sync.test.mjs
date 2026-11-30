@@ -85,7 +85,7 @@ test('vehicle image source resolves cover and selected gallery media', () => {
   assert.equal(resolveVehicleImageSource(refs, 'missing'), '');
 });
 
-test('vehicle image proxy only accepts public image buckets from configured Supabase project', () => {
+test('vehicle image links only accept public image buckets from configured Supabase project', () => {
   assert.equal(isAllowedPublicVehicleImageUrl(coverUrl, projectUrl), true);
   assert.equal(isAllowedPublicVehicleImageUrl(galleryUrl, projectUrl), true);
   assert.equal(
@@ -97,6 +97,71 @@ test('vehicle image proxy only accepts public image buckets from configured Supa
     false,
   );
   assert.equal(isAllowedPublicVehicleImageUrl('javascript:alert(1)', projectUrl), false);
+});
+
+test('legacy vehicle image requests redirect without downloading an image in the function', async (t) => {
+  const env = {
+    VITE_SUPABASE_URL: projectUrl,
+    SUPABASE_SERVICE_ROLE_KEY: 'test-service-role',
+  };
+  for (const [key, value] of Object.entries(env)) {
+    const original = process.env[key];
+    process.env[key] = value;
+    t.after(() => {
+      if (original === undefined) delete process.env[key];
+      else process.env[key] = original;
+    });
+  }
+
+  let vehicle = {
+    published: true,
+    seo_indexable: false,
+    updated_at: '2026-08-03T09:28:08.774Z',
+    external_refs: {
+      coverImageUrl: coverUrl,
+      mediaFiles: [{ id: 'media-1', category: 'vehicle_photos', fileUrl: galleryUrl }],
+    },
+  };
+  const fetchMock = t.mock.method(globalThis, 'fetch', async (input) => {
+    const url = new URL(input);
+    assert.equal(url.origin, projectUrl);
+    assert.equal(url.pathname, '/rest/v1/vehicles');
+    assert.equal(url.searchParams.get('id'), `eq.${vehicleId}`);
+    return Response.json([vehicle]);
+  });
+  const { default: handler } = await import('../api/vehicles.js?legacy-image-test');
+
+  async function request(method, query = { vehicleId }) {
+    const response = {
+      headers: new Map(),
+      status(code) { this.statusCode = code; return this; },
+      setHeader(key, value) { this.headers.set(key, value); },
+      json(body) { this.body = body; return this; },
+      end(body) { this.body = body; return this; },
+    };
+    await handler({ method, query }, response);
+    return response;
+  }
+
+  const cover = await request('GET');
+  assert.equal(cover.statusCode, 307);
+  assert.equal(cover.headers.get('Location'), `${coverUrl}?cacheNonce=2026-08-03T09%3A28%3A08.774Z`);
+  assert.match(cover.headers.get('Cache-Control'), /s-maxage=3600/);
+  assert.equal(cover.body, undefined);
+
+  const gallery = await request('HEAD', { vehicleId, mediaId: 'media-1' });
+  assert.equal(gallery.statusCode, 307);
+  assert.equal(new URL(gallery.headers.get('Location')).pathname, new URL(galleryUrl).pathname);
+  assert.equal(gallery.body, undefined);
+  assert.equal((await request('POST')).statusCode, 405);
+
+  vehicle = { ...vehicle, published: false };
+  assert.equal((await request('GET')).statusCode, 404);
+  vehicle = { ...vehicle, published: true, external_refs: { coverImageUrl: 'https://other.example/cover.jpg' } };
+  const external = await request('GET');
+  assert.equal(external.statusCode, 404);
+  assert.equal(external.headers.has('Location'), false);
+  assert.equal(fetchMock.mock.callCount(), 4);
 });
 
 test('public catalog collapses physical inventory into one stable SEO model page', () => {
