@@ -21,6 +21,7 @@ export interface Car {
   inventoryCount?: number;
   availableInventoryCount?: number;
   images: string[];
+  thumbnail?: { src: string; srcSet: string };
   category: 'electric' | 'gasoline' | 'diesel';
   popular?: boolean;
   useCases?: string[];

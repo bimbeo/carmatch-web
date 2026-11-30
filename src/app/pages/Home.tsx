@@ -567,8 +567,8 @@ export default function Home() {
                 >
                   <div className="w-28 shrink-0 bg-gray-100">
                     <img
-                      src={optimizedImageUrl(car.images[0], 320)}
-                      srcSet={optimizedImageSrcSet(car.images[0], [224, 320], 62)}
+                      src={car.thumbnail?.src || optimizedImageUrl(car.images[0], 320)}
+                      srcSet={car.thumbnail?.srcSet || optimizedImageSrcSet(car.images[0], [224, 320], 62)}
                       sizes="112px"
                       alt={vehicleImageAlt(car, 'đang sẵn sàng cho thuê hôm nay tại Car Match')}
                       className="w-full h-full object-cover"
@@ -603,8 +603,8 @@ export default function Home() {
                   {readyCars.slice(2, 6).map((car, i) => (
                     <div key={car.id} className="w-8 h-8 rounded-full border-2 border-white overflow-hidden bg-gray-100" style={{ zIndex: 4 - i }}>
                       <img
-                        src={optimizedImageUrl(car.images[0], 96)}
-                        srcSet={optimizedImageSrcSet(car.images[0], [64, 96], 62)}
+                        src={car.thumbnail?.src || optimizedImageUrl(car.images[0], 96)}
+                        srcSet={car.thumbnail?.srcSet || optimizedImageSrcSet(car.images[0], [64, 96], 62)}
                         sizes="32px"
                         alt={vehicleImageAlt(car, 'trong đội xe tự lái Car Match')}
                         className="w-full h-full object-cover"

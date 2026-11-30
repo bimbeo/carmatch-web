@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
 import { useSEO } from '@/hooks/useSEO';
+import { uploadBookingPaymentProof } from '@/lib/bookingPaymentProof';
 import { isBookingConfirmedStatus, trackEvent, trackLocalRentalConfirmation } from '@/lib/analytics';
 
 interface BookingData {
@@ -163,24 +164,7 @@ export default function BookingConfirm() {
     setProofLoading(true);
     setProofError('');
     try {
-      const base64 = await new Promise<string>((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => resolve(String(reader.result || ''));
-        reader.onerror = () => reject(new Error('Không đọc được ảnh'));
-        reader.readAsDataURL(proofFile);
-      });
-      const res = await fetch('/api/bookings?action=upload-proof', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          booking_ref: data.booking_ref,
-          phone: lookupTarget.phone,
-          file_base64: base64,
-          file_name: proofFile.name,
-        }),
-      });
-      const json = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(json.error || 'Không tải được ảnh chuyển khoản');
+      await uploadBookingPaymentProof(data.booking_ref, lookupTarget.phone, proofFile);
       setProofFile(null);
       await lookup(lookupTarget.ref, lookupTarget.phone, true);
     } catch (e: unknown) {

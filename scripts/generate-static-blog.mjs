@@ -33,8 +33,10 @@ import {
   cacheStaticImageUrls,
   cacheVehicleCoverImages,
   cacheMobileVehicleCovers,
+  cacheVehicleThumbnails,
   cacheVehicleGalleryImages,
 } from './vehicle-cover-cache.mjs';
+import { pruneExternalRefs, isAllowedPublicVehicleImageUrl, resolveVehicleImageSource } from '../api/vehicles.js';
 import { sanitizeBlogHtml } from '../server/blog/sanitize.js';
 import { deTemplateDirectAnswer as normalizeDirectAnswer } from '../server/blog/content-normalize.js';
 import {
@@ -3247,6 +3249,11 @@ function pruneVehicleForClient(vehicle) {
   const vehicleId = String(vehicle.id);
   const coverImageUrl = getVehicleCoverImage(vehicle);
   const mediaFiles = vehicleGalleryCacheUrls.get(vehicleId) || [];
+  const thumbnailCoverUrl = vehicleCoverCacheUrls.get(vehicleId);
+  const source = resolveVehicleImageSource(vehicle.external_refs);
+  const thumbnailSourceUrl = isAllowedPublicVehicleImageUrl(source, supabaseUrl)
+    ? pruneExternalRefs(vehicle.external_refs, vehicle.updated_at, supabaseUrl).coverImageUrl
+    : undefined;
 
   return {
     id: vehicle.id,
@@ -3265,6 +3272,7 @@ function pruneVehicleForClient(vehicle) {
     slugAliases: Array.isArray(vehicle.slugAliases) ? vehicle.slugAliases : [],
     inventory_count: vehicle.inventory_count ?? 1,
     available_inventory_count: vehicle.available_inventory_count ?? 0,
+    ...(thumbnailCoverUrl ? { thumbnailCoverUrl, thumbnailSourceUrl } : {}),
     external_refs: {
       ...(coverImageUrl ? { coverImageUrl } : {}),
       ...(mediaFiles.length > 0 ? { mediaFiles } : {}),
@@ -8052,6 +8060,7 @@ async function main() {
     sourceBaseUrl: siteUrl,
   });
   await cacheMobileVehicleCovers(vehicleCoverCacheUrls, distDir);
+  await cacheVehicleThumbnails(vehicleCoverCacheUrls, distDir);
   vehicleGalleryCacheUrls = await cacheVehicleGalleryImages(seoVehicles, distDir, {
     loggerPrefix: 'generate-static-blog',
     sourceBaseUrl: siteUrl,

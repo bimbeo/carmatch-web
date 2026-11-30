@@ -3,6 +3,8 @@ import { createHash } from 'node:crypto';
 import path from 'node:path';
 import sharp from 'sharp';
 import { LOCAL_RENTAL_MOBILE_HERO_WIDTHS, localRentalMobileHeroUrl } from '../src/data/localRentalImages.ts';
+import { VEHICLE_THUMBNAIL_WIDTHS, vehicleThumbnailUrl } from '../src/lib/imageUrl.ts';
+import { resolveVehicleImageSource } from '../api/vehicles.js';
 
 const COVER_ROUTE = '/generated/vehicle-covers';
 const GALLERY_ROUTE = '/generated/vehicle-gallery';
@@ -32,14 +34,7 @@ function isVehicleImageMedia(file) {
 }
 
 export function getVehicleCoverSource(vehicle) {
-  const refs = vehicle?.external_refs && typeof vehicle.external_refs === 'object'
-    ? vehicle.external_refs
-    : {};
-  const firstMediaImage = Array.isArray(refs.mediaFiles)
-    ? refs.mediaFiles.find(isVehicleImageMedia)?.fileUrl
-    : '';
-
-  return refs.coverImageUrl || refs.vehiclePhotoUrl || refs.imageUrl || firstMediaImage || '';
+  return resolveVehicleImageSource(vehicle?.external_refs);
 }
 
 export function getVehicleGallerySources(vehicle) {
@@ -150,6 +145,21 @@ export async function cacheMobileVehicleCovers(coverUrls, outputRoot) {
         .resize(width, width / 2, { fit: 'cover', position: 'centre' })
         .webp({ quality: 58, effort: 5 })
         .toFile(mobilePath);
+    }));
+  }
+}
+
+export async function cacheVehicleThumbnails(coverUrls, outputRoot) {
+  for (const coverUrl of coverUrls.values()) {
+    const source = path.join(outputRoot, coverUrl);
+    await Promise.all(VEHICLE_THUMBNAIL_WIDTHS.map(async (width) => {
+      const target = path.join(outputRoot, vehicleThumbnailUrl(coverUrl, width));
+      if ((await stat(target).catch(() => null))?.size > 0) return;
+
+      await sharp(source)
+        .resize({ width, withoutEnlargement: true })
+        .webp({ quality: 58, effort: 4 })
+        .toFile(target);
     }));
   }
 }
