@@ -356,6 +356,88 @@ function assertBookingPhone(data, phone) {
   return { ok: true };
 }
 
+function paymentProofPrefix(bookingRef) {
+  const scope = createHash('sha256').update(bookingRef).digest('hex');
+  return `web/${scope}/`;
+}
+
+async function savePaymentProof(supabase, res, bookingRef, path) {
+  const { error } = await supabase
+    .from('website_leads')
+    .update({ payment_proof_url: path })
+    .eq('booking_ref', bookingRef)
+    .eq('form_type', 'booking');
+  if (error) {
+    console.error('[bookings] upload-proof update error:', error.message);
+    return res.status(500).json({ error: 'Đã tải ảnh nhưng chưa lưu được vào đơn, vui lòng thử lại' });
+  }
+  const url = await resolvePaymentProofUrl(supabase, path);
+  res.setHeader('Cache-Control', 'no-store');
+  return res.status(200).json({ url });
+}
+
+async function handleSignedPaymentProof(req, res, action) {
+  res.setHeader('Cache-Control', 'private, no-store');
+  if (!rateLimit(req, res, { id: `bookings:${action}`, windowMs: 15 * 60_000, max: 10 })) return;
+  let body;
+  try {
+    body = typeof req.body === 'string' ? JSON.parse(req.body) : req.body;
+  } catch {
+    return res.status(400).json({ error: 'Invalid JSON' });
+  }
+
+  const bookingRef = getBookingRef(body?.booking_ref);
+  const phone = body?.phone;
+  if (!bookingRef || !phone) {
+    return res.status(400).json({ error: 'Vui lòng nhập đủ mã booking và số điện thoại' });
+  }
+
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!SUPABASE_URL || !serviceKey) return res.status(503).json({ error: 'Dịch vụ tải ảnh chưa sẵn sàng' });
+  const supabase = createClient(SUPABASE_URL, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
+  const bucket = supabase.storage.from('payment-proofs');
+  const prefix = paymentProofPrefix(bookingRef);
+
+  try {
+    const booking = await getBookingByRef(supabase, bookingRef);
+    const phoneCheck = assertBookingPhone(booking, phone);
+    if (!phoneCheck.ok) return res.status(phoneCheck.status).json({ error: phoneCheck.error });
+
+    if (action === 'create-proof-upload') {
+      const ext = String(body?.file_name || '').toLowerCase().match(/\.([a-z0-9]+)$/)?.[1];
+      if (!ALLOWED_IMAGE_EXTENSIONS.has(ext)) {
+        return res.status(400).json({ error: 'Chỉ hỗ trợ ảnh JPG, PNG, WEBP hoặc HEIC' });
+      }
+      const bytes = body?.file_size;
+      if (!Number.isSafeInteger(bytes) || bytes <= 0 || bytes > MAX_PROOF_BYTES) {
+        return res.status(400).json({ error: 'Vui lòng chọn ảnh hợp lệ dưới 8MB' });
+      }
+
+      const path = `${prefix}${randomUUID()}.${ext === 'jpeg' ? 'jpg' : ext}`;
+      const { data, error } = await bucket.createSignedUploadUrl(path);
+      if (error || !data?.token) throw new Error(error?.message || 'Missing upload token');
+      return res.status(200).json({ path, token: data.token, contentType: IMAGE_MIME_BY_EXT[ext] });
+    }
+
+    const path = typeof body?.path === 'string' ? body.path : '';
+    const fileName = path.startsWith(prefix) ? path.slice(prefix.length) : '';
+    const ext = fileName.match(/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}\.(jpg|png|webp|heic)$/)?.[1];
+    if (!ext) return res.status(400).json({ error: 'Ảnh không thuộc phiên tải của đơn này' });
+
+    const { data: file, error } = await bucket.info(path);
+    if (error || !file) return res.status(409).json({ error: 'Chưa tìm thấy ảnh đã tải lên' });
+    if (!Number.isSafeInteger(file.size) || file.size <= 0 || file.size > MAX_PROOF_BYTES ||
+        file.contentType !== IMAGE_MIME_BY_EXT[ext]) {
+      return res.status(400).json({ error: 'Ảnh đã tải lên không đúng định dạng hoặc quá 8MB' });
+    }
+
+    return await savePaymentProof(supabase, res, bookingRef, path);
+  } catch (error) {
+    console.error('[bookings] signed proof upload error:', error.message);
+    return res.status(500).json({ error: 'Không lưu được ảnh chuyển khoản, vui lòng thử lại' });
+  }
+}
+
 function normalizeHolidayDate(value) {
   const date = String(value || '').trim();
   return HOLIDAY_PRICING_DATE_PATTERN.test(date) ? date : '';
@@ -884,7 +966,12 @@ export default async function handler(req, res) {
   setCorsHeaders(req, res);
   if (req.method === 'OPTIONS') return res.status(200).end();
 
-  // POST /api/bookings?action=upload-proof — payment proof image upload
+  const action = req.query?.action;
+  if (req.method === 'POST' && (action === 'create-proof-upload' || action === 'complete-proof-upload')) {
+    return handleSignedPaymentProof(req, res, action);
+  }
+
+  // Older open tabs may still submit the original upload request.
   if (req.method === 'POST' && req.query.action === 'upload-proof') {
     if (!rateLimit(req, res, { id: 'bookings:upload-proof', windowMs: 15 * 60_000, max: 10 })) return;
     let body2;
@@ -917,18 +1004,7 @@ export default async function handler(req, res) {
     const path = `${safeName}.${image.ext}`;
     const { error: uploadError } = await supabaseUp.storage.from('payment-proofs').upload(path, image.buffer, { contentType: image.contentType, upsert: true });
     if (uploadError) { console.error('[bookings] upload-proof error:', uploadError.message); return res.status(500).json({ error: 'Upload thất bại, vui lòng thử lại' }); }
-    const { error: updateError } = await supabaseUp
-      .from('website_leads')
-      .update({ payment_proof_url: path })
-      .eq('booking_ref', bookingRef)
-      .eq('form_type', 'booking');
-    if (updateError) {
-      console.error('[bookings] upload-proof update error:', updateError.message);
-      return res.status(500).json({ error: 'Đã upload ảnh nhưng chưa lưu được vào đơn, vui lòng báo Car Match' });
-    }
-    const signedUrl = await resolvePaymentProofUrl(supabaseUp, path);
-    res.setHeader('Cache-Control', 'no-store');
-    return res.status(200).json({ url: signedUrl });
+    return savePaymentProof(supabaseUp, res, bookingRef, path);
   }
 
   // POST /api/bookings?action=link-phone — link Google account to customer phone

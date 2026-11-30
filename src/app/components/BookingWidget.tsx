@@ -31,6 +31,7 @@ import {
 import { supabase } from '@/lib/supabase';
 import { getAttributionSnapshot } from '@/lib/attribution';
 import { getBookingScheduleNotice } from '@/lib/bookingNotifications';
+import { uploadBookingPaymentProof, validatePaymentProof } from '@/lib/bookingPaymentProof';
 import {
   experimentPayload,
   getBookingCtaExperiment,
@@ -40,8 +41,6 @@ import { useIsMobile } from './ui/use-mobile';
 
 const ZALO_NUMBER = '0971163290';
 const ZALO_LINK = `https://zalo.me/${ZALO_NUMBER}`;
-const MAX_PAYMENT_PROOF_BYTES = 8 * 1024 * 1024;
-const PAYMENT_PROOF_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/heic']);
 
 // ─── Availability types ────────────────────────────────────────────────────────
 
@@ -166,14 +165,6 @@ function categorizeConflicts(
   }
 
   return { hard, boundary };
-}
-
-function validatePaymentProof(file: File): string | null {
-  if (file.size > MAX_PAYMENT_PROOF_BYTES) return 'Ảnh quá lớn, vui lòng chọn ảnh dưới 8MB';
-  if (file.type && !PAYMENT_PROOF_TYPES.has(file.type)) {
-    return 'Chỉ hỗ trợ ảnh JPG, PNG, WEBP hoặc HEIC';
-  }
-  return null;
 }
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -1006,25 +997,7 @@ export default function BookingWidget({
     setUploadError('');
     try {
       if (paymentProofFile && bookingRef) {
-        const reader = new FileReader();
-        const base64 = await new Promise<string>((resolve) => {
-          reader.onload = (ev) => resolve(ev.target?.result as string);
-          reader.readAsDataURL(paymentProofFile);
-        });
-        const res = await fetch('/api/bookings?action=upload-proof', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            booking_ref: bookingRef,
-            phone: customerPhone.trim().replace(/\s/g, ''),
-            file_base64: base64,
-            file_name: paymentProofFile.name,
-          }),
-        });
-        if (!res.ok) {
-          const d = await res.json().catch(() => ({}));
-          throw new Error(d.error || 'Upload thất bại');
-        }
+        await uploadBookingPaymentProof(bookingRef, customerPhone, paymentProofFile);
       }
       setBookingStep(3);
     } catch (err: unknown) {

@@ -55,7 +55,7 @@ function normalizeRelatedVehicleLinks(links) {
   }));
 }
 
-function mapSupabasePost(row) {
+function mapSupabasePostSummary(row) {
   return {
     _id: row.id,
     title: normalizeRequiredText(row.title),
@@ -65,6 +65,12 @@ function mapSupabasePost(row) {
     mainImageUrl: row.main_image_url || null,
     categories: row.category_slug ? [categoryLabel(row.category_slug)] : [],
     author: normalizeRequiredText(row.author, 'Car Match'),
+  };
+}
+
+function mapSupabasePost(row) {
+  return {
+    ...mapSupabasePostSummary(row),
     body: [],
     bodyHtml: sanitizeBlogHtml(normalizeRequiredText(row.content_html)),
     seoTitle: normalizeOptionalText(row.seo_title),
@@ -81,6 +87,19 @@ function mapSupabasePost(row) {
     relatedVehicleLinks: normalizeRelatedVehicleLinks(row.related_vehicle_links),
     relatedPostSlugs: row.related_post_slugs || [],
   };
+}
+
+export async function fetchPostSummaries() {
+  const { data, error } = await requireSupabase()
+    .from('blog_posts')
+    .select('id,slug,title,excerpt,main_image_url,author,category_slug,published_at,created_at,updated_at')
+    .eq('status', 'published')
+    .or(`published_at.is.null,published_at.lte.${new Date().toISOString()}`)
+    .order('published_at', { ascending: false, nullsFirst: false })
+    .order('updated_at', { ascending: false });
+
+  if (error) throw new Error(`Supabase blog fetch failed: ${error.message}`);
+  return (data || []).map(mapSupabasePostSummary);
 }
 
 async function fetchSupabasePosts() {
