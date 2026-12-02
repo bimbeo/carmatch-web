@@ -1,5 +1,6 @@
 import { createClient as createSupabaseClient } from '@supabase/supabase-js';
 import { sanitizeBlogHtml } from './sanitize.js';
+import { refreshPriorityGuide } from './priority-guides.js';
 
 const supabaseUrl = process.env.VITE_SUPABASE_URL || process.env.SUPABASE_URL || '';
 const supabaseKey = process.env.VITE_SUPABASE_ANON_KEY || process.env.SUPABASE_ANON_KEY || '';
@@ -69,8 +70,9 @@ function mapSupabasePostSummary(row) {
 }
 
 function mapSupabasePost(row) {
-  return {
+  return refreshPriorityGuide({
     ...mapSupabasePostSummary(row),
+    updatedAt: row.updated_at || row.published_at || row.created_at,
     body: [],
     bodyHtml: sanitizeBlogHtml(normalizeRequiredText(row.content_html)),
     seoTitle: normalizeOptionalText(row.seo_title),
@@ -86,7 +88,7 @@ function mapSupabasePost(row) {
     relatedDestinationSlugs: row.related_destination_slugs || [],
     relatedVehicleLinks: normalizeRelatedVehicleLinks(row.related_vehicle_links),
     relatedPostSlugs: row.related_post_slugs || [],
-  };
+  });
 }
 
 export async function fetchPostSummaries() {

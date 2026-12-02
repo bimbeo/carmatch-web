@@ -129,7 +129,7 @@ export default function Footer() {
                 { href: '/faq', label: 'Câu hỏi thường gặp' },
               ].map((item) => (
                 <li key={item.href}>
-                  <Link to={item.href} className="text-gray-400 text-sm hover:text-white transition-colors">
+                  <Link to={item.href} reloadDocument={item.href === '/blog'} className="text-gray-400 text-sm hover:text-white transition-colors">
                     {item.label}
                   </Link>
                 </li>

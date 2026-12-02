@@ -89,25 +89,34 @@ test('Tet landings are routed, prerendered and registered for sitemap generation
 });
 
 test('Tet hubs have complete spoke links and are discoverable from strong website pages', async () => {
-  const [ownerLanding, rentalLanding, home, blog, faq, staticBlogRenderer, geo] = await Promise.all([
+  const [ownerLanding, rentalLanding, home, blog, faq, staticBlogRenderer, generator, geo] = await Promise.all([
     readFile(OWNER_LANDING_PATH, 'utf8'),
     readFile(RENTAL_LANDING_PATH, 'utf8'),
     readFile(HOME_PATH, 'utf8'),
     readFile(BLOG_PATH, 'utf8'),
     readFile(FAQ_PATH, 'utf8'),
     readFile(STATIC_BLOG_RENDERER_PATH, 'utf8'),
+    readFile(GENERATOR_PATH, 'utf8'),
     readFile(GEO_PATH, 'utf8'),
   ]);
 
+  const { createTet2027Posts } = await import(CONTENT_PATH);
+  const { renderBlogIndex } = await import(STATIC_BLOG_RENDERER_PATH);
+  const blogHtml = renderBlogIndex(createTet2027Posts({
+    siteUrl: 'https://www.carmatch.vn',
+    brandSocialImage: 'https://www.carmatch.vn/og-image.png',
+  }));
+  assert.match(blog, /renderBlogHub\(posts/);
+  assert.match(generator, /renderBlogHub\(posts/);
+  assert.match(staticBlogRenderer, /renderBlogHub\(posts/);
   for (const slug of ownerSlugs) assert.match(ownerLanding, new RegExp(`/blog/${slug}`));
   for (const slug of customerSlugs) assert.match(rentalLanding, new RegExp(`/blog/${slug}`));
 
   for (const route of ['/hop-tac-chu-xe-cho-thue-tet', '/thue-xe-tu-lai-tet-ha-noi']) {
     const pattern = new RegExp(route);
     assert.match(home, pattern);
-    assert.match(blog, pattern);
+    assert.match(blogHtml, pattern);
     assert.match(faq, pattern);
-    assert.match(staticBlogRenderer, pattern);
     assert.match(geo, pattern);
   }
 

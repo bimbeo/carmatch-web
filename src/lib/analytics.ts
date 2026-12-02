@@ -1,4 +1,4 @@
-import { analyticsPagePath, createAnalyticsEventId, getAttributionSnapshot } from './attribution';
+import { analyticsPagePath, createAnalyticsEventId, getAttributionSnapshot, type AttributionSnapshot } from './attribution';
 
 type AnalyticsPayload = Record<string, unknown>;
 
@@ -76,9 +76,7 @@ function ga4SafePayload(payload: Record<string, unknown>): Record<string, unknow
   return safePayload;
 }
 
-function recordFirstPartyEvent(eventName: string, eventPayload: Record<string, unknown>) {
-  if (!FIRST_PARTY_EVENTS.has(eventName)) return;
-  const attribution = getAttributionSnapshot();
+function recordFirstPartyEvent(eventName: string, eventPayload: Record<string, unknown>, attribution: AttributionSnapshot | null) {
   if (!attribution) return;
 
   const payload = {
@@ -123,7 +121,7 @@ export function trackPageView(payload: AnalyticsPayload = {}) {
       traffic_medium: attribution.traffic_medium,
       is_returning_visitor: attribution.is_returning_visitor,
     });
-    recordFirstPartyEvent('session_start', sessionPayload);
+    recordFirstPartyEvent('session_start', sessionPayload, attribution);
     window.dispatchEvent(new CustomEvent('carmatch:analytics', {
       detail: { event: 'session_start', ...sessionPayload },
     }));
@@ -134,16 +132,18 @@ export function trackPageView(payload: AnalyticsPayload = {}) {
 export function trackEvent(eventName: string, payload: AnalyticsPayload = {}) {
   if (typeof window === 'undefined') return;
 
+  const attribution = FIRST_PARTY_EVENTS.has(eventName) ? getAttributionSnapshot() : null;
   const eventPayload = cleanPayload({
     event_category: DEFAULT_CATEGORY,
     ...payload,
     page_location: window.location.origin + window.location.pathname,
     page_referrer: analyticsPagePath(document.referrer),
     page_path: analyticsPagePath(String(payload.page_path ?? window.location.pathname)),
+    blog_article: attribution?.blog_article,
   });
 
   window.gtag?.('event', eventName, ga4SafePayload(eventPayload));
-  recordFirstPartyEvent(eventName, eventPayload);
+  recordFirstPartyEvent(eventName, eventPayload, attribution);
   window.dispatchEvent(new CustomEvent('carmatch:analytics', {
     detail: {
       event: eventName,

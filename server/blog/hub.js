@@ -1,0 +1,164 @@
+export const blogHubTitle = 'Kinh nghiệm thuê xe tự lái Hà Nội | Blog Car Match';
+export const blogHubDescription = 'Cẩm nang thuê xe tự lái Hà Nội: giấy tờ, đặt cọc, giá thuê, so sánh xe và chi phí đi tỉnh. Xem giá và lịch xe theo ngày nhận, trả.';
+
+export const blogHubFaqItems = [
+  {
+    question: 'Thuê xe tự lái cần chuẩn bị gì?',
+    answer: 'Chuẩn bị căn cước, giấy phép lái xe hạng B còn hiệu lực và ngày giờ nhận, trả xe. Điều kiện đặt cọc được xác nhận theo từng xe.',
+    href: '/chinh-sach',
+    link: 'Xem điều kiện thuê xe',
+  },
+  {
+    question: 'Xem tổng giá thuê xe ở đâu?',
+    answer: 'Chọn ngày nhận, trả và mẫu xe để xem giá thuê dự kiến. Phí giao nhận được tính theo lựa chọn của bạn trên trang chi tiết xe.',
+    href: '/xe',
+    link: 'Xem giá và lịch xe',
+  },
+];
+
+const topics = [
+  { id: 'all', label: 'Tất cả' },
+  { id: 'thu-tuc', label: 'Giấy tờ & cọc', match: /giay[ -]to|thu tuc|dat coc|hoan-coc|moi-co-bang|an toan khi dat xe/ },
+  { id: 'chi-phi', label: 'Giá & phụ phí', match: /gia thue|chi phi|phu phi|tinh-phi|phi-(an|sac|vetc)|phat-nguoi-thue/ },
+  { id: 'chon-xe', label: 'Chọn xe', match: /so sanh|chon xe|xe dien tu lai|kinh nghiem thue xe dien|phu-hop|hanh-ly|bao-nhieu-vali/ },
+  { id: 'di-tinh', label: 'Đi tỉnh & du lịch', match: /chuyen di|di tinh|du lich|di-tinh|di-duong-dai|noi-bai/ },
+  { id: 'nhan-tra', label: 'Nhận trả & sử dụng', match: /giao nhan|nhan xe tu lai|quy dinh su dung|xu ly su co|rui ro|bao hiem|bao-nhieu-km-moi-ngay/ },
+  { id: 'thue-thang', label: 'Thuê xe tháng', match: /theo thang|doanh nghiep|thue-xe-thang/ },
+  { id: 'tet', label: 'Dịp Tết', match: /thue xe tet|-tet(?:-|$)/ },
+  { id: 'chu-xe', label: 'Dành cho chủ xe', match: /hop tac chu xe/ },
+];
+
+const featuredGuides = [
+  ['thue-xe-tu-lai-can-giay-to-va-coc-bao-nhieu', 'Giấy tờ & cọc', 'Cần giấy tờ gì, cọc bao nhiêu?', 'Giấy tờ cần chuẩn bị, các khoản cọc và những mục cần ghi trong biên bản nhận xe.'],
+  ['thue-xe-tu-lai-ha-noi-gia-bao-nhieu', 'Giá thuê', 'Thuê xe ở Hà Nội hết bao nhiêu?', 'Cách dự trù tiền thuê, phí giao nhận, xăng hoặc sạc và phí đường bộ.'],
+  ['limo-green-cho-duoc-bao-nhieu-vali', 'Chọn xe 7 chỗ', 'Limo Green chở được bao nhiêu vali?', 'Cách ước tính chỗ để vali, xe đẩy và hành lý khi đi đủ 7 người.'],
+];
+
+const serviceLinks = [
+  ['/thue-xe-thang', 'Thuê xe theo tháng', 'Xem gói thuê dài ngày'],
+  ['/xe-san-bay-noi-bai', 'Xe sân bay Nội Bài', 'Xem dịch vụ xe đặt trước'],
+  ['/di-dau', 'Đi chơi gần Hà Nội', 'Xem tuyến đi và gợi ý xe'],
+];
+
+const icons = {
+  arrow: '<path d="M5 12h14m-6-6 6 6-6 6"/>',
+  calendar: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4m8-4v4M3 10h18m-13 5h2m4 0h2"/>',
+  search: '<circle cx="11" cy="11" r="6"/><path d="m16 16 4 4"/>',
+};
+
+function icon(name) {
+  return `<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${icons[name]}</svg>`;
+}
+
+function escapeHtml(value = '') {
+  return String(value).replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
+}
+
+function fold(value) {
+  return value.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replace(/đ/g, 'd');
+}
+
+export function renderBlogHub(posts, { imageUrl, imageSrcSet, formatDate, loadError = false, loading = false }) {
+  const catalog = posts.filter((post) => /^[\p{L}\p{N}-]+$/u.test(post.slug?.current || ''));
+  const slugs = new Set(catalog.map((post) => post.slug.current));
+  const featured = featuredGuides.filter(([slug]) => slugs.has(slug));
+  const entries = catalog.map((post) => {
+    const categories = Array.isArray(post.categories) ? post.categories : [];
+    const topicText = fold(`${categories.join(' ')} ${post.slug.current}`);
+    const postTopics = topics.filter(({ match }) => match?.test(topicText)).map(({ id }) => id);
+    return { post, categories, postTopics };
+  });
+  const availableTopics = new Set(entries.flatMap(({ postTopics }) => postTopics));
+  const ownerGuides = entries.filter(({ postTopics }) => postTopics.includes('chu-xe'));
+  const renterGuides = entries.filter(({ postTopics }) => !postTopics.includes('chu-xe'));
+  const tetGuides = renterGuides.filter(({ postTopics }) => postTopics.includes('tet'));
+  const evergreenGuides = renterGuides.filter(({ postTopics }) => !postTopics.includes('tet'));
+  const ordered = [
+    ...tetGuides.slice(0, 1), ...evergreenGuides, ...tetGuides.slice(1), ...ownerGuides,
+  ];
+  const cards = ordered.map(({ post, categories, postTopics }) => {
+    const slug = post.slug.current;
+    const excerpt = featured.find(([featuredSlug]) => featuredSlug === slug)?.[3] || post.excerpt;
+    const image = /^\/(?!\/)|^https:\/\//i.test(post.mainImageUrl || '') ? post.mainImageUrl : '';
+    return `<article class="cm-blog-card" data-blog-post data-topics="${postTopics.join(' ')}">
+      <a href="/blog/${encodeURIComponent(slug)}">
+        ${image ? `<div class="cm-blog-thumb"><img src="${escapeHtml(imageUrl(image))}" srcset="${escapeHtml(imageSrcSet(image))}" sizes="(min-width: 1240px) 380px, (min-width: 901px) 31vw, (min-width: 581px) 48vw, 94vw" alt="" loading="lazy" decoding="async" width="720" height="405"></div>` : ''}
+        <div class="cm-blog-card-body">
+          ${categories[0] ? `<span class="cm-blog-label">${escapeHtml(categories[0])}</span>` : ''}
+          <h3>${escapeHtml(post.title)}</h3>
+          ${excerpt ? `<p>${escapeHtml(excerpt)}</p>` : ''}
+          <div class="cm-blog-card-foot">
+            ${post.publishedAt ? `<time datetime="${escapeHtml(post.publishedAt)}">${escapeHtml(formatDate(post.publishedAt))}</time>` : '<span>Car Match</span>'}
+            ${icon('arrow')}
+          </div>
+        </div>
+      </a>
+    </article>`;
+  }).join('\n');
+
+  return `<main class="cm-blog-hub" id="main-content" data-blog-hub>
+    <section class="cm-blog-hero" aria-labelledby="blog-heading">
+      <div class="cm-blog-intro">
+        <p class="cm-blog-label">Cẩm nang Car Match</p>
+        <h1 id="blog-heading">Kinh nghiệm thuê xe tự lái Hà Nội</h1>
+        <p>Chuẩn bị giấy tờ, tính chi phí và chọn xe phù hợp cho chuyến đi của bạn.</p>
+        <a class="cm-blog-text-link" href="#bai-viet">Tìm bài viết ${icon('arrow')}</a>
+      </div>
+      <div class="cm-blog-booking">
+        <div class="cm-blog-booking-head">
+          <span class="cm-blog-icon">${icon('calendar')}</span>
+          <div><h2>Xem xe theo lịch</h2><p>Kiểm tra xe còn lịch và giá thuê dự kiến.</p></div>
+        </div>
+        <form action="/xe" method="get" data-blog-dates data-cta="blog_hub_check_dates">
+          <div class="cm-blog-dates">
+            <label>Ngày nhận xe<input type="date" name="from" required></label>
+            <label>Ngày trả xe<input type="date" name="to" required></label>
+          </div>
+          <button class="cm-blog-primary" type="submit">Xem giá và lịch xe ${icon('arrow')}</button>
+        </form>
+        <div class="cm-blog-booking-links">
+          <a href="/xe" data-cta="blog_hub_fleet">Xem tất cả xe</a>
+          <a href="https://zalo.me/0971163290" data-cta="blog_hub_zalo">Hỏi qua Zalo</a>
+        </div>
+      </div>
+    </section>
+    ${featured.length ? `<section class="cm-blog-section" aria-labelledby="blog-start-title">
+      <h2 id="blog-start-title">Nên đọc trước khi thuê</h2>
+      <div class="cm-blog-featured">${featured.map(([slug, label, title]) => `<a href="/blog/${slug}" data-cta="blog_hub_featured_guide">
+        <div><span class="cm-blog-label">${label}</span><h3>${title}</h3></div>${icon('arrow')}
+      </a>`).join('')}</div>
+    </section>` : ''}
+    ${tetGuides.length ? `<a class="cm-blog-season" href="/thue-xe-tu-lai-tet-ha-noi" data-cta="blog_hub_tet">
+      <span>${icon('calendar')}<strong>Thuê xe tự lái Tết 2027</strong></span><span>Xem cách đặt xe Tết ${icon('arrow')}</span>
+    </a>` : ''}
+    <section class="cm-blog-section cm-blog-library" id="bai-viet" aria-labelledby="blog-library-title">
+      <div class="cm-blog-library-head">
+        <h2 id="blog-library-title">Khám phá bài viết</h2>
+        <label class="cm-blog-search" data-blog-controls hidden>${icon('search')}<input type="search" aria-label="Tìm bài viết" placeholder="Tìm mẫu xe, giấy tờ, chi phí…"></label>
+      </div>
+      ${catalog.length ? `<div class="cm-blog-topics" data-blog-controls hidden role="group" aria-label="Lọc bài viết theo chủ đề">
+        ${topics.filter(({ id }) => id === 'all' || availableTopics.has(id)).map(({ id, label }) => `<button type="button" data-blog-topic="${id}" aria-pressed="${id === 'all'}">${label}</button>`).join('')}
+      </div>
+      <p class="cm-blog-count" role="status" data-blog-count>${catalog.length} bài viết</p>
+      <div class="cm-blog-grid">${cards}</div>
+      <div class="cm-blog-empty" data-blog-empty hidden><p>Chưa tìm thấy bài viết phù hợp.</p><button class="cm-blog-outline" type="button" data-blog-reset>Xóa bộ lọc</button></div>
+      <button class="cm-blog-outline cm-blog-more" type="button" data-blog-more hidden>Xem thêm bài viết</button>` : `<p class="cm-blog-empty" role="status">${loading ? 'Đang tải bài viết…' : loadError ? 'Chưa tải được bài viết. Vui lòng thử lại sau.' : 'Chưa có bài viết để hiển thị.'}</p>`}
+    </section>
+    <div class="cm-blog-next">
+      <div><h2>Đã có lịch đi?</h2><p>Chọn xe và xem chi phí dự kiến cho chuyến đi.</p></div>
+      <a href="/xe" data-cta="blog_hub_after_articles">Xem danh sách xe ${icon('arrow')}</a>
+    </div>
+    <section class="cm-blog-section" aria-labelledby="blog-planning-title">
+      <h2 id="blog-planning-title">Lên kế hoạch chuyến đi</h2>
+      <div class="cm-blog-featured">${serviceLinks.map(([href, label, detail]) => `<a href="${href}" data-cta="blog_hub_service">
+        <div><h3>${label}</h3><p>${detail}</p></div>${icon('arrow')}
+      </a>`).join('')}</div>
+      ${ownerGuides.length ? `<a class="cm-blog-text-link" href="/hop-tac-chu-xe-cho-thue-tet" data-cta="blog_hub_tet_owner">Hợp tác chủ xe dịp Tết ${icon('arrow')}</a>` : ''}
+    </section>
+    <section class="cm-blog-section cm-blog-faq" aria-labelledby="blog-faq-title">
+      <h2 id="blog-faq-title">Câu hỏi thường gặp</h2>
+      ${blogHubFaqItems.map(({ question, answer, href, link }) => `<details><summary>${escapeHtml(question)}</summary><p>${escapeHtml(answer)} <a href="${href}">${escapeHtml(link)}</a>.</p></details>`).join('')}
+      <a class="cm-blog-text-link" href="/faq">Xem tất cả câu hỏi ${icon('arrow')}</a>
+    </section>
+  </main>`;
+}
