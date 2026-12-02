@@ -467,7 +467,7 @@ export default function Fleet() {
         {querySummary.length > 0 && (
           <div className="mb-5 grid gap-3 rounded-2xl border border-brand-100 bg-brand-50 p-4 shadow-sm lg:grid-cols-[1fr_auto] lg:items-center">
             <div>
-              <p className="text-sm font-semibold text-gray-900">Nhu cầu vừa chọn từ trang chủ</p>
+              <p className="text-sm font-semibold text-gray-900">Thông tin chuyến đi đã chọn</p>
               <p className="mt-1 text-sm leading-relaxed text-gray-600">{querySummary.join(' · ')}</p>
             </div>
             <a

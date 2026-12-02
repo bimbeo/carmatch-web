@@ -13,6 +13,7 @@ export interface AttributionSnapshot {
   fbclid: string | null;
   device_type: 'mobile' | 'tablet' | 'desktop';
   is_returning_visitor: boolean;
+  blog_article?: string;
 }
 
 type StoredSession = {
@@ -50,6 +51,28 @@ function getReferrerHost() {
   }
 }
 
+function readBlogLanding(now: number) {
+  if (!document.referrer) return null;
+  const referrer = new URL(document.referrer);
+  if (referrer.origin !== window.location.origin || !/^\/blog(?:\/[a-z0-9-]+)?\/?$/.test(referrer.pathname)) return null;
+  let entry;
+  try {
+    entry = JSON.parse(sessionStorage.getItem('carmatch_blog_landing_v1') || 'null');
+  } catch {
+    return null;
+  }
+  if (!entry || entry.lastPath !== referrer.pathname.replace(/\/$/, '') || !Number.isFinite(entry.at)
+    || now < entry.at || now - entry.at > SESSION_TIMEOUT_MS
+    || !/^\/blog(?:\/[a-z0-9-]+)?$/.test(entry.landing)) return null;
+  return {
+    path: entry.landing as string,
+    article: typeof entry.article === 'string' && /^[a-z0-9-]{1,160}$/.test(entry.article) ? entry.article : undefined,
+    referrerHost: typeof entry.referrerHost === 'string' ? entry.referrerHost.slice(0, 200) : null,
+    campaign: typeof entry.campaign === 'string' ? entry.campaign : '',
+    startedAt: Number.isFinite(entry.startedAt) && entry.startedAt <= entry.at ? Number(entry.startedAt) : Number(entry.at),
+  };
+}
+
 function classifyTraffic(params: URLSearchParams, referrerHost: string | null) {
   const utmSource = safeValue(params.get('utm_source'), 120);
   const utmMedium = safeValue(params.get('utm_medium'), 120);
@@ -73,6 +96,7 @@ export function getAttributionSnapshot(): AttributionSnapshot | null {
   if (typeof window === 'undefined') return null;
   try {
     const now = new Date();
+    const blog = readBlogLanding(now.getTime());
     const visitorStored = localStorage.getItem(VISITOR_KEY);
     const visitorId = visitorStored || createId('cmv');
     if (!visitorStored) localStorage.setItem(VISITOR_KEY, visitorId);
@@ -90,6 +114,7 @@ export function getAttributionSnapshot(): AttributionSnapshot | null {
           ...parsed.attribution,
           landing_page: analyticsPagePath(parsed.attribution.landing_page || window.location.pathname),
           device_type: getDeviceType(),
+          blog_article: blog?.article || parsed.attribution.blog_article,
         };
         localStorage.setItem(SESSION_KEY, JSON.stringify({
           attribution,
@@ -99,14 +124,14 @@ export function getAttributionSnapshot(): AttributionSnapshot | null {
       }
     }
 
-    const params = new URLSearchParams(window.location.search);
-    const referrerHost = getReferrerHost();
+    const params = new URLSearchParams(blog ? blog.campaign : window.location.search);
+    const referrerHost = blog ? blog.referrerHost : getReferrerHost();
     const traffic = classifyTraffic(params, referrerHost);
     const snapshot: AttributionSnapshot = {
       visitor_id: visitorId,
       session_id: createId('cms'),
-      first_seen_at: now.toISOString(),
-      landing_page: analyticsPagePath(`${window.location.pathname}${window.location.search}`).slice(0, 500),
+      first_seen_at: blog ? new Date(blog.startedAt).toISOString() : now.toISOString(),
+      landing_page: blog?.path || analyticsPagePath(window.location.pathname).slice(0, 500),
       referrer_host: referrerHost,
       traffic_source: traffic.source,
       traffic_medium: traffic.medium,
@@ -117,6 +142,7 @@ export function getAttributionSnapshot(): AttributionSnapshot | null {
       fbclid: safeValue(params.get('fbclid')),
       device_type: getDeviceType(),
       is_returning_visitor: Boolean(visitorStored),
+      blog_article: blog?.article,
     };
     localStorage.setItem(SESSION_KEY, JSON.stringify({
       attribution: snapshot,

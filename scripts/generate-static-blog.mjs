@@ -1,3 +1,5 @@
+import { blogHubTitle, blogHubDescription, blogHubFaqItems, renderBlogHub } from '../server/blog/hub.js';
+import { refreshPriorityGuide, withGuideAction } from '../server/blog/priority-guides.js';
 import { createClient as createSupabaseClient } from '@supabase/supabase-js';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -354,132 +356,10 @@ function mergeBySlug(primary, fallback) {
 }
 
 const blogMeta = {
-  title: 'Blog Kinh Nghiệm Thuê Xe Tự Lái | Car Match Hà Nội',
-  description:
-    'Kinh nghiệm thuê xe tự lái Hà Nội: giấy tờ cần chuẩn bị, đặt cọc, chọn xe phù hợp và dịch vụ giao xe tận sảnh chung cư.',
+  title: blogHubTitle,
+  description: blogHubDescription,
   canonical: `${siteUrl}/blog`,
 };
-
-const blogHubTopics = [
-  {
-    title: 'Chuẩn bị giấy tờ khi thuê xe',
-    body: 'Khách thuê nên chuẩn bị CCCD, giấy phép lái xe hạng B và thông tin lịch trình trước khi nhắn Car Match. Việc chốt sớm ngày nhận, ngày trả, khu vực giao xe và số người đi giúp đội vận hành kiểm tra mẫu xe phù hợp nhanh hơn.',
-    links: [
-      { href: '/blog/thue-xe-tu-lai-can-giay-to-va-coc-bao-nhieu', label: 'Giấy tờ và cọc khi thuê xe' },
-      { href: '/thue-xe-tu-lai-ha-noi', label: 'Thuê xe tự lái Hà Nội' },
-      { href: '/chinh-sach', label: 'Điều kiện thuê xe' },
-    ],
-  },
-  {
-    title: 'Chọn xe theo nhu cầu di chuyển',
-    body: 'Xe 5 chỗ phù hợp đi nội đô hoặc cặp đôi cuối tuần, xe 7 chỗ thoải mái hơn cho gia đình có trẻ nhỏ, còn xe điện VinFast hợp với lịch trình có điểm sạc rõ ràng. Blog Car Match tập trung vào cách chọn xe theo hành lý, cung đường và thời gian thuê.',
-    links: [
-      { href: '/xe', label: 'Xem danh sách xe' },
-      { href: '/xe?seats=7', label: 'Xe 7 chỗ' },
-      { href: '/xe?category=electric', label: 'Xe điện VinFast' },
-    ],
-  },
-  {
-    title: 'So sánh đơn vị thuê xe',
-    body: 'Nếu đang phân vân giữa app thuê xe, công ty truyền thống và dịch vụ giao xe tận sảnh, khách nên so theo điểm nhận xe, cọc, hợp đồng, giới hạn km, phí phát sinh và cách xử lý phạt nguội. Car Match phù hợp hơn với khách ở chung cư/khu đô thị muốn nhận xe tại sảnh sau khi kiểm tra lịch qua Zalo.',
-    links: [
-      { href: '/blog/don-vi-thue-xe-tu-lai-ha-noi-nen-chon-ben-nao', label: 'Nên chọn đơn vị thuê xe nào?' },
-      { href: '/thue-xe-tu-lai-ha-noi', label: 'Thuê xe tự lái giao tận sảnh' },
-    ],
-  },
-  {
-    title: 'Tránh rủi ro khi thuê xe',
-    body: 'Nhiều khách lo bị tính phí oan, tranh chấp vết xước, cọc hoàn muộn hoặc không biết xử lý khi xe gặp sự cố. Các bài hướng dẫn này tập trung vào checklist nhận xe, hợp đồng, phí phát sinh, kênh đặt cọc an toàn và cách giữ bằng chứng trước/sau chuyến đi.',
-    links: [
-      { href: '/blog/tranh-chap-vet-xuoc-khi-thue-xe-tu-lai-can-lam-gi', label: 'Tránh tranh chấp vết xước' },
-      { href: '/blog/phi-an-khi-thue-xe-tu-lai-hoi-gi-truoc-khi-coc', label: 'Hỏi phí ẩn trước khi cọc' },
-      { href: '/blog/tranh-lua-dao-coc-online-khi-thue-xe-tu-lai', label: 'Tránh lừa đảo cọc online' },
-    ],
-  },
-  {
-    title: 'Lên lịch trình trước khi đặt xe',
-    body: 'Với các chuyến đi Hạ Long, Ninh Bình, Tam Đảo, Mộc Châu hoặc Nội Bài, khách nên kiểm tra cao tốc, bãi đỗ, giờ nhận phòng và chi phí xăng sạc. Các hướng dẫn trên blog sẽ ưu tiên lịch trình thực tế cho gia đình và nhóm bạn xuất phát từ Hà Nội.',
-    links: [
-      { href: '/di-dau', label: 'Gợi ý đi đâu gần Hà Nội' },
-      { href: '/lap-ke-hoach-chuyen-di', label: 'Lập kế hoạch chuyến đi' },
-    ],
-  },
-  {
-    title: 'Xe sân bay Nội Bài đặt trước',
-    body: 'Nếu chỉ cần đi Nội Bài một chiều hoặc đón người thân có nhiều hành lý, khách nên tách nhu cầu này khỏi thuê xe tự lái nhiều ngày. Car Match nhận thông tin điểm đón, giờ bay, số người và vali để báo phương án xe sân bay phù hợp qua Zalo.',
-    links: [
-      { href: '/xe-san-bay-noi-bai', label: 'Xe sân bay Nội Bài' },
-      { href: '/di-dau/noi-bai', label: 'Tự lái đi Nội Bài' },
-    ],
-  },
-];
-
-const blogHubFaqItems = [
-  {
-    question: 'Blog Car Match phù hợp với ai?',
-    answer: 'Blog dành cho khách đang tìm thuê xe tự lái Hà Nội, khách thuê xe theo tháng, gia đình chuẩn bị đi chơi gần Hà Nội và người cần so sánh xe 5 chỗ, 7 chỗ, xe điện trước khi đặt.',
-  },
-  {
-    question: 'Chưa thấy bài viết mới thì có đặt xe được không?',
-    answer: 'Có. Khách vẫn có thể xem danh sách xe hoặc nhắn Zalo 0971 163 290 để Car Match kiểm tra lịch xe, tư vấn giấy tờ cần chuẩn bị và gợi ý mẫu xe theo lịch trình.',
-  },
-  {
-    question: 'Car Match có tư vấn lịch trình trước khi thuê xe không?',
-    answer: 'Có. Car Match có thể gợi ý loại xe, điểm nhận trả, lưu ý bãi đỗ và chi phí di chuyển tham khảo cho các tuyến phổ biến quanh Hà Nội.',
-  },
-];
-
-function renderBlogHubContent() {
-  return `<section class="hub-section" aria-label="Hướng dẫn thuê xe tự lái">
-        <div class="hub-heading">
-          <p class="eyebrow">Hướng dẫn nhanh</p>
-          <h2>Nên đọc gì trước khi thuê xe tự lái?</h2>
-          <p>Trong lúc các bài viết chuyên sâu được đăng dần, trang này vẫn gom các chủ đề quan trọng nhất để khách mới không bị lạc giữa giấy tờ, giá thuê, chọn xe và lịch trình.</p>
-        </div>
-        <div class="guide-grid">
-          ${blogHubTopics.map((topic) => `<article class="guide-card">
-            <h3>${escapeHtml(topic.title)}</h3>
-            <p>${escapeHtml(topic.body)}</p>
-            <div class="guide-links">
-              ${topic.links.map((link) => `<a href="${escapeHtml(link.href)}">${escapeHtml(link.label)}</a>`).join('')}
-            </div>
-          </article>`).join('')}
-        </div>
-      </section>
-      <section class="hub-section hub-split" aria-label="Cách Car Match hỗ trợ khách thuê xe">
-        <div>
-          <p class="eyebrow">Quy trình đặt xe</p>
-          <h2>Từ đọc kinh nghiệm đến chốt xe</h2>
-          <ol class="step-list">
-            <li><strong>Chọn nhu cầu:</strong> xác định số người đi, hành lý, cung đường và số ngày thuê.</li>
-            <li><strong>Đối chiếu mẫu xe:</strong> xem xe 5 chỗ, 7 chỗ, xe điện hoặc gói thuê tháng phù hợp ngân sách.</li>
-            <li><strong>Nhắn Zalo:</strong> gửi lịch trình, khu vực nhận xe và giấy tờ để Car Match kiểm tra xe còn phù hợp.</li>
-            <li><strong>Xác nhận nhận xe:</strong> thống nhất điểm hẹn, thời gian giao nhận và các lưu ý trước chuyến đi.</li>
-          </ol>
-        </div>
-        <aside class="hub-cta">
-          <p class="eyebrow">Cần xe sớm?</p>
-          <h2>Nhắn Car Match kiểm tra xe</h2>
-          <p>Đội vận hành hỗ trợ 7h-22h, ưu tiên tư vấn theo lịch trình thực tế và khu vực nhận xe tại Hà Nội.</p>
-          <div class="cta-actions">
-            <a class="button" href="https://zalo.me/0971163290" rel="me noopener noreferrer" data-blog-action="hub_zalo" data-blog-target="https://zalo.me/0971163290">Nhắn Zalo</a>
-            <a class="button secondary" href="/xe" data-blog-action="hub_fleet" data-blog-target="/xe">Xem xe</a>
-          </div>
-        </aside>
-      </section>
-      <section class="hub-section" aria-label="Câu hỏi thường gặp về blog thuê xe">
-        <div class="hub-heading">
-          <p class="eyebrow">FAQ</p>
-          <h2>Câu hỏi thường gặp</h2>
-        </div>
-        <div class="faq-grid">
-          ${blogHubFaqItems.map((item) => `<article class="faq-card">
-            <h3>${escapeHtml(item.question)}</h3>
-            <p>${escapeHtml(item.answer)}</p>
-          </article>`).join('')}
-        </div>
-      </section>`;
-}
 
 const routeMeta = [
   {
@@ -5465,7 +5345,7 @@ function renderPortableText(blocks = []) {
   return html.join('\n');
 }
 
-function layout({ title, description, canonical, image, type = 'article', body, structuredData, publishedAt, modifiedAt }) {
+function layout({ title, description, canonical, image, type = 'article', body, structuredData, publishedAt, modifiedAt, blogHub = false }) {
   const ogImage = image || brandSocialImage;
   const hasKnownSocialImageSize = ogImage === brandSocialImage || /\/(?:blog|seo)\/covers\//.test(ogImage);
   const socialImageMeta = hasKnownSocialImageSize
@@ -5512,6 +5392,7 @@ function layout({ title, description, canonical, image, type = 'article', body, 
     <link rel="manifest" href="/site.webmanifest" />
     <link rel="preload" as="image" href="/brand/carmatch-lockup-navy.png" />
     <script type="application/ld+json">${jsonLdString(structuredData)}</script>
+    <script defer src="/analytics-static.js"></script>
     <style>
       :root { color-scheme: light; font-family: "Be Vietnam Pro", Arial, sans-serif; color: #172033; background: #f8fafc; }
       * { box-sizing: border-box; }
@@ -5595,50 +5476,13 @@ function layout({ title, description, canonical, image, type = 'article', body, 
       .button { background: #11163e; border-radius: 999px; color: #fff; display: inline-flex; margin-top: 8px; padding: 13px 22px; }
       .cta-actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
       .button.secondary { background: #fff; border: 1px solid #cbd5e1; color: #11163e; }
-      .empty-panel { background: #fff; border: 1px solid #e5e7eb; border-radius: 8px; grid-column: 1 / -1; padding: 24px; }
-      .empty-panel p { font-size: 16px; margin: 0; }
-      .blog-index-main { max-width: 1180px; padding-top: 56px; }
-      .blog-index-hero { border-bottom: 1px solid #e5e7eb; display: grid; gap: 28px; grid-template-columns: minmax(0, 1fr) 320px; margin-bottom: 32px; padding-bottom: 34px; }
-      .blog-index-hero h1 { font-size: clamp(36px, 6vw, 66px); line-height: 1.02; margin: 12px 0 18px; max-width: 820px; }
-      .blog-index-hero p:not(.eyebrow) { max-width: 760px; margin: 0; }
-      .blog-topic-panel { align-self: end; background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 18px; }
-      .blog-topic-title { color: #111827; font-size: 13px; font-weight: 900; letter-spacing: .08em; line-height: 1.2; margin: 0 0 12px; text-transform: uppercase; }
-      .blog-topic-list { display: flex; flex-wrap: wrap; gap: 8px; }
-      .blog-topic-list a { background: #eef2ff; border: 1px solid #dbe3ff; border-radius: 999px; font-size: 13px; padding: 8px 10px; white-space: nowrap; }
-      .blog-grid { display: grid; gap: 22px; grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 0; }
-      .blog-card { display: grid; grid-template-rows: auto 1fr; overflow: hidden; transition: border-color .16s ease, box-shadow .16s ease, transform .16s ease; }
-      .blog-card:hover { border-color: #cbd5e1; box-shadow: 0 18px 38px rgba(15,23,42,.08); transform: translateY(-2px); }
-      .blog-thumb { aspect-ratio: 16 / 9; background: #eef2f7; overflow: hidden; width: 100%; }
-      .blog-thumb img { display: block; height: 100%; object-fit: cover; width: 100%; }
-      .blog-card .card-body { display: flex; flex-direction: column; gap: 12px; padding: 22px; }
-      .pill { align-self: flex-start; background: #eef2ff; border: 1px solid #dbe3ff; border-radius: 999px; color: #11163e; font-size: 12px; font-weight: 900; padding: 5px 10px; }
-      .blog-card h2 { font-size: 22px; line-height: 1.25; margin: 0; }
-      .blog-card p { font-size: 15px; line-height: 1.65; margin: 0; }
-      .blog-card p:not(.meta) { -webkit-box-orient: vertical; -webkit-line-clamp: 3; display: -webkit-box; overflow: hidden; }
-      .blog-card .meta { margin-top: auto; text-transform: none; letter-spacing: 0; }
-      .hub-section { margin-top: 46px; }
-      .hub-heading { max-width: 760px; }
-      .hub-heading h2, .hub-split h2, .hub-cta h2 { font-size: clamp(26px, 4vw, 38px); line-height: 1.14; margin: 10px 0 12px; }
-      .guide-grid, .faq-grid { display: grid; gap: 18px; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 22px; }
-      .guide-card, .faq-card, .hub-cta { background: #fff; border: 1px solid #e5e7eb; border-radius: 8px; padding: 22px; }
-      .guide-card h3, .faq-card h3 { font-size: 20px; line-height: 1.25; margin: 0 0 10px; }
-      .guide-card p, .faq-card p, .hub-cta p, .step-list li { font-size: 16px; line-height: 1.72; }
-      .guide-links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
-      .guide-links a { background: #f8fafc; border: 1px solid #dbe3ff; border-radius: 999px; font-size: 13px; padding: 8px 10px; }
-      .hub-split { align-items: start; display: grid; gap: 24px; grid-template-columns: minmax(0, 1.4fr) minmax(280px, .6fr); }
-      .step-list { margin: 18px 0 0; padding-left: 24px; }
-      .step-list li + li { margin-top: 10px; }
-      .hub-cta { background: #eef0f8; border-color: #d4d8ef; position: sticky; top: 92px; }
-      .hub-cta .button { align-items: center; border: 1px solid #11163e; justify-content: center; }
-      .hub-cta .button.secondary { border-color: #cbd5e1; }
       .cm-static-mobile-conversion { display: none; }
-      @media (max-width: 920px) { .blog-index-hero, .guide-grid, .faq-grid, .hub-split { grid-template-columns: 1fr; } .blog-topic-panel, .hub-cta { position: static; } }
       @media (max-width: 900px) { .nav { padding: 0 16px; } .navlinks a:nth-child(2), .navlinks a:nth-child(3), .navlinks a:nth-child(4) { display: none; } .nav-cta { display: none; } }
-      @media (max-width: 700px) { .blog-grid { grid-template-columns: 1fr; } .blog-card h2 { font-size: 20px; } }
-      @media (max-width: 640px) { body { padding-bottom: 96px; } main { padding: 44px 16px 64px; } .blog-index-main { padding-top: 34px; } p, li { font-size: 16px; } .article { border-radius: 0; margin-left: -16px; margin-right: -16px; } .article h1 { font-size: clamp(31px, 9vw, 36px); line-height: 1.08; } .article h2 { font-size: 25px; } .article h3 { font-size: 20px; } .article p, .article li { line-height: 1.72; } .brand img { height: 32px; } .navlinks { gap: 16px; margin-left: auto; } .navlinks a { display: none; } .navlinks a:first-child, .navlinks a:last-child { display: inline-flex; } .blog-index-hero { display: block; margin-bottom: 24px; padding-bottom: 28px; } .blog-index-hero h1 { font-size: clamp(34px, 11vw, 42px); } .blog-topic-panel { margin-top: 20px; padding: 16px; } .blog-topic-list { gap: 7px; } .blog-topic-list a { font-size: 12px; padding: 7px 9px; } .blog-grid { gap: 18px; } .blog-card .card-body { gap: 10px; padding: 18px; } .blog-card h2 { font-size: 19px; } .blog-card p { font-size: 14.5px; line-height: 1.55; } .blog-card .meta { font-size: 12.5px; } .hub-section { margin-top: 34px; } .guide-grid, .faq-grid { gap: 12px; } .guide-card, .faq-card, .hub-cta { padding: 18px; } .cta { border-radius: 8px; padding: 22px 18px; } .cta h2 { font-size: 24px; } .cta-actions { display: grid; } .cta .button { justify-content: center; margin-top: 0; } .cm-static-mobile-conversion { background: rgba(255,255,255,.97); border-top: 1px solid #dbe4ef; bottom: 0; box-shadow: 0 -14px 34px rgba(15,23,42,.12); display: block; left: 0; padding: 8px 12px max(8px, env(safe-area-inset-bottom)); position: fixed; right: 0; z-index: 90; } .cm-static-mobile-conversion-row { display: grid; gap: 8px; grid-template-columns: 1fr 1.25fr; } .cm-static-mobile-conversion a { align-items: center; border: 1px solid #dbe4ef; border-radius: 8px; color: #11163e; display: flex; font-size: 14px; font-weight: 950; height: 48px; justify-content: center; } .cm-static-mobile-conversion a.primary { background: #11163e; border-color: #11163e; color: #fff; } .cm-static-mobile-conversion p { color: #64748b; font-size: 11px; font-weight: 850; line-height: 1.2; margin: 5px 0 0; text-align: center; } }
+      @media (max-width: 640px) { body { padding-bottom: 96px; } main { padding: 44px 16px 64px; } p, li { font-size: 16px; } .article { border-radius: 0; margin-left: -16px; margin-right: -16px; } .article h1 { font-size: clamp(31px, 9vw, 36px); line-height: 1.08; } .article h2 { font-size: 25px; } .article h3 { font-size: 20px; } .article p, .article li { line-height: 1.72; } .brand img { height: 32px; } .navlinks { gap: 16px; margin-left: auto; } .navlinks a { display: none; } .navlinks a:first-child, .navlinks a:last-child { display: inline-flex; } .cta { border-radius: 8px; padding: 22px 18px; } .cta h2 { font-size: 24px; } .cta-actions { display: grid; } .cta .button { justify-content: center; margin-top: 0; } .cm-static-mobile-conversion { background: rgba(255,255,255,.97); border-top: 1px solid #dbe4ef; bottom: 0; box-shadow: 0 -14px 34px rgba(15,23,42,.12); display: block; left: 0; padding: 8px 12px max(8px, env(safe-area-inset-bottom)); position: fixed; right: 0; z-index: 90; } .cm-static-mobile-conversion-row { display: grid; gap: 8px; grid-template-columns: 1fr 1.25fr; } .cm-static-mobile-conversion a { align-items: center; border: 1px solid #dbe4ef; border-radius: 8px; color: #11163e; display: flex; font-size: 14px; font-weight: 950; height: 48px; justify-content: center; } .cm-static-mobile-conversion a.primary { background: #11163e; border-color: #11163e; color: #fff; } .cm-static-mobile-conversion p { color: #64748b; font-size: 11px; font-weight: 850; line-height: 1.2; margin: 5px 0 0; text-align: center; } }
     </style>
+    ${blogHub ? '<link rel="stylesheet" href="/blog-hub.css" /><script defer src="/blog-hub.js"></script>' : ''}
   </head>
-  <body>
+  <body${blogHub ? ' class="cm-blog-hub-page"' : ''}>
     <header class="topbar">
       <nav class="nav" aria-label="Điều hướng chính">
         <a class="brand" href="/" aria-label="Car Match">
@@ -5735,21 +5579,7 @@ function layout({ title, description, canonical, image, type = 'article', body, 
         </div>
       </div>
     </footer>
-    ${staticMobileConversionBar(type === 'website' ? 'blog_index' : 'blog_post', 'Hỏi thuê xe')}
-    <script>
-      document.addEventListener('click', function (event) {
-        var target = event.target;
-        var link = target && target.closest ? target.closest('[data-blog-action]') : null;
-        if (!link) return;
-        window.dataLayer = window.dataLayer || [];
-        window.dataLayer.push({
-          event: 'blog_conversion_click',
-          article_slug: link.getAttribute('data-article-slug') || '',
-          action: link.getAttribute('data-blog-action') || '',
-          target: link.getAttribute('data-blog-target') || link.getAttribute('href') || ''
-        });
-      });
-    </script>
+    ${blogHub ? '' : staticMobileConversionBar('blog_post', 'Hỏi thuê xe')}
   </body>
 </html>`;
 }
@@ -5806,37 +5636,12 @@ function renderBlogIndex(posts) {
   return layout({
     ...blogMeta,
     type: 'website',
-    body: `<main class="blog-index-main">
-      <section class="blog-index-hero">
-        <div>
-          <p class="eyebrow">Blog Car Match</p>
-          <h1>Kinh nghiệm thuê xe tự lái Hà Nội</h1>
-          <p>${escapeHtml(blogMeta.description)}</p>
-        </div>
-        <aside class="blog-topic-panel" aria-label="Chủ đề nổi bật">
-          <p class="blog-topic-title">Tìm nhanh</p>
-          <div class="blog-topic-list">
-            <a href="/xe">Danh sách xe</a>
-            <a href="/thue-xe-thang">Thuê xe tháng</a>
-            <a href="/xe-san-bay-noi-bai">Xe sân bay Nội Bài</a>
-            <a href="/di-dau">Lịch trình đi chơi</a>
-            <a href="/faq">Câu hỏi thường gặp</a>
-          </div>
-        </aside>
-      </section>
-      <section class="blog-grid" aria-label="Danh sách bài viết">
-        ${posts.length ? posts.map((post) => `<a class="card blog-card" href="/blog/${escapeHtml(post.slug.current)}">
-          ${post.mainImageUrl ? `<div class="blog-thumb"><img src="${escapeHtml(optimizedStaticImageUrl(post.mainImageUrl, 720, 62))}" srcset="${escapeHtml(optimizedStaticImageSrcSet(post.mainImageUrl, [480, 720, 960], 62))}" sizes="(min-width: 1024px) 50vw, 100vw" alt="${escapeHtml(post.title)}" loading="lazy" decoding="async" width="720" height="405" /></div>` : ''}
-          <div class="card-body">
-            ${(post.categories || []).length ? `<span class="pill">${escapeHtml(post.categories[0])}</span>` : ''}
-            <h2>${escapeHtml(post.title)}</h2>
-            <p>${escapeHtml(post.excerpt || '')}</p>
-            <p class="meta">${escapeHtml(post.author || 'Car Match')}${post.publishedAt ? ` · ${escapeHtml(formatDate(post.publishedAt))}` : ''}</p>
-          </div>
-        </a>`).join('\n') : '<div class="empty-panel"><p>Các bài viết chuyên sâu đang được Car Match biên tập và sẽ xuất hiện tại đây khi được đăng chính thức. Trong lúc chờ bài mới, bạn có thể xem nhanh các hướng dẫn nền tảng bên dưới.</p></div>'}
-      </section>
-      ${renderBlogHubContent()}
-    </main>`,
+    blogHub: true,
+    body: renderBlogHub(posts, {
+      imageUrl: (url) => optimizedStaticImageUrl(url, 720, 62),
+      imageSrcSet: (url) => optimizedStaticImageSrcSet(url, [480, 720, 960], 62),
+      formatDate,
+    }),
     structuredData: [
       organizationData(),
       webSiteData(),
@@ -5896,10 +5701,10 @@ function renderPost(post, contentIndex) {
       <article class="article">
         ${(post.categories || []).length ? `<p class="eyebrow">${escapeHtml(post.categories.join(' / '))}</p>` : ''}
         <h1>${escapeHtml(post.title)}</h1>
-        <p class="meta">${escapeHtml(postAuthor(post))}${post.publishedAt ? ` · ${escapeHtml(formatDate(post.publishedAt))}` : ''}</p>
+        <p class="meta">${escapeHtml(postAuthor(post))}${post.publishedAt ? ` · ${escapeHtml(formatDate(post.publishedAt))}` : ''}${modifiedAt && modifiedAt !== post.publishedAt ? ` · Cập nhật ${escapeHtml(formatDate(modifiedAt))}` : ''}</p>
         ${post.excerpt ? `<p>${escapeHtml(post.excerpt)}</p>` : ''}
         ${post.mainImageUrl && !hasInlineBodyImages ? `<img class="hero" src="${escapeHtml(optimizedStaticImageUrl(post.mainImageUrl, 1200, 68))}" srcset="${escapeHtml(optimizedStaticImageSrcSet(post.mainImageUrl, [720, 960, 1200, 1600], 68))}" sizes="(min-width: 1024px) 760px, 100vw" alt="${escapeHtml(post.title)}" loading="eager" decoding="async" fetchpriority="high" width="1200" height="675" />` : ''}
-        ${bodyHtml || renderPortableText(post.body)}
+        ${withGuideAction(post, bodyHtml || renderPortableText(post.body))}
         ${renderInternalLinks(post, contentIndex)}
         ${renderPostCta(post)}
       </article>
@@ -8052,7 +7857,7 @@ async function main() {
   const seoVehicles = await fetchSeoVehicles(vehicles);
   let posts = mergeStaticBlogPosts(cmsPosts)
     .filter((post) => !redirectedBlogSlugs.has(post?.slug?.current));
-  posts = posts.map(normalizePostContent);
+  posts = posts.map(refreshPriorityGuide).map(normalizePostContent);
   let travelDestinations = mergeBySlug(destinations, fallbackTripDestinations);
   let travelCollections = mergeBySlug(cmsCollections, fallbackTravelCollections);
   vehicleCoverCacheUrls = await cacheVehicleCoverImages(seoVehicles, distDir, {
