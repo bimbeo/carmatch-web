@@ -74,7 +74,7 @@ async function bootApp() {
     return
   }
 
-  if (root.dataset.prerendered === 'tet-owner') {
+  if (root.dataset.prerendered === 'tet-owner' || root.dataset.prerendered === 'tet-rental') {
     await preloadPrerenderedRoute()
     hydrateRoot(root, app)
     delete root.dataset.prerendered

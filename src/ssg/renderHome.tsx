@@ -165,7 +165,7 @@ export function renderTetRental(vehicles: unknown[]) {
   try {
     return renderToString(
       <MemoryRouter initialEntries={['/thue-xe-tu-lai-tet-ha-noi']}>
-        <TetRental />
+        <React.Suspense fallback={null}><TetRental /></React.Suspense>
       </MemoryRouter>,
     );
   } finally {
