@@ -5000,8 +5000,11 @@ function renderSpaShell(baseHtml, meta, vehicles = []) {
   } else if (meta.path === tetRentalCampaign.path && prerenderedTetRentalRoot) {
     html = moveStylesheetsBeforeModuleScripts(html);
     html = applyRootCriticalCss(html, true);
-    html = html.replace('</head>', () =>
-      tetRentalStyleFiles.map((file) => `<link rel="stylesheet" href="/${escapeHtml(file)}" />`).join('') + '</head>');
+    const fontPreloads = [400, 800].flatMap((weight) => ['latin', 'vietnamese'].map((subset) =>
+      `<link rel="preload" as="font" href="/tet-owner/be-vietnam-pro-${weight}-${subset}.woff2" type="font/woff2" crossorigin />`,
+    ));
+    const styles = tetRentalStyleFiles.map((file) => `<link rel="stylesheet" href="/${escapeHtml(file)}" />`);
+    html = html.replace('</head>', () => [...fontPreloads, ...styles, '</head>'].join('\n'));
     html = html.replace(/<div id="root"><\/div>/, () => prerenderedTetRentalRoot);
   } else if (meta.staticH1 || meta.staticLead) {
     html = html.replace(/<style data-critical-home>[\s\S]*?<\/style>/, '');

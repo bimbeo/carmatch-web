@@ -223,6 +223,7 @@
   .tet-hero-photo img { height: 390px; }
   .tet-planner-layout { grid-template-columns: 1.12fr .88fr; gap: 16px; }
   .tet-cards, .tet-trust { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .tet-calendar { padding-inline: 16px; }
   .tet-day { padding-inline: 5px; }
 }
 @media (max-width: 760px) {
