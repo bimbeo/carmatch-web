@@ -78,7 +78,7 @@ export default function TetRentalFleet({ cars, selectedSlug, passengers, searche
         : passengers > 7 ? 'Nhóm 8 người trở lên có thể nhờ Car Match tư vấn phương án nhiều xe.'
         : noMatch ? 'Chưa có xe phù hợp với lịch và số người bạn chọn.'
         : modelStatus ? 'Chọn một mẫu phù hợp để Car Match xác nhận xe và điểm nhận.'
-        : 'Chọn xe để kiểm tra giá theo lịch Tết của bạn.'}
+        : 'Chọn mẫu xe bạn quan tâm để Car Match báo giá theo lịch.'}
       {error && <button type="button" className="tet-text-link" onClick={onRetry}>Thử lại</button>}
       {noMatch && <a className="tet-text-link" href="#tet-waitlist-button">Nhờ Car Match tìm xe →</a>}
     </div>
@@ -92,7 +92,7 @@ export default function TetRentalFleet({ cars, selectedSlug, passengers, searche
           }}>
             <img src={car.thumbnail?.src || car.images[0]} srcSet={car.thumbnail?.srcSet}
               sizes="(max-width: 600px) calc(100vw - 36px), (max-width: 1080px) 44vw, 280px"
-              alt={car.name} loading="lazy" decoding="async" width={560} height={390} />
+              alt={car.name} loading="lazy" fetchPriority="low" decoding="async" width={560} height={390} />
             <span>Xem ảnh</span>
           </button> : <div className="tet-car-image tet-car-no-image"><CarFront aria-hidden="true" size={42} /></div>}
           <div className="tet-car-content">

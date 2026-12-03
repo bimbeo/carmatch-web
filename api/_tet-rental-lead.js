@@ -1,7 +1,16 @@
 import { createHash } from 'node:crypto';
 import { TET_RENTAL_SOURCE, validateTetDates } from '../src/data/tetRentalDates.mjs';
 
+const PICKUP_AREAS = {
+  'trung-lan': 'Cầu Giấy',
+  'times-city': 'Times City',
+  'ocean-park': 'Ocean Park',
+  manor: 'The Manor Central Park',
+  delivery: 'Giao tận nơi',
+  'noi-bai': 'Sân bay Nội Bài',
+};
 const HUBS = new Set(['trung-lan', 'times-city', 'ocean-park', 'manor']);
+const TET_RENTAL_PATH = '/thue-xe-tu-lai-tet-ha-noi';
 const DELIVERY_MODES = new Set(['self', 'delivery', 'airport']);
 const FLEXIBILITY = { exact: 'Đúng lịch', one: '±1 ngày', two: '±2 ngày', consult: 'Linh hoạt, cần tư vấn' };
 const UTM_KEYS = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term'];
@@ -23,14 +32,12 @@ export function buildTetRentalLead(payload, key, now = new Date()) {
     || !Object.hasOwn(FLEXIBILITY, flex)) return { error: 'Kiểm tra lại nhu cầu và phương án giao nhận.' };
 
   const slug = text(request.slug, 160);
-  if ((slug && !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) || (kind === 'quote' && (!slug || passengers > 7))) {
+  if ((slug && !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) || (kind === 'quote' && slug && passengers > 7)) {
     return { error: 'Chọn mẫu xe phù hợp hoặc nhờ Car Match tìm xe.' };
   }
   const pickupAddress = text(request.pickupAddress);
   const returnAddress = text(request.returnAddress);
   const flight = text(request.flight, 80);
-  if (kind === 'quote' && mode === 'delivery' && !pickupAddress) return { error: 'Nhập địa chỉ nhận xe.' };
-  if (kind === 'quote' && mode === 'airport' && (!pickupAddress || !flight)) return { error: 'Nhập nhà ga và giờ bay dự kiến.' };
 
   const utm = Object.fromEntries(UTM_KEYS.map((field) => [field, text(request.utm?.[field])]).filter(([, value]) => value));
   const details = {
@@ -44,7 +51,7 @@ export function buildTetRentalLead(payload, key, now = new Date()) {
   const requestRef = 'TET-' + createHash('sha256')
     .update(JSON.stringify([key, phone, name, kind, details]))
     .digest('hex').slice(0, 16).toUpperCase();
-  const kindLabel = kind === 'quote' ? 'Yêu cầu thuê xe' : 'Nhờ tìm xe';
+  const kindLabel = kind === 'quote' ? 'Yêu cầu báo giá Tết' : 'Nhờ tìm xe Tết';
   const duration = `${pickup} ${pickupTime} → ${returnDate} ${returnTime}`;
 
   return {
@@ -59,12 +66,12 @@ export function buildTetRentalLead(payload, key, now = new Date()) {
       quantity: passengers === 8 ? '8+ người' : `${passengers} người`,
       car_slug: slug || null,
       car_model: details.preference || slug || null,
-      building: pickupAddress || area,
-      attribution: { source: TET_RENTAL_SOURCE, traffic_campaign: utm.utm_campaign || TET_RENTAL_SOURCE, utm },
+      building: pickupAddress || PICKUP_AREAS[area],
+      attribution: { source: TET_RENTAL_SOURCE, landing_page: TET_RENTAL_PATH, traffic_campaign: utm.utm_campaign || TET_RENTAL_SOURCE, utm },
       note: [
         `[Tết 2027 · ${TET_RENTAL_SOURCE}] ${kindLabel}`,
         `Lịch (giờ Việt Nam): ${duration}`,
-        `Nhận xe: ${area}`,
+        `Phương án nhận xe: ${mode === "self" ? "Tự nhận tại " : ""}${PICKUP_AREAS[area]}`,
         pickupAddress && `Điểm nhận: ${pickupAddress}`,
         returnAddress && `Điểm trả: ${returnAddress}`,
         flight && `Chuyến bay: ${flight}`,

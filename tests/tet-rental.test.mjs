@@ -34,6 +34,9 @@ test('records quote leads and flexible waitlist leads without a price or confirm
   assert.equal(result.insert.phone, '0900000000');
   assert.equal(result.insert.status, 'new');
   assert.equal(result.insert.attribution.source, 'tet_rental_2027');
+  assert.equal(result.insert.attribution.landing_page, '/thue-xe-tu-lai-tet-ha-noi');
+  assert.equal(result.insert.building, 'Times City');
+  assert.match(result.insert.note, /Tự nhận tại Times City/);
   assert.deepEqual(result.insert.attribution.utm, { utm_campaign: 'tet2027' });
   assert.equal(result.insert.total_amount, undefined);
   assert.equal(result.requestRef, buildTetRentalLead(lead, key, today).requestRef);
@@ -47,13 +50,17 @@ test('records quote leads and flexible waitlist leads without a price or confirm
   assert.match(find.insert.note, /±2 ngày.*\nNgân sách: 10 triệu/s);
 });
 
-test('rejects an unselected or undersized quote request, invalid handover and missing idempotency', () => {
+test('accepts incomplete trip details for a private quote while validating collection options', () => {
   const send = (overrides) => buildTetRentalLead({ ...lead, tet_rental: { ...lead.tet_rental, ...overrides } }, key, today);
-  assert.ok(send({ slug: '' }).error);
+  const undecided = send({ slug: '', passengers: 8, mode: 'delivery', area: 'delivery', preference: 'Xe 7 chỗ' });
+  assert.equal(undecided.error, undefined);
+  assert.equal(undecided.insert.car_slug, null);
+  assert.equal(undecided.insert.car_model, 'Xe 7 chỗ');
+  assert.equal(undecided.insert.building, 'Giao tận nơi');
+  assert.equal(send({ mode: 'airport', area: 'noi-bai' }).insert.building, 'Sân bay Nội Bài');
   assert.ok(send({ passengers: 8 }).error);
   assert.ok(send({ mode: 'self', area: 'unknown' }).error);
-  assert.ok(send({ mode: 'delivery', area: 'delivery' }).error);
-  assert.ok(send({ mode: 'airport', area: 'noi-bai', pickupAddress: 'T2' }).error);
+  assert.ok(send({ mode: 'delivery', area: 'manor' }).error);
   assert.equal(send({ mode: 'airport', area: 'noi-bai', pickupAddress: 'T2', flight: '15:20', returnAddress: 'Cầu Giấy' }).error, undefined);
   assert.ok(buildTetRentalLead(lead, '', today).error);
 });
@@ -80,7 +87,9 @@ test('lead API rechecks the model across individual vehicles and persists a vali
   const idempotency = new Map();
   let modelReads = 0;
   let blockBoth = false;
+  let failAvailability = false;
   t.mock.method(console, 'error', () => {});
+  t.mock.method(console, 'warn', () => {});
   t.mock.method(globalThis, 'fetch', async (input, options = {}) => {
     const url = new URL(input);
     assert.equal(url.origin, env.VITE_SUPABASE_URL);
@@ -107,6 +116,7 @@ test('lead API rechecks the model across individual vehicles and persists a vali
       }
       case 'vehicles':
         modelReads += 1;
+        if (failAvailability) return Response.json({ message: 'Schedule check failed' }, { status: 503 });
         return Response.json(ids.map((id) => ({
           id, company_id: company, display_name: 'VinFast VF5', seo_slug: lead.tet_rental.slug,
           vehicle_models: { seats: 5 },
@@ -151,4 +161,19 @@ test('lead API rechecks the model across individual vehicles and persists a vali
   assert.equal((await send(waitlist, 'waitlist-tet-rental-key')).statusCode, 200);
   assert.equal(modelReads, 2);
   assert.equal(inserts[1].form_type, 'tet_rental_waitlist');
+
+  const noVehicle = { ...lead, tet_rental: { ...lead.tet_rental, slug: '', area: 'delivery', mode: 'delivery' } };
+  const direct = await send(noVehicle, 'quote-without-vehicle-key');
+  assert.equal(direct.statusCode, 200);
+  assert.equal(modelReads, 2);
+  assert.equal(inserts[2].form_type, 'tet_rental_quote');
+  assert.equal(inserts[2].car_slug, null);
+  assert.equal(inserts[2].total_amount, undefined);
+
+  failAvailability = true;
+  const manualCheck = await send(lead, 'quote-with-manual-calendar-check');
+  assert.equal(manualCheck.statusCode, 200);
+  assert.equal(inserts[3].form_type, 'tet_rental_quote');
+  assert.equal(inserts[3].status, 'new');
+  assert.match(inserts[3].note, /Lịch xe: Chờ nhân viên kiểm tra/);
 });

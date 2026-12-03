@@ -141,6 +141,8 @@
 .tet-compare { margin-top: 16px; }
 .tet-compare .tet-btn { padding-inline: 8px; }
 .tet-price { padding-top: 35px; }
+.tet-quote-guide { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; }
+.tet-quote-guide p { margin-top: 7px; font-size: 14px; max-width: 660px; }
 .tet-booking { display: grid; grid-template-columns: 1.05fr .95fr; gap: 24px; align-items: start; }
 .tet-booking h3, .tet-trip-grid h3 { color: var(--tet-navy); }
 .tet-selected-car { display: flex; align-items: center; gap: 12px; padding-block: 17px; border-bottom: 1px solid var(--tet-line); }

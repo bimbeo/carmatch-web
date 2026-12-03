@@ -78,7 +78,8 @@ export default function TetRentalCalendar({ selection, activePreset, today, erro
             ))}
           </select>
         </label>
-        <button className="tet-btn tet-btn-red" type="submit">Xem xe phù hợp →</button>
+        <a className="tet-btn" href="#booking">Gửi lịch nhận báo giá →</a>
+        <button className="tet-btn tet-btn-outline" type="submit">Xem xe phù hợp</button>
         {error ? <p className="tet-error" role="alert">{error}</p> : <p className="tet-hint">Bạn có thể đổi xe mà không cần nhập lại lịch. Giờ nhận và trả theo giờ Việt Nam.</p>}
       </form>
       <div className="tet-panel tet-calendar" id="calendar">

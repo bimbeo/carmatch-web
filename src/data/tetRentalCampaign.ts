@@ -15,7 +15,7 @@ export const tetRentalHero = {
 export const tetRentalCampaign = {
   year, season, timeZone, days, peak, newYear, path, canonical,
   title: 'Thuê Xe Tự Lái Tết 2027 tại Hà Nội | Car Match',
-  description: 'Chọn lịch âm dương Tết 2027, xem xe 4–7 chỗ, kiểm tra chi phí và hẹn nhận xe tại Hà Nội. Gửi yêu cầu thuê xe trực tiếp cùng Car Match.',
+  description: 'Chọn lịch âm dương Tết 2027, xem xe tự lái 4–7 chỗ tại Hà Nội và gửi nhu cầu để Car Match báo giá riêng theo chuyến.',
   image: 'https://www.carmatch.vn' + tetOwnerCampaign.image,
   socialImage: tetOwnerCampaign.socialImage,
 };
@@ -76,7 +76,7 @@ export const tetDeliveryMode = (area: string): TetDeliveryMode => area === 'noi-
 
 export const tetRentalFaq = [
   { question: 'Tết 2027 vào ngày nào?', answer: 'Mùng 1 Tết Đinh Mùi rơi vào thứ Bảy, ngày 06/02/2027. Giao thừa là tối 05/02 (29 tháng Chạp). Bạn có thể chọn lịch trước, trong hoặc sau Tết theo kế hoạch gia đình.' },
-  { question: 'Thuê xe Tết Hà Nội giá bao nhiêu?', answer: 'Giá thuê Tết phụ thuộc mẫu xe, ngày nhận và trả, số ngày thuê tối thiểu và cách giao nhận. Chọn lịch và xe ở trên để nhận tổng giá cho cả chuyến.' },
+  { question: 'Thuê xe Tết Hà Nội giá bao nhiêu?', answer: 'Giá thuê Tết phụ thuộc mẫu xe, ngày nhận và trả, số ngày thuê tối thiểu và cách giao nhận. Để lại lịch thuê và nhu cầu. Car Match sẽ kiểm tra xe và gửi báo giá riêng cho cả chuyến.' },
   { question: 'Có thể thuê xe Tết chỉ 2–3 ngày không?', answer: 'Có thể gửi yêu cầu thuê 2–3 ngày. Car Match sẽ kiểm tra các xe và gói thuê phù hợp với khoảng ngày bạn cần.' },
   { question: 'Đi 5–7 người và mang nhiều vali nên chọn xe nào?', answer: 'Nếu đi 5–7 người, hãy ưu tiên xe 7 chỗ và kiểm tra khoang hành lý khi dùng đủ ghế. Với nhiều vali lớn, nên hỏi về xe có khoang đồ rộng hoặc phương án xe thứ hai.' },
   { question: 'Thuê xe điện đi Tết có phù hợp không?', answer: 'Xe điện phù hợp khi bạn có kế hoạch sạc trên tuyến và đủ thời gian nghỉ. Car Match có thể tư vấn về mẫu xe, trạm sạc và điều kiện sạc đi kèm giá thuê.' },

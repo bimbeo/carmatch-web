@@ -179,14 +179,21 @@ export default async function handler(req, res) {
     if (idempotency.pending) return res.status(409).json({ error: 'Yêu cầu đang được xử lý, vui lòng thử lại sau vài giây' });
     if (idempotency.replay) return res.status(idempotency.replay.status || 200).json({ ...idempotency.replay, duplicate: true });
 
-    if (tetRental?.kind === 'quote') {
-      const { tet_models: models } = await getPublicAvailability(tetAvailabilityQuery(tetRental.dates));
-      const model = models.find((entry) => entry.slug === tetRental.slug);
-      if (!model || model.requestableSeats < tetRental.passengers) {
-        if (idempotencyId) await supabase.from('api_idempotency_keys').delete().eq('id', idempotencyId);
-        return res.status(409).json({ ok: false, code: 'tet_model_unavailable', error: 'Xe này chưa phù hợp với lịch của bạn.' });
+    if (tetRental?.kind === 'quote' && tetRental.slug) {
+      const checked = await getPublicAvailability(tetAvailabilityQuery(tetRental.dates)).catch((error) => {
+        console.warn('[api/leads] Could not recheck Tet availability:', error?.code || error?.message);
+        return null;
+      });
+      if (checked) {
+        const model = checked.tet_models.find((entry) => entry.slug === tetRental.slug);
+        if (!model || model.requestableSeats < tetRental.passengers) {
+          if (idempotencyId) await supabase.from('api_idempotency_keys').delete().eq('id', idempotencyId);
+          return res.status(409).json({ ok: false, code: 'tet_model_unavailable', error: 'Xe này chưa phù hợp với lịch của bạn.' });
+        }
+        insertPayload.car_model = model.name;
+      } else {
+        insertPayload.note += '\nLịch xe: Chờ nhân viên kiểm tra.';
       }
-      insertPayload.car_model = model.name;
     }
 
     const { data: lead, error } = await supabase.from('website_leads').insert([insertPayload]).select('id').single();
@@ -202,7 +209,7 @@ export default async function handler(req, res) {
     // res.json(), fire-and-forget phía sau đó sẽ bị cắt ngang giữa chừng.
     const carInfo = insertPayload.car_model ? ` · ${insertPayload.car_model}` : '';
     await sendPushToCompany({
-      title: tetRental ? (tetRental.kind === 'quote' ? 'Yêu cầu thuê xe Tết' : 'Nhờ tìm xe Tết') : monthly
+      title: tetRental ? (tetRental.kind === 'quote' ? 'Yêu cầu báo giá Tết' : 'Nhờ tìm xe Tết') : monthly
         ? `🔔 ${payload.customer_type === 'business' ? 'Lead tháng doanh nghiệp' : 'Lead tháng cá nhân'}`
         : '🔔 Lead website mới',
       body: `${insertPayload.name}${carInfo}`,
