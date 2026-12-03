@@ -1,106 +1,399 @@
-import { ArrowRight, CalendarDays, Car, CheckCircle2, Luggage, MapPinned, ReceiptText } from 'lucide-react';
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { CalendarDays, CarFront, Check, Sparkles } from 'lucide-react';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
-import ZaloFAB from '../components/ZaloFAB';
+import BookingWidgetQuoteRequest, { tetBookingZaloClick, type TetBookingStatus } from '../components/TetBookingRequest';
+import TetRentalCalendar from './TetRentalCalendar';
+import TetRentalFleet, { type TetModelAvailability } from './TetRentalFleet';
 import { useSEO } from '@/hooks/useSEO';
-import { trackCtaClick, trackZaloClick } from '@/lib/analytics';
+import { useVehicles } from '@/hooks/useVehicles';
+import { trackEvent } from '@/lib/analytics';
+import type { Car } from '@/data/cars';
+import {
+  initialTetSelection, tetArticles, tetLocalLinks, tetPickupAreas, tetRentalCampaign as campaign,
+  tetRentalFaq, tetRentalHero, tetRentalZalo, tetRoutes, type TetRentalSelection,
+} from '@/data/tetRentalCampaign';
+import { isCivilDate, TET_RENTAL_SOURCE, validateTetDates, vietnamToday } from '@/data/tetRentalDates.mjs';
+import './tetRental.css';
 
-const ZALO_LINK = 'https://zalo.me/0971163290';
-const customerArticles = [
-  ['Nên đặt xe Tết trước bao lâu?', '/blog/thue-xe-tu-lai-tet-2027-nen-dat-truoc-bao-lau'],
-  ['Gói thuê Tết 7 ngày hay 10 ngày?', '/blog/goi-thue-xe-tet-7-ngay-hay-10-ngay'],
-  ['Về quê ăn Tết nên chọn xe nào?', '/blog/thue-xe-ve-que-an-tet-nen-chon-xe-nao'],
-  ['Gia đình 5–7 người nên chọn xe nào?', '/blog/thue-xe-tet-cho-gia-dinh-5-7-nguoi'],
-  ['Nhiều hành lý nên chọn xe nào?', '/blog/thue-xe-tet-co-nhieu-hanh-ly-chon-xe-nao'],
-  ['Thuê xe điện đi Tết có phù hợp?', '/blog/thue-xe-dien-di-tet-co-phu-hop-khong'],
-  ['Nhận trả xe dịp Tết cần lưu ý gì?', '/blog/nhan-tra-xe-tu-lai-dip-tet-can-luu-y-gi'],
-  ['Đi tỉnh cần báo trước thông tin gì?', '/blog/thue-xe-tet-ha-noi-di-tinh-can-bao-truoc-gi'],
+const STORE_KEY = 'carmatch_tet_rental_selection_v1';
+const tripPath = '/lap-ke-hoach-chuyen-di';
+const campaignNav = {
+  links: [
+    { href: '#lich', label: 'Lịch Tết' }, { href: '#xe', label: 'Mẫu xe' },
+    { href: '#booking', label: 'Nhận báo giá' }, { href: '#chuyen-di', label: 'Chuẩn bị chuyến đi' },
+    { href: '#faq', label: 'Giải đáp' },
+  ],
+  cta: { href: '#tim-xe', label: 'Nhận báo giá Tết ↗' },
+};
+const tripTips = [
+  ['Chọn xe theo hành lý', 'Đếm cả vali lớn, quà Tết và xe đẩy trước khi chọn xe.'],
+  ['Chia chặng đường dài', 'Đặt giờ xuất phát và dành thời gian nghỉ giữa các chặng.'],
+  ['Điện hay xăng?', 'Kiểm tra điểm sạc trên tuyến nếu chọn xe điện.'],
 ];
+const handoverCards = [
+  ['Hồ sơ', 'Giấy tờ thuê xe', 'Chuẩn bị CCCD hoặc giấy tờ định danh và bằng lái phù hợp, còn hiệu lực. Nếu có người lái thay, hãy báo khi đặt xe.'],
+  ['Điểm hẹn', 'Nhận xe thuận đường', 'Tự đến điểm nhận xe hoặc hẹn giao tận nơi, tại chung cư hay sân bay. Car Match sẽ xác nhận điểm hẹn, giờ và phí giao nhận.'],
+  ['Chi phí', 'Cọc và bảo đảm', 'Cọc giữ lịch được thông báo trước khi bạn xác nhận thuê. Tài sản bảo đảm khi nhận xe và các khoản phụ phí được nêu riêng.'],
+  ['Hỗ trợ', 'Kiểm tra xe và hỗ trợ', 'Cùng kiểm tra xe, chụp lại hiện trạng và thống nhất cách liên hệ nếu gặp sự cố.'],
+];
+const featuredModels = [/^vinfast\s*vf\s*3$/i, /^vinfast\s*vf\s*5$/i, /^vinfast\s*vf\s*6$/i];
+
+function SectionHeading({ label, title, children }: { label: string; title: string; children?: ReactNode }) {
+  return <div className="tet-section-head"><div><p className="tet-eyebrow">{label}</p><h2>{title}</h2></div>{children && <p>{children}</p>}</div>;
+}
+
+function ZaloLink({ label, placement }: { label: string; placement: string }) {
+  return <a className="tet-btn tet-btn-outline" href={tetRentalZalo} target="_blank" rel="noreferrer"
+    onClick={() => tetBookingZaloClick(placement)}>{label}</a>;
+}
+
+function selectionKey(selection: TetRentalSelection) {
+  const { pickup, pickupTime, returnDate, returnTime } = selection;
+  return `${pickup}T${pickupTime}/${returnDate}T${returnTime}`;
+}
 
 export default function TetRental() {
   useSEO({
-    title: 'Thuê Xe Tự Lái Tết 2027 Tại Hà Nội | Car Match',
-    description: 'Lập kế hoạch thuê xe tự lái Tết 2027 tại Hà Nội: chọn xe theo người và hành lý, gửi ngày thuê, tuyến đi, điểm nhận để Car Match kiểm tra.',
-    canonical: 'https://www.carmatch.vn/thue-xe-tu-lai-tet-ha-noi',
+    title: campaign.title, description: campaign.description, canonical: campaign.canonical,
+    ogImage: campaign.image, ogImageAlt: tetRentalHero.alt, ogImageSize: campaign.socialImage,
+    noIndex: typeof window === 'undefined' || window.location.hostname !== 'www.carmatch.vn',
   });
+  const { cars } = useVehicles({ preferInitialSnapshot: true });
+  const catalog = cars.filter((car) => car.available && car.hasVerifiedSeats && car.seats >= 4 && car.seats <= 7);
+  const featured = [
+    ...featuredModels.map((pattern) => catalog.find((car) => car.hasVehiclePhoto && pattern.test(car.model || car.name))),
+    catalog.find((car) => car.hasVehiclePhoto && car.seats === 7),
+  ].filter((car): car is Car => Boolean(car));
+  const fleet = [...featured, ...catalog.filter((car) => !featured.includes(car))];
+  const [selection, setSelection] = useState(initialTetSelection);
+  const [today, setToday] = useState('');
+  const [restored, setRestored] = useState(false);
+  const [activePreset, setActivePreset] = useState('');
+  const [selectedSlug, setSelectedSlug] = useState('');
+  const [error, setError] = useState('');
+  const [hasSearched, setHasSearched] = useState(false);
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const [mobileCtaVisible, setMobileCtaVisible] = useState(false);
+  const [availability, setAvailability] = useState<{
+    key: string; state: 'checking' | 'ready' | 'error'; models?: TetModelAvailability;
+  } | null>(null);
+  const inFlight = useRef<{ key: string; controller: AbortController } | null>(null);
+  const selected = fleet.find((car) => car.slug === selectedSlug && car.seats >= selection.passengers);
+  const latestAvailability = availability?.key === selectionKey(selection) ? availability : null;
+  const modelStatus = latestAvailability?.models || null;
+  const selectedSeats = selected && modelStatus?.get(selected.slug);
+  const bookingStatus: TetBookingStatus = !selected ? 'unchecked'
+    : latestAvailability?.state === 'checking' ? 'checking'
+    : latestAvailability?.state === 'error' ? 'error'
+    : latestAvailability?.state === 'ready'
+      ? typeof selectedSeats === 'number' && selectedSeats >= selection.passengers ? 'requestable' : 'blocked'
+      : 'unchecked';
+
+  useEffect(() => {
+    const currentDate = vietnamToday();
+    setToday(currentDate);
+    try {
+      const saved = JSON.parse(sessionStorage.getItem(STORE_KEY) || 'null');
+      if (saved?.selection && typeof saved.selection === 'object') {
+        const item = saved.selection as TetRentalSelection;
+        if (!validateTetDates(item) && tetPickupAreas.some(({ id }) => id === item.area)
+            && Number.isInteger(item.passengers) && item.passengers >= 1 && item.passengers <= 8) {
+          setSelection(item);
+          if (typeof saved.slug === 'string') setSelectedSlug(saved.slug);
+        }
+      } else if (initialTetSelection.pickup < currentDate) {
+        setSelection({ ...initialTetSelection, pickup: '', returnDate: '' });
+      }
+    } catch {
+      // A saved selection is optional on browsers that disable storage.
+    }
+    setRestored(true);
+    return () => { inFlight.current?.controller.abort(); inFlight.current = null; };
+  }, []);
+
+  useEffect(() => {
+    if (!restored) return;
+    try { sessionStorage.setItem(STORE_KEY, JSON.stringify({ selection, slug: selectedSlug })); } catch { /* optional storage */ }
+  }, [restored, selection, selectedSlug]);
+
+  useEffect(() => {
+    let pendingFrame = 0;
+    function update() {
+      cancelAnimationFrame(pendingFrame);
+      pendingFrame = requestAnimationFrame(() => {
+        const hero = document.querySelector('.tet-hero')?.getBoundingClientRect();
+        const search = document.getElementById('tim-xe')?.getBoundingClientRect();
+        const booking = document.getElementById('booking')?.getBoundingClientRect();
+        const keyboard = window.visualViewport && window.visualViewport.height < window.innerHeight - 120;
+        const editing = document.activeElement?.matches('input, select, textarea');
+        const searchVisible = search && search.bottom > 75 && search.top < window.innerHeight;
+        setMobileCtaVisible(Boolean(hero && hero.bottom < 72 && booking && booking.top > window.innerHeight
+          && !searchVisible && !keyboard && !editing && !document.querySelector('dialog[open]')));
+      });
+    }
+    const dialogObserver = new MutationObserver(update);
+    document.querySelectorAll('#main-content dialog').forEach((dialog) => dialogObserver.observe(dialog, { attributeFilter: ['open'] }));
+    window.addEventListener('scroll', update, { passive: true });
+    window.addEventListener('resize', update);
+    document.addEventListener('focusin', update);
+    document.addEventListener('focusout', update);
+    window.visualViewport?.addEventListener('resize', update);
+    update();
+    return () => {
+      cancelAnimationFrame(pendingFrame);
+      dialogObserver.disconnect();
+      window.removeEventListener('scroll', update);
+      window.removeEventListener('resize', update);
+      document.removeEventListener('focusin', update);
+      document.removeEventListener('focusout', update);
+      window.visualViewport?.removeEventListener('resize', update);
+    };
+  }, []);
+
+  function updateSelection(change: Partial<TetRentalSelection>, preset = '') {
+    const next = { ...selection, ...change };
+    if (selectionKey(next) !== selectionKey(selection)) {
+      inFlight.current?.controller.abort();
+      inFlight.current = null;
+      setAvailability(null);
+    }
+    if (change.passengers && fleet.some((car) => car.slug === selectedSlug && car.seats < next.passengers)) setSelectedSlug('');
+    setSelection(next);
+    if ('pickup' in change || 'returnDate' in change) setActivePreset(preset);
+    setError('');
+  }
+
+  function validSelection() {
+    const issue = validateTetDates(selection);
+    setError(issue);
+    if (issue) jumpTo('tim-xe');
+    return !issue;
+  }
+
+  function jumpTo(id: string) {
+    const target = document.getElementById(id);
+    target?.scrollIntoView();
+    if (target) {
+      target.tabIndex = -1;
+      target.focus({ preventScroll: true });
+    }
+  }
+
+  async function searchAvailability(force = false) {
+    const key = selectionKey(selection);
+    if (inFlight.current?.key === key || (!force && latestAvailability?.state === 'ready')) return;
+    inFlight.current?.controller.abort();
+    const controller = new AbortController();
+    inFlight.current = { key, controller };
+    setAvailability({ key, state: 'checking' });
+    const timeout = window.setTimeout(() => controller.abort(), 6500);
+    const query = new URLSearchParams({
+      campaign: TET_RENTAL_SOURCE, pickup: selection.pickup, pickupTime: selection.pickupTime,
+      return: selection.returnDate, returnTime: selection.returnTime,
+    });
+    try {
+      const response = await fetch('/api/availability?' + query, { signal: controller.signal, cache: 'no-store' });
+      if (!response.ok) throw new Error('Availability error');
+      const { tet_models: models } = await response.json();
+      if (!Array.isArray(models)) throw new Error('Model availability missing');
+      const eligible = new Map<string, number>();
+      for (const row of models) {
+        if (typeof row?.slug !== 'string' || !Number.isInteger(row.requestableSeats)) throw new Error('Invalid model availability');
+        eligible.set(row.slug, row.requestableSeats);
+      }
+      if (inFlight.current?.controller === controller && !controller.signal.aborted) setAvailability({ key, state: 'ready', models: eligible });
+    } catch {
+      if (inFlight.current?.controller === controller) setAvailability({ key, state: 'error' });
+    } finally {
+      window.clearTimeout(timeout);
+      if (inFlight.current?.controller === controller) inFlight.current = null;
+    }
+  }
+
+  function canSearch() {
+    if (!validSelection()) return false;
+    setHasSearched(true);
+    return true;
+  }
+
+  function handleSearch(event: FormEvent) {
+    event.preventDefault();
+    if (!canSearch()) return;
+    trackEvent('tet_search', { campaign: TET_RENTAL_SOURCE, passengers: selection.passengers, pickup_area: selection.area });
+    if (selection.passengers <= 7) void searchAvailability(true);
+    jumpTo('xe');
+  }
+
+  function selectVehicle(car: Car) {
+    if (car.seats < selection.passengers || !canSearch()) return;
+    setSelectedSlug(car.slug);
+    trackEvent('tet_vehicle_select', { campaign: TET_RENTAL_SOURCE, car_slug: car.slug });
+    void searchAvailability();
+    jumpTo('booking');
+  }
+
+  function plannerLink(slug?: string) {
+    const query = new URLSearchParams({ 'so-nguoi': String(selection.passengers), 'khu-vuc': selection.area, tu: TET_RENTAL_SOURCE });
+    if (slug) query.set('diem-den', slug);
+    if (isCivilDate(selection.pickup)) query.set('ngay-nhan', selection.pickup);
+    if (isCivilDate(selection.returnDate)) query.set('ngay-tra', selection.returnDate);
+    if (selected) query.set('mau-xe', selected.slug);
+    return `${tripPath}${slug ? `/${slug}` : ''}?${query}#trip-form`;
+  }
+
+  function trackPlanner(slug?: string) {
+    trackEvent('tet_trip_planner_click', { campaign: TET_RENTAL_SOURCE, destination: slug });
+  }
 
   return (
-    <div className="min-h-screen bg-white text-gray-900" style={{ fontFamily: "'Be Vietnam Pro', 'Inter', sans-serif" }}>
-      <Navbar />
-      <ZaloFAB />
-      <main>
-        <section className="pt-32 pb-20 px-4 bg-gradient-to-br from-red-50 via-white to-amber-50">
-          <div className="max-w-5xl mx-auto text-center">
-            <span className="inline-flex items-center gap-2 rounded-full bg-red-100 px-4 py-2 text-sm font-bold text-red-700 mb-6"><CalendarDays className="w-4 h-4" /> Thuê xe Tết 2027 tại Hà Nội</span>
-            <h1 className="text-4xl sm:text-6xl font-bold leading-tight mb-6">Chọn xe theo chuyến Tết, không chỉ theo số ghế</h1>
-            <p className="max-w-3xl mx-auto text-lg text-gray-600 leading-relaxed mb-8">Hãy gửi ngày nhận–trả, số người, số vali, tuyến đi và khu vực nhận xe. Car Match kiểm tra xe phù hợp và báo điều kiện cho đúng thời điểm; website không cam kết xe trống hoặc một mức giá chung trước khi lịch được xác nhận.</p>
-            <div className="flex flex-col sm:flex-row justify-center gap-3">
-              <a href="/xe" onClick={() => trackCtaClick('tet_rental_view_fleet')} className="inline-flex items-center justify-center gap-2 rounded-full bg-brand-600 px-7 py-4 font-bold text-white hover:bg-brand-700">Xem các mẫu xe <ArrowRight className="w-4 h-4" /></a>
-              <a href={ZALO_LINK} target="_blank" rel="noopener noreferrer" onClick={() => trackZaloClick('tet_rental_hero')} className="inline-flex items-center justify-center rounded-full border border-gray-200 bg-white px-7 py-4 font-semibold hover:bg-gray-50">Gửi lịch qua Zalo</a>
-            </div>
-          </div>
-        </section>
-
-        <section className="py-20 px-4">
-          <div className="max-w-6xl mx-auto">
-            <div className="grid md:grid-cols-4 gap-5">
-              {[
-                [CalendarDays, 'Ngày nhận – trả', 'Ghi cả giờ dự kiến và mức linh hoạt nếu có.'],
-                [Luggage, 'Người và hành lý', 'Đếm vali lớn, xe đẩy, ghế trẻ em thay vì chỉ số người.'],
-                [MapPinned, 'Tuyến di chuyển', 'Nêu điểm đến, quãng đường và đoạn đèo/phà nếu có.'],
-                [Car, 'Thói quen sử dụng', 'Chọn xăng hay điện theo khả năng dừng nạp/sạc trên tuyến.'],
-              ].map(([Icon, title, description]) => (
-                <article key={String(title)} className="rounded-2xl border border-gray-100 p-6 shadow-sm"><Icon className="w-9 h-9 text-brand-600 mb-4" /><h2 className="font-bold mb-2">{String(title)}</h2><p className="text-sm text-gray-600 leading-relaxed">{String(description)}</p></article>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        <section className="py-20 px-4 bg-gray-50">
-          <div className="max-w-6xl mx-auto grid lg:grid-cols-2 gap-12 items-start">
-            <div>
-              <p className="text-sm font-bold uppercase tracking-widest text-brand-600 mb-3">Chọn xe</p>
-              <h2 className="text-3xl font-bold mb-6">Bảng quyết định nhanh</h2>
-              <div className="overflow-hidden rounded-2xl border border-gray-200 bg-white">
-                {[
-                  ['2–4 người, hành lý gọn', 'Xe 5 chỗ; ưu tiên dễ lái và đủ cốp cho hành trình thực tế.'],
-                  ['4–5 người, nhiều vali', 'So sánh cốp và hàng ghế; không mặc định xe 5 chỗ nào cũng đủ.'],
-                  ['5–7 người', 'Xe 7 chỗ; kiểm tra không gian khi dùng đủ ghế và số vali lớn.'],
-                  ['Đi đường dài hoặc đèo', 'Ưu tiên xe người lái quen, lốp/phanh tốt và kế hoạch dừng nghỉ.'],
-                  ['Chọn xe điện', 'Kiểm tra quãng đường, điểm sạc và phương án dự phòng trước khi chốt.'],
-                ].map(([need, guidance]) => <div key={need} className="grid sm:grid-cols-[.8fr_1.2fr] gap-2 border-b last:border-0 border-gray-100 p-5"><strong className="text-sm">{need}</strong><span className="text-sm text-gray-600 leading-relaxed">{guidance}</span></div>)}
+    <div className="tet-rental">
+      <header className="tet-site-header">
+        <div className="tet-ribbon">Xuân Đinh Mùi 2027 · Mùng 1 Tết 06/02/2027</div>
+        <Navbar useServerSnapshot collapseAtLg campaign={campaignNav} />
+      </header>
+      <main id="main-content" className="tet-main">
+        <section className="tet-hero">
+          <div className="tet-wrap tet-hero-grid">
+            <div className="tet-hero-copy">
+              <span className="tet-campaign-pill">✿ Tết Đinh Mùi 2027</span>
+              <h1>Thuê xe tự lái Tết 2027 tại Hà Nội</h1>
+              <p className="tet-tagline">Chủ động xe, trọn vẹn Tết.</p>
+              <p className="tet-lead">Về quê đón Tết, thăm người thân hay đi du xuân? Cho Car Match biết lịch đi và số người. Đội ngũ sẽ kiểm tra xe 4–7 chỗ và gửi báo giá riêng cho chuyến của bạn.</p>
+              <div className="tet-hero-actions">
+                <a className="tet-btn tet-btn-red" href="#tim-xe">Chọn lịch &amp; nhận báo giá →</a>
+                <a className="tet-btn tet-btn-outline" href="#xe">Xem các mẫu xe</a>
               </div>
-            </div>
-            <div>
-              <p className="text-sm font-bold uppercase tracking-widest text-brand-600 mb-3">Tổng chi phí</p>
-              <h2 className="text-3xl font-bold mb-6">Các khoản phải hỏi trước</h2>
-              <ul className="space-y-4">
-                {['Giá thuê cho đúng khoảng ngày và cách tính ngày/giờ', 'Tiền đặt cọc, thời điểm hoàn và hồ sơ cần đối chiếu', 'Giới hạn km, phí vượt km và phạm vi được phép di chuyển', 'Nhiên liệu hoặc sạc, VETC, gửi xe và chi phí phát sinh trên tuyến', 'Điều kiện đổi lịch, hủy, trả muộn và thay đổi điểm giao nhận'].map((item) => <li key={item} className="flex gap-3 rounded-xl bg-white p-4 border border-gray-100"><CheckCircle2 className="w-5 h-5 shrink-0 text-brand-600" /><span className="text-sm leading-relaxed">{item}</span></li>)}
+              <ul className="tet-hero-facts">
+                {['Xe 4–7 chỗ', 'Hẹn giao xe tận nơi', 'Báo giá riêng theo lịch'].map((item) => <li key={item}><Check size={13} aria-hidden="true" /> {item}</li>)}
               </ul>
-              <div className="mt-6 flex gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-5"><ReceiptText className="w-6 h-6 shrink-0 text-amber-700" /><p className="text-sm leading-relaxed text-amber-950">Giá và điều kiện dịp cao điểm có thể khác ngày thường. Chỉ dùng báo giá và xác nhận cho đúng xe, đúng khoảng ngày làm căn cứ đặt xe.</p></div>
+            </div>
+            <figure className="tet-hero-photo">
+              <picture>
+                <source media={tetRentalHero.mobileMedia} type="image/avif" srcSet={tetRentalHero.mobileSrcSet} sizes={tetRentalHero.mobileSizes} />
+                <img src={tetRentalHero.src} srcSet={tetRentalHero.srcSet} sizes={tetRentalHero.sizes}
+                  alt={tetRentalHero.alt} width={1536} height={1024} fetchPriority="high" />
+              </picture>
+              <div className="tet-hero-note"><strong>06/02/2027 · Mùng 1 Tết</strong><span>Giao thừa tối 05/02 · 29 tháng Chạp</span></div>
+              <figcaption>Ảnh minh họa mùa Tết</figcaption>
+            </figure>
+          </div>
+        </section>
+        <div className="tet-values"><div className="tet-wrap tet-value-grid">
+          <div><CalendarDays aria-hidden="true" /><div><strong>Chủ động lịch Tết</strong><p>Chọn ngày âm dương, giờ nhận và trả xe.</p></div></div>
+          <div><CarFront aria-hidden="true" /><div><strong>Xe phù hợp cả nhà</strong><p>Chọn theo số người và hành lý.</p></div></div>
+          <div><Sparkles aria-hidden="true" /><div><strong>Chi phí rõ ràng</strong><p>Kiểm tra giá và điều kiện trước khi giữ lịch.</p></div></div>
+        </div></div>
+
+        <section className="tet-section tet-calendar-section" id="lich">
+          <div className="tet-wrap">
+            <SectionHeading label="Chọn thời gian" title="Bạn cần xe từ ngày nào?">Chọn theo lịch âm hoặc dương để chủ động ngày về quê, ngày trở lại Hà Nội.</SectionHeading>
+            <TetRentalCalendar selection={selection} today={today} activePreset={activePreset} error={error} onChange={updateSelection}
+              onPreset={({ pickup, returnDate, label }) => updateSelection({ pickup, returnDate }, label)} onSearch={handleSearch} />
+          </div>
+        </section>
+
+        <section className="tet-section" id="xe">
+          <div className="tet-wrap">
+            <SectionHeading label="Xe & giá" title="Chọn xe cho cả gia đình">Đi mấy người, mang bao nhiêu hành lý? So sánh xe nhỏ, xe 5 chỗ và xe gia đình 7 chỗ trước khi chọn.</SectionHeading>
+            <TetRentalFleet cars={fleet} selectedSlug={selectedSlug} passengers={selection.passengers} searched={hasSearched}
+              checking={latestAvailability?.state === 'checking'} error={latestAvailability?.state === 'error'} modelStatus={modelStatus}
+              onRetry={() => { if (canSearch()) void searchAvailability(true); }} onSelect={selectVehicle} />
+          </div>
+        </section>
+
+        <section className="tet-section tet-price" id="bang-gia">
+          <div className="tet-wrap">
+            <SectionHeading label="Báo giá riêng" title="Giá thuê xe Tết 2027">
+              Giá thuê phụ thuộc mẫu xe, ngày nhận và trả, thời gian thuê và phương án giao nhận. Car Match sẽ báo giá cho chuyến của bạn sau khi kiểm tra lịch xe.
+            </SectionHeading>
+            <div className="tet-panel tet-quote-guide">
+              <div><h3>Gửi lịch và nhu cầu của bạn</h3><p>Cho Car Match biết ngày đi, số người và khu vực nhận xe. Bạn có thể chọn mẫu xe sau khi được tư vấn.</p></div>
+              <a className="tet-btn" href="#booking">Nhận báo giá theo lịch →</a>
             </div>
           </div>
         </section>
 
-        <section className="py-20 px-4">
-          <div className="max-w-6xl mx-auto grid lg:grid-cols-2 gap-12">
-            <div>
-              <h2 className="text-3xl font-bold mb-6">Checklist nhận và trả xe</h2>
-              <ol className="space-y-4">
-                {['Đối chiếu người lái, giấy tờ và điều kiện booking.', 'Chụp toàn bộ thân xe, kính, mâm/lốp, nội thất và đồng hồ km.', 'Ghi nhiên liệu hoặc pin, VETC, phụ kiện và cảnh báo trên xe.', 'Lái thử ngắn, hỏi ngay nếu có âm thanh hoặc đèn báo bất thường.', 'Khi trả, chụp lại cùng các góc và giữ xác nhận đã bàn giao.'].map((step, index) => <li key={step} className="flex gap-4"><span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand-50 text-brand-700 font-bold">{index + 1}</span><p className="text-sm text-gray-700 leading-relaxed pt-1">{step}</p></li>)}
-              </ol>
-            </div>
-            <div>
-              <h2 className="text-3xl font-bold mb-6">Hướng dẫn thuê xe Tết</h2>
-              <div className="grid gap-3 sm:grid-cols-2">{customerArticles.map(([title, href]) => <a key={href} href={href} className="rounded-xl border border-gray-100 p-4 font-semibold text-brand-700 hover:border-brand-200 hover:bg-brand-50">{title} →</a>)}</div>
-              <a href="/lap-ke-hoach-chuyen-di" onClick={() => trackCtaClick('tet_rental_trip_planner')} className="mt-6 inline-flex items-center gap-2 font-bold text-brand-700">Lập kế hoạch theo điểm đến <ArrowRight className="w-4 h-4" /></a>
+        <section className="tet-section tet-alt" id="booking">
+          <div className="tet-wrap">
+            <SectionHeading label="Gửi nhu cầu" title="Nhận báo giá cho chuyến của bạn">Xem lại lịch và phương án giao nhận. Car Match sẽ liên hệ để tư vấn xe và gửi chi phí cho cả chuyến.</SectionHeading>
+            <BookingWidgetQuoteRequest
+              selection={selection} vehicle={selected} status={bookingStatus}
+              isSelectionValid={validSelection} onAreaChange={(area) => updateSelection({ area })} onDialogChange={setDialogOpen}
+              onCheck={() => { if (canSearch()) void searchAvailability(true); }}
+              onAvailabilityConflict={() => {
+                if (selected) setAvailability({ key: selectionKey(selection), state: 'ready', models: new Map(modelStatus).set(selected.slug, 0) });
+              }}
+            />
+          </div>
+        </section>
+
+        <section className="tet-section tet-story" id="chuyen-di">
+          <div className="tet-wrap">
+            <SectionHeading label="Chuẩn bị chuyến đi" title="Lên kế hoạch cho chuyến về quê">Chuẩn bị đường đi, hành lý và điểm nghỉ trước khi xuất phát để cả nhà có một chuyến đi thoải mái.</SectionHeading>
+            <div className="tet-travel-tips">{tripTips.map(([title, body]) => <article key={title}><h3>{title}</h3><p>{body}</p></article>)}</div>
+            <div className="tet-trip-grid">
+              <article className="tet-panel">
+                <h3>Lên đường cùng cả nhà</h3><p>Chọn điểm đến để xem gợi ý hành trình, thời gian di chuyển và những điểm dừng phù hợp.</p>
+                <div className="tet-route-links">{tetRoutes.map(([name, slug]) => <a key={slug} href={plannerLink(slug)} onClick={() => trackPlanner(slug)}>{name} <span aria-hidden="true">→</span></a>)}</div>
+                <a className="tet-btn tet-btn-red" href={plannerLink()} onClick={() => trackPlanner()}>Lập kế hoạch chuyến đi →</a>
+              </article>
+              <article className="tet-trip-ev">
+                <h3>Lần đầu thuê xe điện đi Tết?</h3>
+                <p>Hãy xem tuyến đường, điểm sạc phù hợp, mức pin lúc nhận xe và thời gian nghỉ giữa các chặng.</p>
+                <ul><li>Kiểm tra trạm sạc và phương án dự phòng trước khi xuất phát.</li><li>Chọn điểm nghỉ có chỗ ăn uống, vệ sinh và sạc xe khi cần.</li><li>Hỏi về các trụ sạc được bao gồm trong giá thuê xe.</li></ul>
+                <a className="tet-btn tet-btn-outline" href="/thue-xe-dien-ha-noi">Xem hướng dẫn đi xe điện →</a>
+              </article>
             </div>
           </div>
         </section>
 
-        <section className="py-16 px-4 bg-brand-600 text-white">
-          <div className="max-w-4xl mx-auto text-center"><h2 className="text-3xl font-bold mb-4">Gửi đủ lịch trình để kiểm tra xe nhanh hơn</h2><p className="text-brand-100 mb-8">Ngày nhận–trả, số người, hành lý, tuyến đi và khu vực nhận xe là 5 thông tin quan trọng nhất.</p><a href={ZALO_LINK} target="_blank" rel="noopener noreferrer" onClick={() => trackZaloClick('tet_rental_bottom')} className="inline-flex items-center gap-2 rounded-full bg-white px-7 py-4 font-bold text-brand-700">Nhắn Zalo Car Match <ArrowRight className="w-4 h-4" /></a></div>
+        <section className="tet-section tet-alt" id="giao-nhan">
+          <div className="tet-wrap">
+            <SectionHeading label="Giao nhận & điều kiện" title="Nhận xe thuận tiện, yên tâm lên đường">Từ giấy tờ, điểm nhận xe đến tiền cọc và hỗ trợ trên đường, những điều bạn cần biết trước chuyến đi.</SectionHeading>
+            <div className="tet-trust">{handoverCards.map(([label, title, body]) => (
+              <article className="tet-panel" key={label}><p className="tet-eyebrow">{label}</p><h3>{title}</h3><p>{body}</p></article>
+            ))}</div>
+            <div className="tet-panel tet-local">
+              <div><p className="tet-eyebrow">Giao nhận tại Hà Nội</p><h3>Hẹn xe gần nơi bạn ở</h3>
+                <p>Chọn khu vực thuận tiện hoặc hẹn giao tại địa chỉ khác. Car Match sẽ xác nhận điểm nhận và phí giao xe theo lịch Tết.</p></div>
+              <div className="tet-local-links">{tetLocalLinks.map(([name, href]) => <a key={href} href={href}>{name} ↗</a>)}<a href="#tim-xe">Địa chỉ khác →</a></div>
+            </div>
+          </div>
         </section>
+
+        <section className="tet-section" id="faq">
+          <div className="tet-wrap tet-faq">
+            <div><SectionHeading label="Giải đáp" title="Trước khi đặt xe Tết." />
+              <p>Những câu hỏi cần biết khi thuê xe tự lái về quê từ Hà Nội.</p>
+              <div className="tet-hero-actions"><a className="tet-btn tet-btn-outline" href="#booking">Nhận báo giá</a><ZaloLink label="Hỏi Car Match qua Zalo" placement="faq" /></div>
+            </div>
+            <div>{tetRentalFaq.map(({ question, answer }, index) => <details key={question} open={index === 0}><summary>{question}</summary><p>{answer}</p></details>)}</div>
+          </div>
+        </section>
+
+        <section className="tet-guides">
+          <div className="tet-wrap">
+            <h2>Hướng dẫn thuê xe Tết</h2>
+            <ul>{tetArticles.map(([name, href]) => <li key={href}><a href={href}>{name}</a></li>)}</ul>
+            <ul className="tet-guides-services">
+              <li><a href="/xe">Danh sách xe tự lái</a></li><li><a href="/thue-xe-7-cho-tu-lai-ha-noi">Thuê xe 7 chỗ</a></li>
+              <li><a href="/thue-xe-thang">Thuê xe theo tháng</a></li><li><a href="/di-dau">Đi đâu</a></li>
+              <li><a href="/faq">Câu hỏi thường gặp</a></li><li><a href="/chinh-sach">Chính sách thuê xe</a></li>
+              <li><a href="/hop-tac-chu-xe-cho-thue-tet">Hợp tác chủ xe Tết</a></li>
+            </ul>
+          </div>
+        </section>
+
+        <section className="tet-bottom">
+          <div className="tet-wrap"><div><h2>Chuyến về nhà, bắt đầu từ một chiếc xe.</h2><p>Chọn lịch của bạn hoặc gửi nhu cầu để Car Match tư vấn.</p></div>
+            <a className="tet-btn tet-btn-light" href="#tim-xe">Chọn lịch nhận báo giá →</a>
+          </div>
+        </section>
+        {mobileCtaVisible && !dialogOpen && <div className="tet-mobile-cta">
+          <a className="tet-btn tet-btn-outline" href={tetRentalZalo} onClick={() => tetBookingZaloClick('mobile')} target="_blank" rel="noreferrer">Zalo</a>
+          <a className="tet-btn" href={selected || hasSearched ? '#booking' : '#tim-xe'}>{selected || hasSearched ? 'Nhận báo giá' : 'Chọn lịch nhận báo giá'}</a>
+        </div>}
       </main>
       <Footer />
     </div>

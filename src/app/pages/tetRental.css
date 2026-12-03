@@ -1,0 +1,279 @@
+@font-face { font-family: 'Be Vietnam Pro Tet'; font-style: normal; font-weight: 400; font-display: swap; src: url(/tet-owner/be-vietnam-pro-400-latin.woff2) format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: 'Be Vietnam Pro Tet'; font-style: normal; font-weight: 400; font-display: swap; src: url(/tet-owner/be-vietnam-pro-400-vietnamese.woff2) format('woff2'); unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB; }
+@font-face { font-family: 'Be Vietnam Pro Tet'; font-style: normal; font-weight: 700; font-display: swap; src: url(/tet-owner/be-vietnam-pro-700-latin.woff2) format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: 'Be Vietnam Pro Tet'; font-style: normal; font-weight: 700; font-display: swap; src: url(/tet-owner/be-vietnam-pro-700-vietnamese.woff2) format('woff2'); unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB; }
+@font-face { font-family: 'Be Vietnam Pro Tet'; font-style: normal; font-weight: 800; font-display: swap; src: url(/tet-owner/be-vietnam-pro-800-latin.woff2) format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: 'Be Vietnam Pro Tet'; font-style: normal; font-weight: 800; font-display: swap; src: url(/tet-owner/be-vietnam-pro-800-vietnamese.woff2) format('woff2'); unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB; }
+
+.tet-rental {
+  --tet-red: #a72e35;
+  --tet-deep: #78242e;
+  --tet-navy: #11163e;
+  --tet-ink: #302727;
+  --tet-muted: #6c5d56;
+  --tet-line: #e8d9ce;
+  --tet-paper: #fffdf9;
+  --tet-cream: #fff2e7;
+  --tet-shadow: 0 11px 36px #6b33200c;
+  background: var(--tet-paper);
+  color: var(--tet-ink);
+  font-family: "Be Vietnam Pro Tet", "Be Vietnam Pro", Inter, Arial, sans-serif;
+}
+.tet-site-header { position: sticky; z-index: 50; top: -32px; }
+.tet-site-header > nav { position: relative; background: #fcf7ef; }
+.tet-ribbon { display: grid; min-height: 32px; place-items: center; padding: 5px 12px; background: #70232a; color: #ffdfb4; font-size: 11px; font-weight: 800; letter-spacing: .07em; text-align: center; text-transform: uppercase; }
+.tet-wrap { width: min(100%, 1240px); margin-inline: auto; padding-inline: 28px; }
+.tet-main :is(section[id], form[id], #calendar, #tet-waitlist-button) { scroll-margin-top: 86px; }
+.tet-main :is(h1, h2, h3) { font-weight: 800; letter-spacing: -.04em; line-height: 1.16; }
+.tet-main h2 { font-size: clamp(29px, 3.1vw, 43px); }
+.tet-main h3 { font-size: 22px; }
+.tet-main p { color: var(--tet-muted); line-height: 1.62; }
+.tet-main a:hover { text-decoration: underline; }
+.tet-rental :is(a, button, input, select, textarea, summary):focus-visible { outline: 3px solid #ab652d; outline-offset: 3px; }
+.tet-main button:disabled { cursor: not-allowed; opacity: .52; }
+.tet-main button:not(:disabled), .tet-main summary { cursor: pointer; }
+.tet-btn, .tet-pill {
+  display: inline-flex; justify-content: center; align-items: center; gap: 6px;
+  text-align: center; text-decoration: none; min-height: 46px; line-height: 1.25; font-weight: 800;
+  border: 1px solid transparent; padding: 12px 20px; border-radius: 13px; font-size: 14px;
+}
+.tet-btn { background: var(--tet-navy); color: white; }
+.tet-btn-red { background: var(--tet-red); color: white; }
+.tet-btn-outline { background: white; color: var(--tet-deep); border-color: #ebd4c6; }
+.tet-btn-light { background: #fff6e6; color: var(--tet-deep); }
+.tet-main .tet-btn:hover { filter: brightness(1.065); text-decoration: none; }
+.tet-pill { min-height: 44px; padding: 7px 13px; border: 1px solid var(--tet-line); border-radius: 999px; background: white; color: var(--tet-deep); font-size: 12px; }
+.tet-pill[aria-pressed="true"] { background: var(--tet-red); color: white; border-color: var(--tet-red); }
+.tet-pills { display: flex; flex-wrap: wrap; gap: 8px; }
+.tet-text-link { display: inline-flex; min-height: 44px; align-items: center; font-size: 13px; font-weight: 750; text-decoration: underline; color: var(--tet-deep); }
+.tet-main .tet-eyebrow { color: var(--tet-red); font-size: 12px; text-transform: uppercase; font-weight: 850; letter-spacing: .085em; }
+.tet-error { color: #a3262d !important; font-weight: 700; font-size: 14px; }
+.tet-error a { text-decoration: underline; }
+.tet-hint, .tet-main .tet-hint { margin-top: 11px; font-size: 12px; }
+.tet-hero { background: linear-gradient(110deg, #fff3e2, #fcf7ef 56%, #f1e1d9); position: relative; }
+.tet-hero-grid { display: grid; grid-template-columns: 1.08fr 1fr; align-items: center; gap: 48px; padding-block: 54px 58px; }
+.tet-hero-copy h1 { color: #292235; font-size: clamp(38px, 3.66vw, 58px); margin-block: 19px 12px; letter-spacing: -.055em; }
+.tet-main .tet-tagline { color: var(--tet-red); font-size: clamp(30px, 3.2vw, 48px); line-height: 1.17; font-weight: 850; letter-spacing: -.06em; }
+.tet-main .tet-lead { margin-top: 21px; font-size: 16px; }
+.tet-campaign-pill { display: inline-flex; align-items: center; border: 1px solid #e8cdb8; border-radius: 999px; color: var(--tet-red); padding: 8px 12px; font-weight: 800; font-size: 12px; }
+.tet-hero-actions { display: flex; flex-wrap: wrap; gap: 10px; margin: 26px 0 19px; }
+.tet-hero-facts { display: flex; flex-wrap: wrap; gap: 8px; }
+.tet-hero-facts li { display: flex; align-items: center; gap: 3px; background: #fffdfb; border: 1px solid var(--tet-line); border-radius: 100px; padding: 8px 11px; font-size: 12px; font-weight: 750; }
+.tet-hero-photo { min-width: 0; position: relative; }
+.tet-hero-photo img { width: 100%; height: 440px; object-fit: cover; object-position: 51% center; border-radius: 31px; box-shadow: 0 22px 56px #7a3a372e; }
+.tet-hero-note { position: absolute; bottom: -15px; left: -23px; padding: 15px 19px; border: 1px solid #eddbd0; background: #fffdf9; border-radius: 17px; box-shadow: 0 15px 32px #5b281729; }
+.tet-hero-note strong, .tet-hero-note span { display: block; }
+.tet-hero-note span, .tet-hero-photo figcaption { color: var(--tet-muted); font-size: 11px; margin-top: 6px; }
+.tet-hero-photo figcaption { text-align: right; }
+.tet-values { background: var(--tet-red); color: #fff8ef; }
+.tet-value-grid { display: grid; grid-template-columns: repeat(3, 1fr); }
+.tet-value-grid > div { display: flex; gap: 15px; align-items: center; padding: 22px 25px; border-inline-end: 1px solid #ffffff36; }
+.tet-value-grid > div:last-child { border: 0; }
+.tet-value-grid svg { color: #ffda91; flex: 0 0 23px; }
+.tet-value-grid strong { font-size: 14px; }
+.tet-main .tet-value-grid p { color: #ffe7d9; font-size: 12px; margin-top: 4px; }
+.tet-section { padding-block: 75px; }
+.tet-alt, .tet-calendar-section { background: var(--tet-cream); }
+.tet-section-head { display: flex; gap: 28px; align-items: end; justify-content: space-between; margin-bottom: 24px; }
+.tet-section-head h2 { margin-top: 8px; }
+.tet-section-head > p { flex: 0 1 345px; font-size: 14px; }
+.tet-planner-layout { display: grid; grid-template-columns: 1.22fr .78fr; gap: 25px; align-items: start; }
+.tet-panel { background: white; border: 1px solid var(--tet-line); border-radius: 23px; padding: 24px; box-shadow: var(--tet-shadow); min-width: 0; }
+.tet-calendar { grid-column: 1; grid-row: 1; }
+.tet-search { grid-column: 2; grid-row: 1; display: grid; gap: 10px; }
+.tet-intro { font-size: 13px; }
+.tet-intro a { color: var(--tet-deep); text-decoration: underline; }
+.tet-search .tet-hint { margin: 0; }
+.tet-field, .tet-datepair > label { display: grid; gap: 5px; color: #514642; font-size: 13px; font-weight: 750; min-width: 0; }
+.tet-field :is(input, select, textarea), .tet-filters select {
+  color: var(--tet-ink); width: 100%; min-width: 0; max-width: 100%; min-height: 46px;
+  background: white; border: 1px solid #dfd6ce; border-radius: 10px; padding: 8px 10px; font-size: 15px; font-weight: 450;
+}
+.tet-field small { font-size: 11px; color: var(--tet-muted); font-weight: 500; }
+.tet-field-grid, .tet-datepair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 11px; }
+.tet-datepair { grid-template-columns: minmax(0, 1fr) minmax(80px, .36fr); gap: 7px; }
+.tet-full { grid-column: 1/-1; }
+.tet-calendar-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 13px; }
+.tet-calendar-head > span { color: var(--tet-deep); font-size: 12px; font-weight: 650; }
+.tet-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 7px; margin-top: 12px; }
+.tet-weekday { padding-block: 4px; font-size: 11px; text-align: center; font-weight: 750; color: var(--tet-muted); }
+.tet-day {
+  display: flex; min-width: 0; min-height: 72px; flex-direction: column; gap: 4px;
+  align-items: flex-start; text-align: left; justify-content: flex-start; border: 1px solid #e8ddd7;
+  background: #f6f2ef; border-radius: 11px; padding: 8px; font-size: 11px; line-height: 1.18;
+}
+.tet-day strong { font-size: 15px; }
+.tet-day[data-holiday="true"] { background: #fff0cb; border-color: #dfae54; }
+.tet-day[aria-pressed="true"] { background: #f7dbd5; border-color: #c47770; }
+.tet-day[data-edge="true"] { background: var(--tet-red); border-color: var(--tet-red); color: white; }
+.tet-legend { display: flex; flex-wrap: wrap; gap: 10px 16px; margin-top: 12px; font-size: 11px; color: var(--tet-muted); }
+.tet-legend span { display: flex; align-items: center; gap: 6px; }
+.tet-legend i { width: 10px; height: 10px; border-radius: 3px; background: #f7dbd5; border: 1px solid #c47770; }
+.tet-legend span:nth-child(2) i { background: #fff0cb; border-color: #dfae54; }
+.tet-calendar-selection { border-top: 1px solid var(--tet-line); padding-top: 13px; margin-top: 13px; display: grid; gap: 8px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.tet-calendar-selection div { background: #fff6ea; border-radius: 11px; padding: 9px; }
+.tet-calendar-selection dt { text-transform: uppercase; letter-spacing: .04em; color: var(--tet-muted); font-size: 10px; font-weight: 750; }
+.tet-calendar-selection dd { margin-top: 4px; color: var(--tet-deep); font-weight: 800; font-size: 13px; }
+.tet-filters { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; border-bottom: 1px solid var(--tet-line); padding-bottom: 13px; }
+.tet-filters label { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 700; }
+.tet-filters select { width: auto; font-size: 13px; }
+.tet-results { display: flex; flex-wrap: wrap; gap: 7px 13px; align-items: center; margin-block: 14px; color: var(--tet-muted); font-size: 14px; }
+.tet-cards { display: grid; gap: 18px; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.tet-card { display: flex; flex-direction: column; overflow: hidden; background: white; border: 1px solid var(--tet-line); border-radius: 21px; box-shadow: var(--tet-shadow); }
+.tet-card[data-selected="true"] { outline: 2px solid var(--tet-red); }
+.tet-car-image { display: block; position: relative; width: 100%; background: #f0e7dc; color: var(--tet-deep); }
+.tet-car-image img { width: 100%; height: 195px; object-fit: cover; }
+.tet-car-image span { position: absolute; top: 9px; right: 9px; background: #fffdf9; color: var(--tet-navy); padding: 5px 9px; border-radius: 6px; font-size: 11px; font-weight: 750; }
+.tet-car-no-image { display: grid; place-items: center; height: 195px; }
+.tet-car-content { padding: 16px; display: grid; gap: 8px; grid-template-rows: auto 1fr auto auto auto; flex: 1; }
+.tet-car-content h3 { color: var(--tet-navy); font-size: 18px; }
+.tet-car-content p, .tet-card-note { font-size: 12px; }
+.tet-card-price { border-top: 1px solid var(--tet-line); padding-top: 9px; margin-top: 4px; color: var(--tet-navy); font-size: 15px; }
+.tet-card-note { min-height: 46px; display: grid; place-items: center; color: var(--tet-muted); }
+.tet-more { margin-top: 15px; }
+.tet-compare-bar { display: flex; align-items: center; justify-content: space-between; gap: 13px; margin-top: 15px; padding: 12px 16px; background: #fff8ef; border: 1px solid var(--tet-line); border-radius: 14px; font-size: 13px; }
+.tet-compare-bar .tet-btn { flex-shrink: 0; }
+.tet-table-shell { overflow: hidden; border: 1px solid var(--tet-line); border-radius: 19px; background: white; box-shadow: var(--tet-shadow); }
+.tet-table-shell table { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: 14px; }
+.tet-table-shell :is(th, td) { padding: 13px 17px; text-align: left; border-bottom: 1px solid var(--tet-line); overflow-wrap: anywhere; }
+.tet-table-shell thead th { background: #f6ece1; color: var(--tet-navy); }
+.tet-table-shell tbody tr:last-child > * { border-bottom: 0; }
+.tet-compare { margin-top: 16px; }
+.tet-compare .tet-btn { padding-inline: 8px; }
+.tet-price { padding-top: 35px; }
+.tet-quote-guide { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; }
+.tet-quote-guide p { margin-top: 7px; font-size: 14px; max-width: 660px; }
+.tet-booking { display: grid; grid-template-columns: 1.05fr .95fr; gap: 24px; align-items: start; }
+.tet-booking h3, .tet-trip-grid h3 { color: var(--tet-navy); }
+.tet-selected-car { display: flex; align-items: center; gap: 12px; padding-block: 17px; border-bottom: 1px solid var(--tet-line); }
+.tet-selected-car img { width: 100px; max-width: 28%; height: 72px; border-radius: 8px; object-fit: cover; }
+.tet-selected-car p { font-size: 12px; }
+.tet-selected-car a { flex-shrink: 0; margin-inline-start: auto; }
+.tet-booking-dates { margin-top: 13px; display: grid; gap: 5px; }
+.tet-booking-dates div { display: grid; grid-template-columns: 64px 1fr; gap: 5px; font-size: 13px; }
+.tet-booking-dates dt { color: var(--tet-muted); }
+.tet-booking-dates dd { font-weight: 650; }
+.tet-handover { display: grid; gap: 8px; margin: 0 0 13px; }
+.tet-handover legend { margin-bottom: 7px; font-weight: 800; font-size: 13px; }
+.tet-radio { display: flex; align-items: center; gap: 12px; min-height: 45px; border: 1px solid var(--tet-line); border-radius: 12px; padding: 10px; font-size: 12px; }
+.tet-radio:has(:checked) { background: #fff4eb; border-color: #bb786e; }
+.tet-radio input { accent-color: var(--tet-red); width: 18px; height: 18px; flex: 0 0 18px; }
+.tet-radio strong { display: block; font-size: 13px; }
+.tet-summary { position: sticky; top: 84px; }
+.tet-summary .tet-btn { width: 100%; margin-top: 8px; }
+.tet-cost-lines { margin-top: 10px; }
+.tet-cost-lines div { display: flex; gap: 12px; justify-content: space-between; border-bottom: 1px solid var(--tet-line); padding-block: 10px; font-size: 13px; }
+.tet-cost-lines dt { color: var(--tet-muted); }
+.tet-cost-lines dd { text-align: right; font-weight: 650; }
+.tet-total { margin-top: 14px; padding: 14px; background: #faece5; border-radius: 13px; }
+.tet-total strong { display: block; font-size: clamp(21px, 2.15vw, 30px); color: var(--tet-red); letter-spacing: -.035em; }
+.tet-booking-status p { margin-block: 8px 2px; font-size: 12px; }
+.tet-story { color: white; background: #862c34; }
+.tet-story .tet-eyebrow { color: #ffd18a; }
+.tet-story :is(.tet-section-head > p, .tet-travel-tips p) { color: #ffe3da; }
+.tet-travel-tips, .tet-trip-grid { display: grid; gap: 15px; }
+.tet-travel-tips { grid-template-columns: repeat(3, 1fr); margin-bottom: 19px; }
+.tet-travel-tips article { border: 1px solid #ffffff3b; border-radius: 17px; background: #ffffff0f; padding: 17px; }
+.tet-travel-tips h3 { font-size: 16px; }
+.tet-travel-tips p { font-size: 13px; margin-top: 7px; }
+.tet-trip-grid { grid-template-columns: .85fr 1.15fr; }
+.tet-trip-grid p, .tet-trip-grid ul { font-size: 14px; margin-block: 10px; }
+.tet-trip-grid .tet-panel { color: var(--tet-ink); }
+.tet-trip-ev { background: #63252d; border: 1px solid #b76b65; border-radius: 22px; padding: 23px; }
+.tet-trip-ev :is(h3, p, ul) { color: #fff3ea; }
+.tet-trip-ev ul { list-style: disc; padding-inline-start: 20px; }
+.tet-trip-ev li { padding-block: 3px; }
+.tet-route-links { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-block: 15px; }
+.tet-route-links a, .tet-local-links a {
+  display: inline-flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px;
+  background: #fff5e7; border: 1px solid #ead6c2; border-radius: 9px; padding: 8px 11px; color: var(--tet-deep); font-weight: 750; font-size: 13px;
+}
+.tet-trust { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.tet-trust .tet-panel { padding: 19px; }
+.tet-trust h3, .tet-local h3 { margin-block: 7px; font-size: 19px; }
+.tet-trust p, .tet-local p { font-size: 13px; }
+.tet-local { display: grid; grid-template-columns: 1fr .85fr; gap: 18px; margin-top: 19px; }
+.tet-local-links { display: flex; align-content: center; flex-wrap: wrap; gap: 8px; }
+.tet-faq { display: grid; grid-template-columns: .8fr 1.2fr; gap: 28px; }
+.tet-faq details { background: white; border: 1px solid var(--tet-line); border-radius: 13px; padding-inline: 14px; margin-bottom: 8px; }
+.tet-faq summary { min-height: 49px; align-content: center; padding-block: 10px; font-weight: 750; font-size: 14px; }
+.tet-faq details > p { padding-bottom: 13px; font-size: 13px; }
+.tet-guides { padding-block: 0 52px; }
+.tet-guides h2 { margin-bottom: 12px; font-size: 21px; }
+.tet-guides ul { display: flex; flex-wrap: wrap; gap: 0 19px; font-size: 13px; }
+.tet-guides a { display: inline-flex; align-items: center; min-height: 44px; text-decoration: underline; color: var(--tet-deep); }
+.tet-guides-services { border-top: 1px solid var(--tet-line); margin-top: 7px; }
+.tet-bottom { background: linear-gradient(130deg, var(--tet-red), #75232a); color: white; padding-block: 42px; }
+.tet-bottom .tet-wrap { display: flex; justify-content: space-between; align-items: center; gap: 20px; }
+.tet-bottom h2 { font-size: clamp(26px, 3vw, 39px); }
+.tet-bottom p { color: #ffede2; margin-top: 9px; }
+.tet-bottom .tet-btn { flex-shrink: 0; }
+.tet-dialog {
+  position: fixed; inset: 0; margin: auto; max-height: min(86dvh, 740px); width: min(530px, calc(100% - 30px)); overflow: auto;
+  background: white; color: var(--tet-ink); padding: 22px; border: 1px solid var(--tet-line); border-radius: 19px;
+}
+.tet-dialog::backdrop { background: #151427a8; }
+.tet-dialog-head { display: flex; gap: 8px; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+.tet-dialog-context { font-size: 13px; margin-bottom: 12px; }
+.tet-close { display: grid; place-items: center; width: 44px; height: 44px; flex-shrink: 0; border-radius: 10px; background: var(--tet-cream); }
+.tet-gallery { width: min(740px, calc(100% - 30px)); }
+.tet-gallery img { width: 100%; max-height: 60dvh; object-fit: contain; background: #faf1e8; }
+.tet-gallery-controls { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; font-size: 13px; }
+.tet-mobile-cta { display: none; }
+@media (max-width: 1080px) {
+  .tet-hero-grid { gap: 28px; }
+  .tet-hero-photo img { height: 390px; }
+  .tet-planner-layout { grid-template-columns: 1.12fr .88fr; gap: 16px; }
+  .tet-cards, .tet-trust { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .tet-calendar { padding-inline: 16px; }
+  .tet-day { padding-inline: 5px; }
+}
+@media (max-width: 760px) {
+  .tet-wrap { padding-inline: 18px; }
+  .tet-ribbon { font-size: 9px; }
+  .tet-section { padding-block: 42px; }
+  .tet-hero-grid { display: block; padding-block: 26px 32px; }
+  .tet-hero-copy h1 { font-size: clamp(30px, 8.65vw, 42px); margin-block: 11px 7px; }
+  .tet-main .tet-tagline { font-size: clamp(25px, 7.15vw, 36px); }
+  .tet-main .tet-lead { margin-top: 13px; font-size: 14px; }
+  .tet-hero-actions { gap: 7px; margin-block: 16px 12px; }
+  .tet-hero-actions .tet-btn { padding-inline: 11px; font-size: 13px; }
+  .tet-hero-facts { gap: 5px; margin-bottom: 16px; }
+  .tet-hero-facts li { padding: 6px 7px; font-size: 10px; }
+  .tet-hero-photo img { height: 235px; border-radius: 22px; }
+  .tet-hero-note { bottom: -5px; left: 11px; font-size: 13px; padding: 8px 11px; }
+  .tet-hero-photo figcaption { margin-top: 12px; }
+  .tet-value-grid, .tet-planner-layout, .tet-booking, .tet-trip-grid, .tet-travel-tips, .tet-local, .tet-faq { grid-template-columns: 1fr; }
+  .tet-value-grid > div { padding: 10px 0; border-inline-end: 0; border-bottom: 1px solid #ffffff36; }
+  .tet-section-head { display: block; }
+  .tet-section-head > p { margin-top: 10px; }
+  .tet-panel { padding: 16px; border-radius: 18px; }
+  .tet-search, .tet-calendar { grid-area: auto; }
+  .tet-calendar { padding-inline: 6px; }
+  .tet-calendar > :not(.tet-days) { margin-inline: 10px; }
+  .tet-site-header button[aria-controls="mobile-navigation"] { min-width: 44px; min-height: 44px; display: grid; place-items: center; }
+  .tet-day { min-height: 55px; padding: 6px 3px; border-radius: 7px; font-size: 9px; }
+  .tet-day strong { font-size: 11px; }
+  .tet-days { gap: 2px; }
+  .tet-field :is(input, select, textarea) { font-size: 16px; }
+  .tet-calendar-selection dd { font-size: 12px; }
+  .tet-table-shell table { font-size: 12px; }
+  .tet-table-shell :is(th, td) { padding: 9px 7px; }
+  .tet-table-shell .tet-text-link, .tet-table-shell .tet-btn { font-size: 12px; }
+  .tet-summary { position: static; }
+  .tet-bottom .tet-wrap { flex-direction: column; align-items: flex-start; }
+  .tet-mobile-cta {
+    position: fixed; z-index: 45; bottom: 0; inset-inline-end: 0;
+    display: flex; gap: 6px; padding: 6px 8px max(6px, env(safe-area-inset-bottom));
+    background: #fffdf9; border-top-left-radius: 13px; border: 1px solid var(--tet-line); box-shadow: 0 0 20px #78242e17;
+  }
+  .tet-mobile-cta .tet-btn { font-size: 12px; padding-inline: 12px; }
+}
+@media (max-width: 600px) {
+  .tet-cards, .tet-trust { grid-template-columns: 1fr; }
+  .tet-car-image img { height: 190px; }
+}
+.tet-nav-link { color: var(--tet-muted); font-weight: 800; font-size: 13px; }
+.tet-nav-link:hover { color: var(--tet-deep); }
+.tet-nav-mobile-cta { margin-inline-start: auto; align-content: center; min-height: 44px; padding-inline: 12px; color: var(--tet-deep); font-size: 12px; font-weight: 800; }
+@media (min-width: 1024px) { .tet-nav-mobile-cta { display: none; } }

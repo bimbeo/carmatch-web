@@ -121,7 +121,7 @@ function slugify(value, fallback = '') {
   return slug || fallback;
 }
 
-function publicModelSlug(vehicle) {
+export function publicModelSlug(vehicle) {
   if (typeof vehicle?.seo_slug === 'string' && vehicle.seo_slug.trim()) {
     return vehicle.seo_slug.trim();
   }

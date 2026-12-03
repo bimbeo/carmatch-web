@@ -294,6 +294,10 @@ function mapToCar(v: SupabaseVehicle): Car {
     price: v.daily_base_price || 0,
     priceMonth: v.monthly_sale_price || undefined,
     seats,
+    hasVerifiedSeats: Boolean(vm?.seats) || /^vf\s*3$/i.test(model.trim()),
+    hasVerifiedFuel: Boolean(vm?.fuel_type),
+    hasVerifiedTransmission: Boolean(vm?.transmission),
+    hasVehiclePhoto: galleryImages.length > 0 || Boolean(v.thumbnailCoverUrl),
     fuel,
     transmission: mapTransmission(vm?.transmission || ''),
     kmPerDay: v.km_per_day ?? DEFAULT_KM_PER_DAY,
@@ -306,7 +310,7 @@ function mapToCar(v: SupabaseVehicle): Car {
     available: isBookable,
     inventoryCount: v.inventory_count ?? 1,
     availableInventoryCount: v.available_inventory_count ?? (isBookable ? 1 : 0),
-    images: galleryImages.length > 0 ? galleryImages : [PLACEHOLDER_IMAGE],
+    images: galleryImages.length > 0 ? galleryImages : [v.thumbnailCoverUrl ? vehicleThumbnailUrl(v.thumbnailCoverUrl, 720) : PLACEHOLDER_IMAGE],
     thumbnail: v.thumbnailCoverUrl ? {
       src: vehicleThumbnailUrl(v.thumbnailCoverUrl, 720),
       srcSet: vehicleThumbnailSrcSet(v.thumbnailCoverUrl),
@@ -369,7 +373,7 @@ async function fetchVehicleDetailJson(slug: string): Promise<SupabaseVehicle | n
   return data.vehicle || null;
 }
 
-export function useVehicles(): UseVehiclesResult {
+export function useVehicles({ preferInitialSnapshot = false } = {}): UseVehiclesResult {
   const initialVehiclePayload =
     typeof window !== 'undefined'
       ? window.__CM_INITIAL_VEHICLES__
@@ -400,7 +404,9 @@ export function useVehicles(): UseVehiclesResult {
       // with the live Vehicle Master below. This keeps first paint fast without
       // making Ops changes wait for the next public-web deployment.
       try {
-        const data = await fetchVehicleJson('/data/vehicles.json');
+        const data = preferInitialSnapshot && snapshotRows.length > 0
+          ? snapshotRows
+          : await fetchVehicleJson('/data/vehicles.json');
         if (cancelled) return;
         snapshotRows = data;
         hasFallback = data.length > 0;
@@ -463,7 +469,7 @@ export function useVehicles(): UseVehiclesResult {
     return () => {
       cancelled = true;
     };
-  }, [detailSlug]);
+  }, [detailSlug, preferInitialSnapshot]);
 
   return { cars, loading, error, fetched };
 }

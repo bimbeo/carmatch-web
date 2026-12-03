@@ -1,4 +1,6 @@
 import { createClient } from '@supabase/supabase-js';
+import { publicModelSlug } from './vehicles.js';
+import { TET_RENTAL_SOURCE, validateTetDates, vietnamDateTime } from '../src/data/tetRentalDates.mjs';
 import { applyCors, isPreflightAllowed, rateLimit } from './_security.js';
 
 const SUPABASE_URL = process.env.VITE_SUPABASE_URL || process.env.SUPABASE_URL || '';
@@ -114,131 +116,161 @@ function isNonRentalBooking(booking = {}) {
     /^vetc\b/.test(requestedVehicle);
 }
 
+export function tetAvailabilityQuery({ pickup, pickupTime, returnDate, returnTime }) {
+  return { campaign: TET_RENTAL_SOURCE, pickup, pickupTime, return: returnDate, returnTime };
+}
+
+export async function getPublicAvailability(query) {
+  const tet = query.campaign === TET_RENTAL_SOURCE;
+  const pickup = clean(query.pickup);
+  const returnDate = clean(query.return);
+  const tetRange = { pickup, returnDate, pickupTime: query.pickupTime, returnTime: query.returnTime };
+  const requestedPickup = tet ? vietnamDateTime(pickup, query.pickupTime) : requestedDateAt(pickup, query.pickupHour, 8);
+  const requestedReturn = tet ? vietnamDateTime(returnDate, query.returnTime) : requestedDateAt(returnDate, query.returnHour, 20);
+  if (!requestedPickup || !requestedReturn || requestedReturn <= requestedPickup
+      || (tet && validateTetDates(tetRange))) {
+    throw Object.assign(new Error('Invalid date range'), { statusCode: 400 });
+  }
+  if (!SUPABASE_URL || !SUPABASE_KEY) throw new Error('Lịch xe chưa được cấu hình');
+  const supabase = createClient(SUPABASE_URL, SUPABASE_KEY, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+  const { data: vehicles, error: vehiclesError } = await supabase
+    .from('vehicles')
+    .select(tet
+      ? 'id,company_id,display_name,seo_slug,model_year,vehicle_models(make,model,variant,seats)'
+      : 'id, company_id, display_name')
+    .eq('status', 'available')
+    .eq('published', true);
+  if (vehiclesError) throw vehiclesError;
+
+  const vehicleIds = (vehicles || []).map((vehicle) => vehicle.id).filter(Boolean);
+  const companyIds = [...new Set((vehicles || []).map((vehicle) => vehicle.company_id).filter(Boolean))];
+  if (vehicleIds.length === 0 || companyIds.length === 0) {
+    if (tet && vehicleIds.length) throw new Error('Missing vehicle company');
+    return { unavailable_vehicle_ids: [], unavailable_models: [], ...(tet ? { tet_models: [] } : {}) };
+  }
+
+  const [eventsResult, assignmentsResult, leadsResult, reservationsResult] = await Promise.all([
+    supabase
+      .from('vehicle_schedule_events')
+      .select('booking_id, vehicle_id, event_type, starts_at, ends_at, status, note, location_text, external_refs')
+      .in('vehicle_id', vehicleIds)
+      .in('status', ACTIVE_EVENT_STATUSES)
+      .lt('starts_at', tet ? requestedReturn.toISOString() : dateExclusiveEndAt(returnDate))
+      .gt('ends_at', tet ? requestedPickup.toISOString() : dateStartAt(pickup)),
+    supabase
+      .from('booking_vehicles')
+      .select('id, booking_id, vehicle_id, assigned_from, assigned_to, assignment_status, note, created_at')
+      .in('company_id', companyIds)
+      .or(`assigned_from.is.null,assigned_from.lte.${returnDate}`)
+      .or(`assigned_to.is.null,assigned_to.gte.${pickup}`),
+    tet ? Promise.resolve({ data: [] }) : supabase
+      .from('website_leads')
+      .select('car_model, duration')
+      .eq('form_type', 'booking')
+      .not('status', 'in', '("cancelled","completed")'),
+    supabase
+      .from('vehicle_reservations')
+      .select('vehicle_id,status,active_until,starts_at,ends_at')
+      .in('vehicle_id', vehicleIds)
+      .in('status', ['held', 'confirmed'])
+      .lt('starts_at', requestedReturn.toISOString())
+      .gt('ends_at', requestedPickup.toISOString()),
+  ]);
+  if (eventsResult.error) throw eventsResult.error;
+  if (assignmentsResult.error) throw assignmentsResult.error;
+  if (leadsResult.error) throw leadsResult.error;
+  if (reservationsResult.error) throw reservationsResult.error;
+
+  const selectedAssignments = selectCurrentAssignments(assignmentsResult.data || []);
+  const assignmentIds = new Set(selectedAssignments.map((assignment) => assignment.id));
+  const manualVehicleByBooking = new Map();
+  selectedAssignments.forEach((assignment) => {
+    if (!isGeneratedAssignment(assignment)) manualVehicleByBooking.set(assignment.booking_id, assignment.vehicle_id);
+  });
+  const bookingIds = [...new Set([
+    ...selectedAssignments.map((assignment) => assignment.booking_id),
+    ...(eventsResult.data || []).map((event) => event.booking_id),
+  ].filter(Boolean))];
+  const { data: bookings, error: bookingsError } = bookingIds.length > 0
+    ? await supabase
+      .from('bookings')
+      .select('id, status, service_type, purpose, booking_code, requested_vehicle_text, pickup_date, return_date')
+      .in('id', bookingIds)
+    : { data: [], error: null };
+  if (bookingsError) throw bookingsError;
+  const bookingsById = new Map((bookings || []).map((booking) => [booking.id, booking]));
+
+  const unavailableVehicleIds = new Set();
+  (eventsResult.data || []).forEach((event) => {
+    const assignmentId = clean(event.external_refs?.assignment_id);
+    if (event.external_refs?.generated_by === 'booking-vehicle-sync' && assignmentId && !assignmentIds.has(assignmentId)) return;
+    if (event.booking_id && manualVehicleByBooking.has(event.booking_id) && event.vehicle_id !== manualVehicleByBooking.get(event.booking_id)) return;
+    const booking = event.booking_id ? bookingsById.get(event.booking_id) : null;
+    if (booking && (booking.status === 'cancelled' || isNonRentalBooking(booking))) return;
+    if (event.note === 'FALSE' || event.location_text === 'Chi phí') return;
+    if (BLOCKING_EVENT_TYPES.has(event.event_type)) unavailableVehicleIds.add(event.vehicle_id);
+  });
+
+  selectedAssignments.forEach((assignment) => {
+    const booking = bookingsById.get(assignment.booking_id);
+    if (!booking || booking.status === 'cancelled' || isNonRentalBooking(booking)) return;
+    const assignedFrom = clean(assignment.assigned_from || booking.pickup_date);
+    const assignedTo = clean(assignment.assigned_to || booking.return_date || assignedFrom);
+    if (!assignedFrom || !assignedTo || assignedFrom > returnDate || assignedTo < pickup) return;
+    unavailableVehicleIds.add(assignment.vehicle_id);
+  });
+
+  const now = Date.now();
+  (reservationsResult.data || []).forEach((reservation) => {
+    if (reservation.status === 'held' && (!reservation.active_until || new Date(reservation.active_until).getTime() <= now)) return;
+    unavailableVehicleIds.add(reservation.vehicle_id);
+  });
+
+  const unavailableModels = new Set();
+  (leadsResult.data || []).forEach((row) => {
+    const existing = parseDuration(row.duration);
+    if (row.car_model && existing && existing.from < requestedReturn && existing.to > requestedPickup) {
+      unavailableModels.add(row.car_model);
+    }
+  });
+
+  const tetModels = new Map();
+  if (tet) {
+    for (const vehicle of vehicles) {
+      const slug = publicModelSlug(vehicle);
+      const model = vehicle.vehicle_models;
+      const seats = model?.seats || (/^vf\s*3$/i.test(model?.model?.trim() || '') ? 4 : 0);
+      const previous = tetModels.get(slug);
+      const openSeats = unavailableVehicleIds.has(vehicle.id) ? 0 : Number(seats || 0);
+      tetModels.set(slug, {
+        slug,
+        name: vehicle.display_name || previous?.name || [vehicle.vehicle_models?.make, vehicle.vehicle_models?.model].filter(Boolean).join(' '),
+        seats: Math.max(previous?.seats || 0, Number(seats || 0)),
+        requestableSeats: Math.max(previous?.requestableSeats || 0, openSeats),
+      });
+    }
+    return { tet_models: [...tetModels.values()] };
+  }
+
+  return {
+    unavailable_vehicle_ids: [...unavailableVehicleIds],
+    unavailable_models: [...unavailableModels],
+  };
+}
+
 export default async function handler(req, res) {
   applyCors(req, res, { methods: 'GET,OPTIONS' });
   if (req.method === 'OPTIONS') return isPreflightAllowed(req) ? res.status(204).end() : res.status(403).end();
   if (req.method !== 'GET') return res.status(405).json({ error: 'Method not allowed' });
   if (!rateLimit(req, res, { id: 'availability:get', windowMs: 60_000, max: 120 })) return;
 
-  const pickup = clean(req.query.pickup);
-  const returnDate = clean(req.query.return);
-  const requestedPickup = requestedDateAt(pickup, req.query.pickupHour, 8);
-  const requestedReturn = requestedDateAt(returnDate, req.query.returnHour, 20);
-  if (!requestedPickup || !requestedReturn || requestedReturn <= requestedPickup) {
-    return res.status(400).json({ error: 'Invalid date range' });
-  }
-  if (!SUPABASE_URL || !SUPABASE_KEY) {
-    return res.status(503).json({ error: 'Lịch xe chưa được cấu hình' });
-  }
-
+  res.setHeader('Cache-Control', 'no-store, max-age=0');
   try {
-    const supabase = createClient(SUPABASE_URL, SUPABASE_KEY, {
-      auth: { persistSession: false, autoRefreshToken: false },
-    });
-    const { data: vehicles, error: vehiclesError } = await supabase
-      .from('vehicles')
-      .select('id, company_id, display_name')
-      .eq('status', 'available')
-      .eq('published', true);
-    if (vehiclesError) throw vehiclesError;
-
-    const vehicleIds = (vehicles || []).map((vehicle) => vehicle.id).filter(Boolean);
-    const companyIds = [...new Set((vehicles || []).map((vehicle) => vehicle.company_id).filter(Boolean))];
-    if (vehicleIds.length === 0 || companyIds.length === 0) {
-      return res.status(200).json({ unavailable_vehicle_ids: [], unavailable_models: [] });
-    }
-
-    const [eventsResult, assignmentsResult, leadsResult, reservationsResult] = await Promise.all([
-      supabase
-        .from('vehicle_schedule_events')
-        .select('booking_id, vehicle_id, event_type, starts_at, ends_at, status, note, location_text, external_refs')
-        .in('vehicle_id', vehicleIds)
-        .in('status', ACTIVE_EVENT_STATUSES)
-        .lt('starts_at', dateExclusiveEndAt(returnDate))
-        .gt('ends_at', dateStartAt(pickup)),
-      supabase
-        .from('booking_vehicles')
-        .select('id, booking_id, vehicle_id, assigned_from, assigned_to, assignment_status, note, created_at')
-        .in('company_id', companyIds)
-        .or(`assigned_from.is.null,assigned_from.lte.${returnDate}`)
-        .or(`assigned_to.is.null,assigned_to.gte.${pickup}`),
-      supabase
-        .from('website_leads')
-        .select('car_model, duration')
-        .eq('form_type', 'booking')
-        .not('status', 'in', '("cancelled","completed")'),
-      supabase
-        .from('vehicle_reservations')
-        .select('vehicle_id,status,active_until,starts_at,ends_at')
-        .in('vehicle_id', vehicleIds)
-        .in('status', ['held', 'confirmed'])
-        .lt('starts_at', requestedReturn.toISOString())
-        .gt('ends_at', requestedPickup.toISOString()),
-    ]);
-    if (eventsResult.error) throw eventsResult.error;
-    if (assignmentsResult.error) throw assignmentsResult.error;
-    if (leadsResult.error) throw leadsResult.error;
-    if (reservationsResult.error) throw reservationsResult.error;
-
-    const selectedAssignments = selectCurrentAssignments(assignmentsResult.data || []);
-    const assignmentIds = new Set(selectedAssignments.map((assignment) => assignment.id));
-    const manualVehicleByBooking = new Map();
-    selectedAssignments.forEach((assignment) => {
-      if (!isGeneratedAssignment(assignment)) manualVehicleByBooking.set(assignment.booking_id, assignment.vehicle_id);
-    });
-    const bookingIds = [...new Set([
-      ...selectedAssignments.map((assignment) => assignment.booking_id),
-      ...(eventsResult.data || []).map((event) => event.booking_id),
-    ].filter(Boolean))];
-    const { data: bookings, error: bookingsError } = bookingIds.length > 0
-      ? await supabase
-        .from('bookings')
-        .select('id, status, service_type, purpose, booking_code, requested_vehicle_text, pickup_date, return_date')
-        .in('id', bookingIds)
-      : { data: [], error: null };
-    if (bookingsError) throw bookingsError;
-    const bookingsById = new Map((bookings || []).map((booking) => [booking.id, booking]));
-
-    const unavailableVehicleIds = new Set();
-    (eventsResult.data || []).forEach((event) => {
-      const assignmentId = clean(event.external_refs?.assignment_id);
-      if (event.external_refs?.generated_by === 'booking-vehicle-sync' && assignmentId && !assignmentIds.has(assignmentId)) return;
-      if (event.booking_id && manualVehicleByBooking.has(event.booking_id) && event.vehicle_id !== manualVehicleByBooking.get(event.booking_id)) return;
-      const booking = event.booking_id ? bookingsById.get(event.booking_id) : null;
-      if (booking && (booking.status === 'cancelled' || isNonRentalBooking(booking))) return;
-      if (event.note === 'FALSE' || event.location_text === 'Chi phí') return;
-      if (BLOCKING_EVENT_TYPES.has(event.event_type)) unavailableVehicleIds.add(event.vehicle_id);
-    });
-
-    selectedAssignments.forEach((assignment) => {
-      const booking = bookingsById.get(assignment.booking_id);
-      if (!booking || booking.status === 'cancelled' || isNonRentalBooking(booking)) return;
-      const assignedFrom = clean(assignment.assigned_from || booking.pickup_date);
-      const assignedTo = clean(assignment.assigned_to || booking.return_date || assignedFrom);
-      if (!assignedFrom || !assignedTo || assignedFrom > returnDate || assignedTo < pickup) return;
-      unavailableVehicleIds.add(assignment.vehicle_id);
-    });
-
-    const now = Date.now();
-    (reservationsResult.data || []).forEach((reservation) => {
-      if (reservation.status === 'held' && (!reservation.active_until || new Date(reservation.active_until).getTime() <= now)) return;
-      unavailableVehicleIds.add(reservation.vehicle_id);
-    });
-
-    const unavailableModels = new Set();
-    (leadsResult.data || []).forEach((row) => {
-      const existing = parseDuration(row.duration);
-      if (row.car_model && existing && existing.from < requestedReturn && existing.to > requestedPickup) {
-        unavailableModels.add(row.car_model);
-      }
-    });
-
-    res.setHeader('Cache-Control', 'no-store, max-age=0');
-    return res.status(200).json({
-      unavailable_vehicle_ids: [...unavailableVehicleIds],
-      unavailable_models: [...unavailableModels],
-    });
+    return res.status(200).json(await getPublicAvailability(req.query));
   } catch (err) {
+    if (err?.statusCode === 400) return res.status(400).json({ error: 'Invalid date range' });
     console.error('[availability] Error:', err?.message);
     return res.status(503).json({ error: 'Không kiểm tra được lịch xe' });
   }

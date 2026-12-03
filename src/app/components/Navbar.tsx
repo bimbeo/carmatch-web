@@ -45,7 +45,12 @@ const desktopNavHrefs = new Set([
   '/blog',
 ]);
 
-export default function Navbar({ collapseAtLg = false, useServerSnapshot = false }: { collapseAtLg?: boolean; useServerSnapshot?: boolean }) {
+interface NavbarProps {
+  collapseAtLg?: boolean;
+  useServerSnapshot?: boolean;
+  campaign?: { links: { href: string; label: string }[]; cta: { href: string; label: string } };
+}
+export default function Navbar({ collapseAtLg = false, useServerSnapshot = false, campaign }: NavbarProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [session, setSession] = useState<Session | null>(() => useServerSnapshot ? null : getStoredSession());
@@ -92,7 +97,7 @@ export default function Navbar({ collapseAtLg = false, useServerSnapshot = false
   }, [needsAuthSubscription]);
 
   return (
-    <nav className={`fixed top-0 left-0 right-0 z-50 bg-white/95 backdrop-blur-sm transition-shadow ${scrolled ? 'shadow-sm' : ''} border-b border-gray-100`}>
+    <nav aria-label="Điều hướng chính" className={`fixed top-0 left-0 right-0 z-50 bg-white/95 backdrop-blur-sm transition-shadow ${scrolled ? 'shadow-sm' : ''} border-b border-gray-100`}>
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-[60] focus:rounded-full focus:bg-brand-600 focus:px-4 focus:py-2 focus:text-sm focus:font-bold focus:text-white"
@@ -116,7 +121,9 @@ export default function Navbar({ collapseAtLg = false, useServerSnapshot = false
 
           {/* Desktop Menu */}
           <div className={`${desktopDisplay} items-center gap-6 lg:gap-8`}>
-            {navLinks.filter(link => desktopNavHrefs.has(link.href)).map((link) => {
+            {campaign ? campaign.links.map(({ href, label }) => (
+              <a className="tet-nav-link" key={href} href={href}>{label}</a>
+            )) : navLinks.filter(link => desktopNavHrefs.has(link.href)).map((link) => {
               const className = `text-sm font-medium transition-colors ${
                 location.pathname === link.href
                   ? 'text-brand-600'
@@ -137,6 +144,7 @@ export default function Navbar({ collapseAtLg = false, useServerSnapshot = false
 
           {/* CTA */}
           <div className={`${desktopDisplay} items-center gap-3`} suppressHydrationWarning>
+            {campaign ? <a className="tet-btn tet-btn-red" href={campaign.cta.href}>{campaign.cta.label}</a> : <>
             {session ? (
               <Link
                 to="/tai-khoan"
@@ -185,8 +193,10 @@ export default function Navbar({ collapseAtLg = false, useServerSnapshot = false
             >
               Đặt xe trực tiếp
             </Link>
+            </>}
           </div>
 
+          {campaign && <a className={`${mobileDisplay} tet-nav-mobile-cta`} href={campaign.cta.href}>{campaign.cta.label}</a>}
           {/* Mobile Menu Button */}
           <button
             type="button"
@@ -205,6 +215,8 @@ export default function Navbar({ collapseAtLg = false, useServerSnapshot = false
       {mobileMenuOpen && (
         <div id="mobile-navigation" className={`${mobileDisplay} bg-white border-t border-gray-100`}>
           <div className="px-4 py-3 space-y-1">
+            {campaign ? campaign.links.map(({ href, label }) => <a key={href} href={href} onClick={() => setMobileMenuOpen(false)}
+              className="flex min-h-11 items-center px-3 text-sm font-semibold">{label}</a>) : <>
             {navLinks.filter(l => l.href !== '/tai-khoan').map((link) => {
               const className = `block px-3 py-2.5 text-sm rounded-lg font-medium transition-colors ${
                 location.pathname === link.href
@@ -270,6 +282,7 @@ export default function Navbar({ collapseAtLg = false, useServerSnapshot = false
                 Hỗ trợ qua Zalo
               </a>
             </div>
+            </>}
           </div>
         </div>
       )}

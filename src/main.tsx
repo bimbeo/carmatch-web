@@ -40,6 +40,7 @@ function preloadPrerenderedRoute(pathname = window.location.pathname): Promise<u
   if (normalizedPathname === '/gioi-thieu') return import('./app/pages/About')
   if (normalizedPathname === '/hop-tac') return import('./app/pages/Partner')
   if (normalizedPathname === '/hop-tac-chu-xe-cho-thue-tet') return import('./app/pages/TetOwnerPartnership')
+  if (normalizedPathname === '/thue-xe-tu-lai-tet-ha-noi') return import('./app/pages/TetRental')
   if (normalizedPathname === '/lien-he') return import('./app/pages/Contact')
   if (normalizedPathname === '/di-dau') return import('./app/pages/GoWhere')
   if (normalizedPathname.startsWith('/di-dau/chu-de/')) return import('./app/pages/GoWhereCollection')
@@ -73,7 +74,7 @@ async function bootApp() {
     return
   }
 
-  if (root.dataset.prerendered === 'tet-owner') {
+  if (root.dataset.prerendered === 'tet-owner' || root.dataset.prerendered === 'tet-rental') {
     await preloadPrerenderedRoute()
     hydrateRoot(root, app)
     delete root.dataset.prerendered

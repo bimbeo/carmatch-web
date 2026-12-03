@@ -1,5 +1,7 @@
 import type { leadSchedule } from '@/data/tetOwnerCampaign';
 
+import type { TetRentalRequest } from '@/data/tetRentalCampaign';
+
 export interface LeadPayload {
   source: 'b2b' | 'partner';
   name: string;
@@ -26,6 +28,7 @@ export interface LeadPayload {
   contract_sample_requested?: boolean;
   source_page?: string;
   idempotency_key?: string;
+  tet_rental?: TetRentalRequest;
   tet_owner?: ReturnType<typeof leadSchedule>;
 }
 
@@ -62,7 +65,8 @@ export async function submitLead(payload: LeadPayload): Promise<LeadSubmitResult
   const controller = new AbortController();
   const timeout = window.setTimeout(() => controller.abort(), 12_000);
   try {
-    const note = [payload.note, buildLeadContext(Boolean(payload.tet_owner))].filter(Boolean).join('\n\n');
+    const note = payload.tet_rental ? undefined
+      : [payload.note, buildLeadContext(Boolean(payload.tet_owner))].filter(Boolean).join('\n\n');
     const headers: Record<string, string> = { 'Content-Type': 'application/json' };
     if (payload.idempotency_key) headers['Idempotency-Key'] = payload.idempotency_key;
     const res = await fetch('/api/leads', {
@@ -72,7 +76,7 @@ export async function submitLead(payload: LeadPayload): Promise<LeadSubmitResult
       signal: controller.signal,
     });
     const data = await res.json();
-    if (!res.ok) return { ok: false, error: data.error || `HTTP ${res.status}`, errorCode: data.error || `http_${res.status}` };
+    if (!res.ok) return { ok: false, error: data.error || `HTTP ${res.status}`, errorCode: data.code || data.error || `http_${res.status}` };
     if (data?.ok !== true) return { ok: false, error: 'Máy chủ chưa xác nhận đã lưu yêu cầu. Vui lòng thử lại.', errorCode: 'unconfirmed' };
     return { ok: true, requestId: data.request_id, duplicate: Boolean(data.duplicate) };
   } catch (err) {
