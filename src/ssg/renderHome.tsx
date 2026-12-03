@@ -160,12 +160,17 @@ export function renderTetOwnerPartnership() {
   );
 }
 
-export function renderTetRental() {
-  return renderToString(
-    <MemoryRouter initialEntries={['/thue-xe-tu-lai-tet-ha-noi']}>
-      <TetRental />
-    </MemoryRouter>,
-  );
+export function renderTetRental(vehicles: unknown[]) {
+  globalThis.__CM_INITIAL_VEHICLES__ = vehicles as typeof globalThis.__CM_INITIAL_VEHICLES__;
+  try {
+    return renderToString(
+      <MemoryRouter initialEntries={['/thue-xe-tu-lai-tet-ha-noi']}>
+        <TetRental />
+      </MemoryRouter>,
+    );
+  } finally {
+    delete globalThis.__CM_INITIAL_VEHICLES__;
+  }
 }
 
 export function renderCarDetail(routePath: string, vehicles: unknown[]) {

@@ -27,6 +27,7 @@ import {
 import { tripDestinations as fallbackTripDestinations } from '../src/data/tripDestinations.ts';
 import { getLocalHubData } from '../src/data/localHubsData.ts';
 import { localRentalAreas } from '../src/data/localRentalAreas.ts';
+import { tetRentalCampaign, tetRentalFaq, tetRentalHero } from '../src/data/tetRentalCampaign.ts';
 import { tetOwnerCampaign, tetOwnerHero } from '../src/data/tetOwnerCampaign.ts';
 import { tetOwnerFaq, tetOwnerMoreFaq } from '../src/data/tetOwnerFaq.ts';
 import { selectLocalRentalCars } from '../src/data/localRentalFleet.ts';
@@ -106,6 +107,7 @@ let tetOwnerInlineCss = '';
 let tetOwnerModule = '';
 let tetOwnerImports = [];
 let prerenderedTetRentalRoot = '';
+let tetRentalStyleFiles = [];
 let spaBaseHtml = '';
 const hanoiDeliveryDetails = {
   '@type': 'OfferShippingDetails',
@@ -705,14 +707,18 @@ const routeMeta = [
     lastmod: '2026-11-25',
   })),
   {
-    path: '/thue-xe-tu-lai-tet-ha-noi',
-    title: 'Thuê Xe Tự Lái Tết 2027 Tại Hà Nội | Car Match',
-    description:
-      'Lập kế hoạch thuê xe tự lái Tết 2027 tại Hà Nội: chọn xe theo người và hành lý, gửi ngày thuê, tuyến đi và điểm nhận để Car Match kiểm tra.',
-    canonical: `${siteUrl}/thue-xe-tu-lai-tet-ha-noi`,
+    path: tetRentalCampaign.path,
+    title: tetRentalCampaign.title,
+    description: tetRentalCampaign.description,
+    canonical: tetRentalCampaign.canonical,
+    image: tetRentalCampaign.image,
+    imageAlt: tetRentalHero.alt,
+    imageSize: tetRentalCampaign.socialImage,
+    responsivePreload: tetRentalHero,
+    noIndex: process.env.VERCEL_ENV !== 'production',
     priority: '0.9',
     changefreq: 'weekly',
-    lastmod: '2026-11-10',
+    lastmod: '2026-12-03',
   },
   {
     path: '/hop-tac-chu-xe-cho-thue-tet',
@@ -2866,7 +2872,7 @@ function routeStructuredData(meta, vehicles) {
   if (meta.path === '/thue-xe-thang') return monthlyRentalStructuredData(meta, vehicles);
   if (meta.path === '/thue-xe-dien-ha-noi') return electricRentalStructuredData(meta, vehicles);
   if (meta.path === '/thue-xe-7-cho-tu-lai-ha-noi') return sevenSeatRentalStructuredData(meta, vehicles);
-  if (meta.path === '/thue-xe-tu-lai-tet-ha-noi') return [
+  if (meta.path === tetRentalCampaign.path) return [
     organizationData(),
     localBusinessData(),
     webPageData(meta, {
@@ -2881,6 +2887,7 @@ function routeStructuredData(meta, vehicles) {
       areaServed: { '@type': 'AdministrativeArea', name: 'Hà Nội' },
       fields: { '@id': `${meta.canonical}#service`, provider: { '@id': `${siteUrl}/#organization` } },
     }, seoSchemaConfig),
+    buildFAQSchema(meta, tetRentalFaq, seoSchemaConfig, `${meta.canonical}#faq`),
     breadcrumbData([
       { name: 'Trang chủ', path: '/' },
       { name: 'Xe tự lái', path: '/xe' },
@@ -3402,7 +3409,8 @@ async function renderReactTetOwnerRoot() {
   }
 }
 
-async function renderReactTetRentalRoot() {
+async function renderReactTetRentalRoot(vehicles) {
+  const initialVehicles = vehicles.map(pruneVehicleForClient);
   const vite = await createViteServer({
     appType: 'custom',
     server: { middlewareMode: true },
@@ -3411,8 +3419,9 @@ async function renderReactTetRentalRoot() {
 
   try {
     const { renderTetRental } = await vite.ssrLoadModule('/src/ssg/renderHome.tsx');
-    const html = renderTetRental();
-    return `<div id="root" data-prerendered="tet-rental">${html}</div>`;
+    const html = renderTetRental(initialVehicles);
+    const data = serializeForInlineScript(initialVehicles);
+    return `<div id="root" data-prerendered="tet-rental">${html}</div><script>window.__CM_INITIAL_VEHICLES__=${data};</script>`;
   } finally {
     await vite.close();
   }
@@ -4988,10 +4997,12 @@ function renderSpaShell(baseHtml, meta, vehicles = []) {
       `${[...fontPreloads, `<style data-tet-owner>${tetOwnerInlineCss}</style>`, ...moduleTags].join('\n')}\n</head>`,
     );
     html = html.replace(/<div id="root"><\/div>/, prerenderedTetOwnerRoot);
-  } else if (meta.path === '/thue-xe-tu-lai-tet-ha-noi' && prerenderedTetRentalRoot) {
+  } else if (meta.path === tetRentalCampaign.path && prerenderedTetRentalRoot) {
     html = moveStylesheetsBeforeModuleScripts(html);
     html = applyRootCriticalCss(html, true);
-    html = html.replace(/<div id="root"><\/div>/, prerenderedTetRentalRoot);
+    html = html.replace('</head>', () =>
+      tetRentalStyleFiles.map((file) => `<link rel="stylesheet" href="/${escapeHtml(file)}" />`).join('') + '</head>');
+    html = html.replace(/<div id="root"><\/div>/, () => prerenderedTetRentalRoot);
   } else if (meta.staticH1 || meta.staticLead) {
     html = html.replace(/<style data-critical-home>[\s\S]*?<\/style>/, '');
     html = html.replace(
@@ -5178,7 +5189,9 @@ async function writeStaticRouteShells(vehicles, seoVehicles = vehicles) {
   }
 
   try {
-    prerenderedTetRentalRoot = await renderReactTetRentalRoot();
+    const manifest = JSON.parse(await readFile(path.join(distDir, '.vite', 'manifest.json'), 'utf8'));
+    tetRentalStyleFiles = manifest['src/app/pages/TetRental.tsx']?.css || [];
+    prerenderedTetRentalRoot = await renderReactTetRentalRoot(vehicles);
   } catch (error) {
     console.warn(`Skipped React Tet rental prerender: ${error instanceof Error ? error.message : String(error)}`);
   }
@@ -7902,7 +7915,6 @@ async function main() {
       '/thue-xe-thang',
       '/thue-xe-dien-ha-noi',
       '/thue-xe-7-cho-tu-lai-ha-noi',
-      '/thue-xe-tu-lai-tet-ha-noi',
     ],
   });
   const cachedLandingPages = replaceCachedStaticImageUrls(landingPages);

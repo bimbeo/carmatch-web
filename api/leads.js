@@ -1,6 +1,8 @@
 import { createClient } from '@supabase/supabase-js';
 import { createHash } from 'node:crypto';
 import { rateLimit } from './_security.js';
+import { getPublicAvailability, tetAvailabilityQuery } from './availability.js';
+import { buildTetRentalLead } from './_tet-rental-lead.js';
 import { buildTetOwnerLeadInsert } from './_tet-owner-lead.js';
 import {
   buildMonthlyLeadInsert,
@@ -149,7 +151,11 @@ export default async function handler(req, res) {
       return res.status(400).json({ error: 'Missing required fields: name, phone' });
     }
 
-    const monthly = isMonthlyLead(payload);
+    const isTetRental = payload.tet_rental !== undefined;
+    if (isTetRental && (!HAS_SERVICE_ROLE || (process.env.VERCEL_ENV && process.env.VERCEL_ENV !== 'production'))) {
+      return res.status(503).json({ ok: false, error: 'Chưa tiếp nhận được yêu cầu lúc này.' });
+    }
+    const monthly = !isTetRental && isMonthlyLead(payload);
     const idempotencyKey = String(req.headers['idempotency-key'] || payload?.idempotency_key || '').trim();
     if (idempotencyKey && !/^[a-zA-Z0-9:_-]{16,200}$/.test(idempotencyKey)) {
       return res.status(400).json({ ok: false, error: 'Mã gửi đơn không hợp lệ' });
@@ -160,10 +166,12 @@ export default async function handler(req, res) {
     }
 
     const { idempotency_key: _ignoredIdempotencyKey, ...requestPayload } = payload;
-    const tetLead = requestPayload.tet_owner !== undefined ? buildTetOwnerLeadInsert(requestPayload, idempotencyKey) : null;
+    const tetLead = !isTetRental && requestPayload.tet_owner !== undefined ? buildTetOwnerLeadInsert(requestPayload, idempotencyKey) : null;
     if (tetLead?.error) return res.status(400).json({ ok: false, error: tetLead.error });
-    const requestRef = tetLead?.requestRef ?? (monthly ? monthlyRequestRef(idempotencyKey) : null);
-    const insertPayload = tetLead?.insert ?? (monthly ? buildMonthlyLeadInsert(requestPayload, requestRef) : requestPayload);
+    const tetRental = isTetRental ? buildTetRentalLead(requestPayload, idempotencyKey) : null;
+    if (tetRental?.error) return res.status(400).json({ ok: false, error: tetRental.error });
+    const requestRef = tetRental?.requestRef ?? tetLead?.requestRef ?? (monthly ? monthlyRequestRef(idempotencyKey) : null);
+    const insertPayload = tetRental?.insert ?? tetLead?.insert ?? (monthly ? buildMonthlyLeadInsert(requestPayload, requestRef) : requestPayload);
     const idempotency = await acquireIdempotency(payload.phone, idempotencyKey, requestDigest(insertPayload));
     idempotencyId = idempotency.id || null;
     localIdempotencyKey = idempotency.localKey || null;
@@ -171,9 +179,20 @@ export default async function handler(req, res) {
     if (idempotency.pending) return res.status(409).json({ error: 'Yêu cầu đang được xử lý, vui lòng thử lại sau vài giây' });
     if (idempotency.replay) return res.status(idempotency.replay.status || 200).json({ ...idempotency.replay, duplicate: true });
 
+    if (tetRental?.kind === 'quote') {
+      const { tet_models: models } = await getPublicAvailability(tetAvailabilityQuery(tetRental.dates));
+      const model = models.find((entry) => entry.slug === tetRental.slug);
+      if (!model || model.requestableSeats < tetRental.passengers) {
+        if (idempotencyId) await supabase.from('api_idempotency_keys').delete().eq('id', idempotencyId);
+        return res.status(409).json({ ok: false, code: 'tet_model_unavailable', error: 'Xe này chưa phù hợp với lịch của bạn.' });
+      }
+      insertPayload.car_model = model.name;
+    }
+
     const { data: lead, error } = await supabase.from('website_leads').insert([insertPayload]).select('id').single();
-    if (error?.code === '23505' && monthly) {
+    if (error?.code === '23505' && (monthly || tetRental)) {
       const responseBody = { ok: true, request_id: requestRef, duplicate: true };
+      if (tetRental) await completeIdempotency(idempotency.id, 200, responseBody);
       completeLocalIdempotency(localIdempotencyKey, responseBody);
       return res.status(200).json(responseBody);
     }
@@ -183,7 +202,7 @@ export default async function handler(req, res) {
     // res.json(), fire-and-forget phía sau đó sẽ bị cắt ngang giữa chừng.
     const carInfo = insertPayload.car_model ? ` · ${insertPayload.car_model}` : '';
     await sendPushToCompany({
-      title: monthly
+      title: tetRental ? (tetRental.kind === 'quote' ? 'Yêu cầu thuê xe Tết' : 'Nhờ tìm xe Tết') : monthly
         ? `🔔 ${payload.customer_type === 'business' ? 'Lead tháng doanh nghiệp' : 'Lead tháng cá nhân'}`
         : '🔔 Lead website mới',
       body: `${insertPayload.name}${carInfo}`,

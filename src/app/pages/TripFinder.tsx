@@ -21,6 +21,8 @@ import {
 import { useVehicles } from '@/hooks/useVehicles';
 import { submitLead } from '@/hooks/useLeads';
 import { cars as fallbackCars, formatPrice, type Car as CarModel } from '@/data/cars';
+import { tetAreaLabel } from '@/data/tetRentalCampaign';
+import { isCivilDate, TET_RENTAL_SOURCE, vietnamToday } from '@/data/tetRentalDates.mjs';
 import { tripDestinations } from '@/data/tripDestinations';
 import {
   addTripDays,
@@ -118,6 +120,10 @@ function parseTravelersFromText(text: string) {
 export default function TripFinder() {
   const { slug } = useParams();
   const location = useLocation();
+  const tripQuery = useMemo(() => new URLSearchParams(location.search), [location.search]);
+  const tetTrip = tripQuery.get('tu') === TET_RENTAL_SOURCE;
+  const tetVehicleSlug = tetTrip ? tripQuery.get('mau-xe') : null;
+  const tetBookingPath = '/thue-xe-tu-lai-tet-ha-noi#booking';
   const destinationFromSlug = useMemo(
     () => tripDestinations.find((item) => item.slug === slug)?.name || 'Hạ Long',
     [slug]
@@ -192,6 +198,17 @@ export default function TripFinder() {
     if (tripPriority && tripPriorities.some((item) => item.value === tripPriority)) {
       setPriority(tripPriority);
     }
+    if (tetTrip) {
+      const start = search.get('ngay-nhan');
+      const end = search.get('ngay-tra');
+      const area = tetAreaLabel(search.get('khu-vuc') || '');
+      if (isCivilDate(start) && isCivilDate(end) && start >= vietnamToday() && end >= start) {
+        setPickupDate(start);
+        setReturnDate(end);
+      }
+      if (area) setPickupArea(area);
+      return;
+    }
     if (tripLength === 'day') {
       setReturnDate(pickupDate);
       setLodging('none');
@@ -204,7 +221,7 @@ export default function TripFinder() {
       setReturnDate(addTripDays(pickupDate, 2));
       setLodging('hotel');
     }
-  }, [location.search]);
+  }, [location.search, tetTrip]);
 
   const rentalDays = calculateRentalDays(pickupDate, returnDate);
   const tripPlan = findTripDestination(destination);
@@ -231,7 +248,7 @@ export default function TripFinder() {
   const hiddenDestinationCount = Math.max(0, tripDestinations.length - destinationOptions.length);
   useEffect(() => {
     const controller = new AbortController();
-    if (!pickupDate || !returnDate) return;
+    if (tetTrip || !pickupDate || !returnDate) return;
 
     fetch(`/api/availability?pickup=${pickupDate}&return=${returnDate}`, { signal: controller.signal })
       .then((res) => (res.ok ? res.json() : { unavailable_models: [] }))
@@ -243,19 +260,22 @@ export default function TripFinder() {
       });
 
     return () => controller.abort();
-  }, [pickupDate, returnDate]);
+  }, [pickupDate, returnDate, tetTrip]);
 
   const recommendedCars = useMemo(() => {
     return [...displayCars]
       .filter((car) => car.price > 0 && car.seats >= Math.min(travelers, 7))
       .sort((a, b) => {
+        if (tetVehicleSlug && (a.slug === tetVehicleSlug || b.slug === tetVehicleSlug)) {
+          return Number(b.slug === tetVehicleSlug) - Number(a.slug === tetVehicleSlug);
+        }
         const aUnavailable = unavailableModels.includes(a.name) ? 1 : 0;
         const bUnavailable = unavailableModels.includes(b.name) ? 1 : 0;
         if (aUnavailable !== bUnavailable) return aUnavailable - bUnavailable;
         return scoreCar(b, travelers, style, priority) - scoreCar(a, travelers, style, priority);
       })
       .slice(0, 3);
-  }, [displayCars, style, travelers, unavailableModels, priority]);
+  }, [displayCars, style, travelers, unavailableModels, priority, tetVehicleSlug]);
   const primaryCar = recommendedCars.find((car) => car.id === selectedCarId) || recommendedCars[0];
   const primaryCarUnavailable = primaryCar ? unavailableModels.includes(primaryCar.name) : false;
   const lowestRecommendedPrice = recommendedCars.reduce((lowest, car) => Math.min(lowest, car.price), Number.POSITIVE_INFINITY);
@@ -265,8 +285,9 @@ export default function TripFinder() {
     if (car.seats >= Math.max(7, travelers)) return 'Rộng rãi';
     return 'Phương án dự phòng';
   };
-  const rentalEstimate = primaryCar ? primaryCar.price * rentalDays : 0;
-  const runningEstimate = estimateEnergyCost(roundTripKm, primaryCar?.fuel, tripPlan);
+  const rentalEstimate = primaryCar && !tetTrip ? primaryCar.price * rentalDays : 0;
+  const chargingNeedsQuote = tetTrip && primaryCar?.fuel === 'Điện';
+  const runningEstimate = chargingNeedsQuote ? 0 : estimateEnergyCost(roundTripKm, primaryCar?.fuel, tripPlan);
   const tollEstimate = tripPlan.tollEstimate;
   const lodgingChoice = lodgingStyles.find((item) => item.value === lodging) || lodgingStyles[0];
   const mealChoice = mealStyles.find((item) => item.value === mealStyle) || mealStyles[1];
@@ -291,7 +312,7 @@ export default function TripFinder() {
   ];
 
   const zaloMessage = encodeURIComponent(
-    `[TRIP FINDER]\nĐiểm đến: ${tripPlan.name}\nNhận xe: ${pickupArea}\nNgày đi: ${pickupDate}\nNgày về: ${returnDate}\nSố người: ${travelers}\nPhong cách: ${selectedStyleLabel}\nƯu tiên: ${selectedPriorityLabel}\nXe gợi ý: ${primaryCar?.name || suggestedVehicleType}\nChi phí dự kiến: ${formatPrice(totalEstimate)}\nTên: ${name || ''}\nSĐT: ${phone || ''}`
+    `[TRIP FINDER]\nĐiểm đến: ${tripPlan.name}\nNhận xe: ${pickupArea}\nNgày đi: ${pickupDate}\nNgày về: ${returnDate}\nSố người: ${travelers}\nPhong cách: ${selectedStyleLabel}\nƯu tiên: ${selectedPriorityLabel}\nXe gợi ý: ${primaryCar?.name || suggestedVehicleType}\nChi phí dự kiến: ${formatPrice(totalEstimate)}${tetTrip ? " (chưa gồm tiền thuê xe Tết)" : ""}\nTên: ${name || ''}\nSĐT: ${phone || ''}`
   );
 
   const handleSharePlan = async () => {
@@ -301,6 +322,13 @@ export default function TripFinder() {
     search.set('so-nguoi', String(travelers));
     search.set('phong-cach', style);
     search.set('uu-tien', priority);
+    if (tetTrip) {
+      search.set('tu', TET_RENTAL_SOURCE);
+      search.set('ngay-nhan', pickupDate);
+      search.set('ngay-tra', returnDate);
+      if (tripQuery.has('khu-vuc')) search.set('khu-vuc', tripQuery.get('khu-vuc') || '');
+      if (primaryCar) search.set('mau-xe', primaryCar.slug);
+    }
     const shareUrl = `${window.location.origin}/lap-ke-hoach-chuyen-di/${matchedDestination.slug}?${search.toString()}#trip-form`;
     const shareTitle = `Kế hoạch đi ${tripPlan.name} cùng Car Match`;
     try {
@@ -342,7 +370,7 @@ export default function TripFinder() {
       `Lưu trú: ${lodgingChoice.label}`,
       `Ăn uống: ${mealChoice.label}`,
       `Xe gợi ý: ${primaryCar?.name || suggestedVehicleType}`,
-      `Chi phí thuê xe dự kiến: ${formatPrice(rentalEstimate)}`,
+      `Chi phí thuê xe dự kiến: ${tetTrip ? "Nhận báo giá theo lịch" : formatPrice(rentalEstimate)}`,
       `Chi phí sạc/xăng + cao tốc dự kiến: ${formatPrice(runningEstimate + tollEstimate)}`,
       `Lưu trú dự kiến: ${formatPrice(lodgingEstimate)}`,
       `Ăn uống dự kiến: ${formatPrice(mealEstimate)}`,
@@ -810,7 +838,9 @@ export default function TripFinder() {
                       <p className="pb-1 text-sm font-semibold text-slate-300">{rentalDays} ngày · {travelers} người · {suggestedVehicleType}</p>
                     </div>
                     <p className="mt-3 max-w-2xl text-sm leading-6 text-slate-300">
-                      Tuyến {tripPlan.route}. Chi phí gồm thuê xe, xăng/sạc, phí đường, ăn uống và lưu trú ước tính.
+                      Tuyến {tripPlan.route}. {tetTrip
+                        ? 'Ngân sách hành trình chưa gồm giá thuê xe Tết. Hỏi Car Match về điều kiện sạc nếu chọn xe điện.'
+                        : 'Chi phí gồm thuê xe, xăng/sạc, phí đường, ăn uống và lưu trú ước tính.'}
                     </p>
                     <a
                       href={`${ZALO_LINK}?text=${zaloMessage}`}
@@ -869,8 +899,8 @@ export default function TripFinder() {
 
               <div className="rounded-2xl border border-gray-100 overflow-hidden">
                 {[
-                  ['Thuê xe', formatPrice(rentalEstimate || 0), `${rentalDays} ngày x ${primaryCar ? primaryCar.name : 'xe phù hợp'}${primaryCarUnavailable ? ' (cần kiểm tra lại)' : ''}`],
-                  ['Xăng/sạc', formatPrice(runningEstimate), `${roundTripKm} km ước tính 2 chiều`],
+                  ['Thuê xe', tetTrip ? 'Báo giá theo lịch' : formatPrice(rentalEstimate || 0), `${rentalDays} ngày x ${primaryCar ? primaryCar.name : 'xe phù hợp'}${primaryCarUnavailable ? ' (cần kiểm tra lại)' : ''}`],
+                  ['Xăng/sạc', chargingNeedsQuote ? 'Theo điều kiện thuê' : formatPrice(runningEstimate), `${roundTripKm} km ước tính 2 chiều`],
                   ['Cao tốc/phí đường', formatPrice(tollEstimate), 'ước tính theo tuyến phổ biến'],
                   ['Lưu trú', formatPrice(lodgingEstimate), nights > 0 ? `${nights} đêm x ${lodgingChoice.label.toLowerCase()}` : 'Chuyến trong ngày, chưa tính lưu trú'],
                   ['Ăn uống', formatPrice(mealEstimate), `${travelers} người x ${rentalDays} ngày · ${mealChoice.label.toLowerCase()}`],
@@ -886,7 +916,7 @@ export default function TripFinder() {
                 <div className="flex items-center justify-between gap-4 bg-brand-50 px-4 py-4">
                   <div>
                     <p className="font-bold text-brand-900">Tổng dự kiến</p>
-                    <p className="text-sm text-brand-700">Gồm xe + di chuyển + ăn/lưu trú ước tính</p>
+                    <p className="text-sm text-brand-700">{tetTrip ? 'Chưa gồm giá thuê xe Tết' : 'Gồm xe + di chuyển + ăn/lưu trú ước tính'}</p>
                   </div>
                   <p className="text-xl font-bold text-brand-700">{formatPrice(totalEstimate)}</p>
                 </div>
@@ -988,7 +1018,7 @@ export default function TripFinder() {
                       } ${index === 0 ? 'xl:col-span-2 xl:grid xl:grid-cols-[0.9fr_1.1fr]' : ''}`}
                     >
                       <Link
-                        to={`/xe/${car.slug}`}
+                        to={tetTrip ? tetBookingPath : `/xe/${car.slug}`}
                         className={`relative block overflow-hidden bg-gray-100 ${index === 0 ? 'aspect-[16/9] xl:aspect-auto xl:h-full xl:min-h-[280px]' : 'aspect-[16/9]'}`}
                       >
                         <img
@@ -1021,10 +1051,10 @@ export default function TripFinder() {
                           <p className="mt-1 text-sm font-semibold text-gray-500">{car.seats} chỗ · {car.fuel} · {car.transmission}</p>
                         </div>
                         <div className="mt-4 rounded-2xl bg-slate-50 px-3.5 py-3">
-                          <p className="text-[11px] font-black uppercase tracking-[0.14em] text-slate-400">Giá thuê theo ngày</p>
+                          <p className="text-[11px] font-black uppercase tracking-[0.14em] text-slate-400">{tetTrip ? 'Giá thuê Tết' : 'Giá thuê theo ngày'}</p>
                           <div className="mt-1 flex flex-wrap items-baseline gap-x-1.5">
-                            <span className="text-2xl font-black leading-none text-brand-700">{formatPrice(car.price)}</span>
-                            <span className="text-xs font-semibold text-gray-400">/ngày</span>
+                            <span className="text-2xl font-black leading-none text-brand-700">{tetTrip ? 'Báo giá theo lịch' : formatPrice(car.price)}</span>
+                            {!tetTrip && <span className="text-xs font-semibold text-gray-400">/ngày</span>}
                           </div>
                         </div>
                         <p className="mt-3 min-h-[48px] text-sm font-semibold leading-6 text-slate-500">
@@ -1047,10 +1077,10 @@ export default function TripFinder() {
                             {selectedCarId === car.id ? 'Đang chọn' : 'Chọn xe'}
                           </button>
                           <Link
-                            to={`/xe/${car.slug}`}
+                            to={tetTrip ? tetBookingPath : `/xe/${car.slug}`}
                             className="inline-flex min-h-11 items-center justify-center whitespace-nowrap rounded-xl border border-gray-200 px-4 py-2 text-sm font-bold text-gray-700 hover:bg-gray-50"
                           >
-                            Chi tiết
+                            {tetTrip ? 'Thuê xe Tết' : 'Chi tiết'}
                           </Link>
                         </div>
                       </div>

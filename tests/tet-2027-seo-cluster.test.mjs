@@ -75,10 +75,12 @@ test('Tet landings are routed, prerendered and registered for sitemap generation
     readFile(PARTNER_PATH, 'utf8'),
   ]);
 
-  for (const route of ['/hop-tac-chu-xe-cho-thue-tet', '/thue-xe-tu-lai-tet-ha-noi']) {
-    assert.match(app, new RegExp(route));
-    assert.match(generator, new RegExp(route));
-  }
+  const { tetRentalCampaign } = await import('../src/data/tetRentalCampaign.ts');
+  assert.equal(tetRentalCampaign.path, '/thue-xe-tu-lai-tet-ha-noi');
+  assert.match(app, new RegExp(tetRentalCampaign.path));
+  assert.match(app, /\/hop-tac-chu-xe-cho-thue-tet/);
+  assert.match(generator, /path: tetRentalCampaign\.path/);
+  assert.match(generator, /\/hop-tac-chu-xe-cho-thue-tet/);
   assert.match(generator, /createTet2027Posts/);
   assert.match(generator, /\.\.\.tet2027Posts/);
   assert.match(generator, /const reservedLandingSlugs = new Set\(\[[^\]]*tetOwnerCampaign\.path\.slice\(1\)/);
@@ -110,7 +112,9 @@ test('Tet hubs have complete spoke links and are discoverable from strong websit
   assert.match(generator, /renderBlogHub\(posts/);
   assert.match(staticBlogRenderer, /renderBlogHub\(posts/);
   for (const slug of ownerSlugs) assert.match(ownerLanding, new RegExp(`/blog/${slug}`));
-  for (const slug of customerSlugs) assert.match(rentalLanding, new RegExp(`/blog/${slug}`));
+  const { tetArticles } = await import('../src/data/tetRentalCampaign.ts');
+  assert.match(rentalLanding, /tetArticles\.map/);
+  assert.deepEqual(tetArticles.map(([, href]) => href).sort(), customerSlugs.map((slug) => `/blog/${slug}`).sort());
 
   for (const route of ['/hop-tac-chu-xe-cho-thue-tet', '/thue-xe-tu-lai-tet-ha-noi']) {
     const pattern = new RegExp(route);

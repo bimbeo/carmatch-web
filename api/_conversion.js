@@ -39,6 +39,15 @@ const TRACKED_EVENT_NAMES = new Set([
   'monthly_quote_submit_error',
   'monthly_zalo_click',
   'monthly_phone_click',
+  'tet_search',
+  'tet_filter',
+  'tet_compare',
+  'tet_vehicle_select',
+  'tet_quote_view',
+  'tet_booking_submit',
+  'tet_waitlist_submit',
+  'tet_zalo_click',
+  'tet_trip_planner_click',
 ]);
 
 const RESPONDED_STATUSES = new Set(['contacted', 'converted', 'lost']);

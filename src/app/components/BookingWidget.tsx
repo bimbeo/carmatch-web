@@ -38,6 +38,7 @@ import {
   trackExperimentExposure,
 } from '@/lib/experiments';
 import { useIsMobile } from './ui/use-mobile';
+import TetBookingRequest, { type TetBookingOptions } from './TetBookingRequest';
 
 const ZALO_NUMBER = '0971163290';
 const ZALO_LINK = `https://zalo.me/${ZALO_NUMBER}`;
@@ -723,7 +724,12 @@ function DeliveryDirectionSelector({
   );
 }
 
-export default function BookingWidget({
+export default function BookingWidget(props: Props | { tetRequest: TetBookingOptions }) {
+  if ('tetRequest' in props) return <TetBookingRequest {...props.tetRequest} />;
+  return <StandardBookingWidget {...props} />;
+}
+
+function StandardBookingWidget({
   basePrice,
   carName,
   priceMonth,
