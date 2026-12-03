@@ -246,9 +246,12 @@
   .tet-section-head > p { margin-top: 10px; }
   .tet-panel { padding: 16px; border-radius: 18px; }
   .tet-search, .tet-calendar { grid-area: auto; }
+  .tet-calendar { padding-inline: 6px; }
+  .tet-calendar > :not(.tet-days) { margin-inline: 10px; }
+  .tet-site-header button[aria-controls="mobile-navigation"] { min-width: 44px; min-height: 44px; display: grid; place-items: center; }
   .tet-day { min-height: 55px; padding: 6px 3px; border-radius: 7px; font-size: 9px; }
   .tet-day strong { font-size: 11px; }
-  .tet-days { gap: 4px; }
+  .tet-days { gap: 2px; }
   .tet-field :is(input, select, textarea) { font-size: 16px; }
   .tet-calendar-selection dd { font-size: 12px; }
   .tet-table-shell table { font-size: 12px; }
