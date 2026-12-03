@@ -7923,6 +7923,7 @@ async function main() {
   const cachedLandingPages = replaceCachedStaticImageUrls(landingPages);
   const reservedLandingSlugs = new Set([
     'thue-xe-tu-lai-ha-noi',
+    tetRentalCampaign.path.slice(1),
     tetOwnerCampaign.path.slice(1),
     ...localRentalAreas.map((area) => area.path.replace(/^\//, '')),
   ]);
