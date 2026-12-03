@@ -54,6 +54,7 @@ export default function TetBookingRequest({
   const [preference, setPreference] = useState('');
   const [note, setNote] = useState('');
   const [kind, setKind] = useState<TetRequestKind>('quote');
+  const [canSend, setCanSend] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [sent, setSent] = useState<{ requestId?: string } | null>(null);
@@ -71,6 +72,7 @@ export default function TetBookingRequest({
   function openRequest(next: TetRequestKind, trigger: HTMLElement) {
     if (!isSelectionValid() || (next === 'quote' && !panelRef.current?.reportValidity())) return;
     setKind(next);
+    setCanSend(requestsEnabled());
     setError('');
     setSent(null);
     triggerRef.current = trigger;
@@ -80,7 +82,7 @@ export default function TetBookingRequest({
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (submitting.current) return;
+    if (!canSend || submitting.current) return;
     const params = new URLSearchParams(window.location.search);
     const request: TetRentalRequest = {
       ...selection, kind, mode, slug: vehicle?.slug, flight: mode === 'airport' ? flight : '',
@@ -101,10 +103,6 @@ export default function TetBookingRequest({
       return;
     }
     setError('');
-    if (!requestsEnabled()) {
-      setError('Chưa gửi được yêu cầu. Bạn có thể liên hệ Car Match qua Zalo.');
-      return;
-    }
     submitting.current = true;
     setBusy(true);
     try {
@@ -225,7 +223,10 @@ export default function TetBookingRequest({
         </div> : <>
           <p className="tet-dialog-context">{tetDateLabel(selection.pickup)} → {tetDateLabel(selection.returnDate)} · {selection.passengers === 8 ? '8+' : selection.passengers} người
             {vehicle ? ` · ${vehicle.name}` : ''}</p>
-          <form onSubmit={handleSubmit} className="tet-field-grid">
+          {!canSend && <p id="tet-preview-notice" className="tet-dialog-context" role="status">
+            Bạn đang xem bản dùng thử. Thông tin điền ở đây sẽ không được gửi vào Web Leads.
+          </p>}
+          <form onSubmit={handleSubmit} className="tet-field-grid" aria-describedby={canSend ? undefined : 'tet-preview-notice'}>
             <label className="tet-field tet-full">Họ và tên<input autoComplete="name" value={name} maxLength={120} required onChange={(event) => setName(event.target.value)} /></label>
             <label className="tet-field tet-full">Số điện thoại<input autoComplete="tel" type="tel" value={phone} pattern="(?:0|\+84)[0-9 ]{9,13}" required maxLength={18} onChange={(event) => setPhone(event.target.value)} /></label>
             {kind === 'waitlist' && <>
@@ -241,9 +242,9 @@ export default function TetBookingRequest({
               <label className="tet-field tet-full">Ngân sách (tùy chọn)<input maxLength={80} value={budget} onChange={(event) => setBudget(event.target.value)} /></label>
               <label className="tet-field tet-full">Nhu cầu thêm (tùy chọn)<textarea rows={2} maxLength={600} value={note} onChange={(event) => setNote(event.target.value)} /></label>
             </>}
-            <p className="tet-hint tet-full">Car Match dùng thông tin này để liên hệ về yêu cầu của bạn. <a href="/chinh-sach">Xem chính sách</a>.</p>
+            {canSend && <p className="tet-hint tet-full">Car Match dùng thông tin này để liên hệ về yêu cầu của bạn. <a href="/chinh-sach">Xem chính sách</a>.</p>}
             {error && <p className="tet-error tet-full" role="alert">{error} <a href={tetRentalZalo} target="_blank" rel="noreferrer" onClick={() => tetBookingZaloClick('request')}>Nhắn Zalo</a></p>}
-            <button className="tet-btn tet-full" disabled={busy} type="submit">{busy ? 'Đang gửi…' : kind === 'quote' ? 'Gửi yêu cầu thuê xe' : 'Gửi yêu cầu tìm xe'}</button>
+            <button className="tet-btn tet-full" disabled={!canSend || busy} type="submit">{busy ? 'Đang gửi…' : kind === 'quote' ? 'Gửi yêu cầu thuê xe' : 'Gửi yêu cầu tìm xe'}</button>
           </form>
         </>}
       </dialog>
