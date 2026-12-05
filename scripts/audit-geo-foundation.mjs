@@ -143,7 +143,7 @@ function expectedJsonLdGroups(routePath) {
   if (routePath === '/thue-xe-dien-ha-noi') return [['CollectionPage', 'WebPage'], ['Service'], ['FAQPage'], ['BreadcrumbList']];
   if (routePath === '/thue-xe-7-cho-tu-lai-ha-noi') return [['CollectionPage', 'WebPage'], ['Service'], ['FAQPage'], ['BreadcrumbList']];
   if (localRentalRoutePaths.has(routePath)) return [['AutoRental', 'LocalBusiness'], ['CollectionPage', 'WebPage'], ['Service'], ['FAQPage'], ['BreadcrumbList']];
-  if (routePath === '/xe-san-bay-noi-bai') return [['Service'], ['FAQPage'], ['BreadcrumbList']];
+  if (routePath === '/xe-san-bay-noi-bai') return [['WebPage'], ['Service'], ['BreadcrumbList']];
   if (routePath === '/di-dau' || routePath.startsWith('/di-dau/chu-de/')) return [['CollectionPage', 'WebPage'], ['BreadcrumbList']];
   if (routePath.startsWith('/di-dau/')) return [['Article', 'WebPage'], ['FAQPage'], ['BreadcrumbList']];
   if (routePath === '/lap-ke-hoach-chuyen-di' || routePath.startsWith('/lap-ke-hoach-chuyen-di/')) return [['WebPage'], ['BreadcrumbList']];

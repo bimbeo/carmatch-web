@@ -1,3 +1,4 @@
+import type { AirportLeadRequest } from '@/data/airportTransfer.mjs';
 import type { leadSchedule } from '@/data/tetOwnerCampaign';
 
 import type { TetRentalRequest } from '@/data/tetRentalCampaign';
@@ -61,26 +62,27 @@ export interface LeadSubmitResult {
   duplicate?: boolean;
 }
 
-export async function submitLead(payload: LeadPayload): Promise<LeadSubmitResult> {
+export async function submitLead(payload: LeadPayload | { airport_transfer: AirportLeadRequest; idempotency_key: string }): Promise<LeadSubmitResult> {
   const controller = new AbortController();
   const timeout = window.setTimeout(() => controller.abort(), 12_000);
   try {
-    const note = payload.tet_rental ? undefined
+    const airport = 'airport_transfer' in payload;
+    const note = airport || payload.tet_rental ? undefined
       : [payload.note, buildLeadContext(Boolean(payload.tet_owner))].filter(Boolean).join('\n\n');
     const headers: Record<string, string> = { 'Content-Type': 'application/json' };
     if (payload.idempotency_key) headers['Idempotency-Key'] = payload.idempotency_key;
     const res = await fetch('/api/leads', {
       method: 'POST',
       headers,
-      body: JSON.stringify({ ...payload, note }),
+      body: JSON.stringify(airport ? { airport_transfer: payload.airport_transfer } : { ...payload, note }),
       signal: controller.signal,
     });
     const data = await res.json();
     if (!res.ok) return { ok: false, error: data.error || `HTTP ${res.status}`, errorCode: data.code || data.error || `http_${res.status}` };
-    if (data?.ok !== true) return { ok: false, error: 'Máy chủ chưa xác nhận đã lưu yêu cầu. Vui lòng thử lại.', errorCode: 'unconfirmed' };
+    if (data?.ok !== true || (airport && !/^HAN-[0-9A-F]{20}$/.test(data.request_id ?? ''))) return { ok: false, error: 'Máy chủ chưa xác nhận đã lưu yêu cầu. Vui lòng thử lại.', errorCode: 'unconfirmed' };
     return { ok: true, requestId: data.request_id, duplicate: Boolean(data.duplicate) };
   } catch (err) {
-    console.error('[submitLead]', err);
+    if (!('airport_transfer' in payload)) console.error('[submitLead]', err);
     const timedOut = err instanceof DOMException && err.name === 'AbortError';
     return {
       ok: false,

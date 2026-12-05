@@ -1606,6 +1606,7 @@ export default function Home() {
               <Link
                 key={item.label}
                 to={item.href}
+                reloadDocument={item.href === '/xe-san-bay-noi-bai'}
                 className="relative block overflow-hidden rounded-2xl border border-gray-100 bg-white p-6 transition-all hover:shadow-md"
               >
                 <>

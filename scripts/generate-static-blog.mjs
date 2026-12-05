@@ -1,3 +1,4 @@
+import { AIRPORT_PATH } from '../src/data/airportTransfer.mjs';
 import { blogHubTitle, blogHubDescription, blogHubFaqItems, renderBlogHub } from '../server/blog/hub.js';
 import { refreshPriorityGuide, withGuideAction } from '../server/blog/priority-guides.js';
 import { createClient as createSupabaseClient } from '@supabase/supabase-js';
@@ -383,11 +384,15 @@ const routeMeta = [
     changefreq: 'daily',
   },
   {
-    path: '/xe-san-bay-noi-bai',
-    title: 'Xe Sân Bay Nội Bài Hà Nội | Đặt Trước Qua Car Match',
-    description:
-      'Đặt xe sân bay Nội Bài từ Hà Nội qua Car Match. Gửi điểm đón, giờ bay, số người và vali để được báo xe 5-7 chỗ phù hợp qua Zalo.',
-    canonical: `${siteUrl}/xe-san-bay-noi-bai`,
+    path: AIRPORT_PATH,
+    title: 'Xe sân bay Nội Bài | Đặt xe đưa đón Hà Nội – Car Match',
+    description: 'Đặt xe sân bay Nội Bài từ Hà Nội hoặc đón tại T1, T2. Chọn xe theo số người, hành lý và lịch bay; nhận báo giá chuyến đi trước khi xác nhận.',
+    canonical: siteUrl + AIRPORT_PATH,
+    image: siteUrl + '/airport/noi-bai-t2-social.jpg',
+    imageSize: { width: 1200, height: 630, type: 'image/jpeg' },
+    imageAlt: 'Mặt ngoài nhà ga quốc tế T2 Nội Bài lúc lên đèn',
+    lastmod: '2026-12-04',
+    noIndex: process.env.VERCEL_ENV !== 'production',
     priority: '0.86',
     changefreq: 'weekly',
   },
@@ -2867,6 +2872,38 @@ function contactStructuredData(meta) {
 }
 
 function routeStructuredData(meta, vehicles) {
+  if (meta.path === AIRPORT_PATH) {
+    const service = {
+      '@type': 'Service',
+      '@id': meta.canonical + '#service',
+      name: 'Tiếp nhận yêu cầu xe sân bay Nội Bài đặt trước',
+      serviceType: 'Tiếp nhận và điều phối yêu cầu đưa đón sân bay',
+      url: meta.canonical,
+      provider: { '@id': siteUrl + '/#organization' },
+      areaServed: { '@type': 'City', name: 'Hà Nội' },
+    };
+    const breadcrumb = {
+      ...buildBreadcrumbSchema([{ name: 'Trang chủ', path: siteUrl + '/' }, { name: 'Xe sân bay Nội Bài', path: AIRPORT_PATH }]),
+      '@id': meta.canonical + '#breadcrumb',
+    };
+    return {
+      '@context': 'https://schema.org',
+      '@graph': [
+        organizationData(),
+        {
+          ...webPageData(meta), '@id': meta.canonical + '#webpage',
+          isPartOf: { '@id': siteUrl + '/#website' },
+          publisher: { '@id': siteUrl + '/#organization' },
+          mainEntity: { '@id': service['@id'] },
+          breadcrumb: { '@id': breadcrumb['@id'] },
+        },
+        { '@type': 'WebSite', '@id': siteUrl + '/#website', url: siteUrl + '/', name: 'Car Match', inLanguage: 'vi-VN' },
+        service,
+        breadcrumb,
+      ],
+    };
+  }
+
   if (meta.path === '/') return homeStructuredData(meta, vehicles);
   if (meta.path === '/xe') return fleetStructuredData(meta, vehicles);
   if (meta.path === '/thue-xe-thang') return monthlyRentalStructuredData(meta, vehicles);
@@ -3404,6 +3441,17 @@ async function renderReactTetOwnerRoot() {
     const { renderTetOwnerPartnership } = await vite.ssrLoadModule('/src/ssg/renderHome.tsx');
     const html = renderTetOwnerPartnership();
     return `<div id="root" data-prerendered="tet-owner">${html}</div>`;
+  } finally {
+    await vite.close();
+  }
+}
+
+
+async function renderReactAirportRoot() {
+  const vite = await createViteServer({ appType: 'custom', server: { middlewareMode: true }, logLevel: 'error' });
+  try {
+    const { renderAirportTransfer } = await vite.ssrLoadModule('/src/ssg/renderHome.tsx');
+    return `<div id="root" data-prerendered="airport-transfer">${renderAirportTransfer()}</div>`;
   } finally {
     await vite.close();
   }
@@ -4932,7 +4980,21 @@ function renderSpaShell(baseHtml, meta, vehicles = []) {
   } else if (meta.prerenderedRoot) {
     html = moveStylesheetsBeforeModuleScripts(html);
     html = removeRootCriticalCss(html);
-    html = html.replace(/<div id="root"><\/div>/, meta.prerenderedRoot);
+    html = html.replace(/<div id="root"><\/div>/, () => meta.prerenderedRoot);
+    if (meta.path === AIRPORT_PATH) {
+      html = html
+        .replace(/\s*<meta name="keywords"[^>]*>/, '')
+        .replace(/<link\b[^>]*href="\/assets\/[^"]+"[^>]*>/g, '')
+        .replace(/<script type="module"[^>]*src="\/assets\/[^"]+"[^>]*><\/script>/, '')
+        .replace(/^.*<link[^>]*supabase\.co.*$/gm, '')
+        .replace(/if \('requestIdleCallback' in window\) \{[\s\S]*?window\.setTimeout\(load, 3500\);\s*\}/, 'window.setTimeout(load, 5000);');
+      const staticAssets = [
+        ...meta.stylesheets.map((file) => `<link rel="stylesheet" href="/${escapeHtml(file)}" />`),
+        ...meta.imports.map((file) => `<link rel="modulepreload" crossorigin href="/${escapeHtml(file)}" />`),
+        `<script type="module" crossorigin fetchpriority="low" src="/${escapeHtml(meta.entry)}"></script>`,
+      ];
+      html = html.replace('</head>', () => [...staticAssets, '</head>'].join('\n'));
+    }
   } else if (meta.path === '/xe') {
     const root = prerenderedFleetRoot || fleetStaticShell(vehicles);
     html = moveStylesheetsBeforeModuleScripts(html);
@@ -5054,7 +5116,7 @@ function renderSpaShell(baseHtml, meta, vehicles = []) {
 }
 
 async function writeSpaShell(baseHtml, meta, vehicles = []) {
-  if (meta.path === tetOwnerCampaign.path) {
+  if (meta.path === tetOwnerCampaign.path || meta.path === AIRPORT_PATH) {
     await writeHtmlRoute(meta.path, renderSpaShell(baseHtml, meta, vehicles));
     return;
   }
@@ -5199,11 +5261,19 @@ async function writeStaticRouteShells(vehicles, seoVehicles = vehicles) {
     console.warn(`Skipped React Tet rental prerender: ${error instanceof Error ? error.message : String(error)}`);
   }
 
+  const airportRoot = await renderReactAirportRoot();
+  const airportEntryKey = 'src/airportEntry.tsx';
+  const airportEntry = manifest[airportEntryKey];
+  if (!airportEntry) throw new Error('Missing airport landing entry in Vite manifest');
+  visitedAssets.clear();
+  const airportStyles = [...new Set(collectCss(airportEntryKey))];
+  const airportImports = [...visitedAssets].filter((key) => key !== airportEntryKey).map((key) => manifest[key]?.file).filter(Boolean);
   for (const meta of routeMeta) {
     const isPlannerDetail = String(meta.path || '').startsWith('/lap-ke-hoach-chuyen-di/');
     const plannerSlug = isPlannerDetail ? String(meta.path).split('/').filter(Boolean).pop() : '';
     await writeSpaShell(baseHtml, {
       ...meta,
+      ...(meta.path === AIRPORT_PATH ? { prerenderedRoot: airportRoot, stylesheets: airportStyles, imports: airportImports, entry: airportEntry.file } : {}),
       staticH1: staticH1FromTitle(meta.title),
       staticLead: meta.description,
       ...(isPlannerDetail ? {
@@ -5760,7 +5830,7 @@ function collectSitemapEntries(posts, vehicles, landingPages = [], travelCollect
       changefreq: 'weekly',
       lastmod: dateOnly(page.updated_at || page.published_at) || contentLastModified,
     })),
-    ...routeMeta.map((meta) => ({
+    ...routeMeta.filter((meta) => meta.path !== AIRPORT_PATH || !meta.noIndex).map((meta) => ({
       loc: meta.canonical,
       priority: meta.priority,
       changefreq: meta.changefreq,
@@ -6762,257 +6832,6 @@ function renderSeoLandingLayout({ title, description, canonical, structuredData,
 </html>`;
 }
 
-function renderAirportTransferLanding(vehicles = []) {
-  const title = 'Xe Sân Bay Nội Bài Hà Nội | Đặt Trước Qua Car Match';
-  const description =
-    'Đặt xe sân bay Nội Bài từ Hà Nội qua Car Match. Gửi điểm đón, giờ bay, số người và vali để được báo xe 5-7 chỗ phù hợp qua Zalo.';
-  const canonical = `${siteUrl}/xe-san-bay-noi-bai`;
-  const airportDestination =
-    generatedTripDestinations.find((destination) => destination.slug === 'noi-bai') ||
-    fallbackTripDestinations.find((destination) => destination.slug === 'noi-bai');
-  const heroImage = airportDestination?.imageUrl || airportPostImage;
-  const airportZaloHref = staticZaloHref(
-    'Xin chào Car Match, tôi cần đặt xe sân bay Nội Bài. Điểm đón/trả: ..., giờ bay: ..., nhà ga T1/T2: ..., số người: ..., số vali: ... Nhờ Car Match báo phương án xe phù hợp ạ.',
-  );
-  const vehicleCards = vehicles
-    .filter((vehicle) => {
-      const seats = Number(vehicle.vehicle_models?.seats || 0);
-      return seats >= 4 && seats <= 8 && Number(vehicle.daily_base_price || 0) > 0;
-    })
-    .slice(0, 3);
-  const faqItems = [
-    [
-      'Car Match có phải taxi sân bay Nội Bài không?',
-      'Car Match định vị trang này là dịch vụ xe sân bay đặt trước cho khách ở Hà Nội, không phải bảng giá taxi cố định. Khách gửi điểm đón, giờ bay, nhà ga, số người và hành lý; Car Match kiểm tra phương án xe/tài xế phù hợp rồi báo lại qua Zalo. Cách viết này giúp khách biết rõ xe, lịch và chi phí trước khi chốt.',
-    ],
-    [
-      'Giá xe sân bay Nội Bài được tính như thế nào?',
-      'Giá phụ thuộc điểm đón hoặc trả tại Hà Nội, giờ bay, chiều đi, loại xe, số người, số vali và điều kiện vận hành trong ngày. Vì vậy trang không công bố một mức cố định cho mọi chuyến. Khi nhận đủ thông tin, Car Match sẽ báo phương án cụ thể để khách xác nhận trước khi đi.',
-    ],
-    [
-      'Đi Nội Bài nên chọn xe 5 chỗ hay 7 chỗ?',
-      'Nếu đi 1-3 người và ít hành lý, xe 5 chỗ thường đủ dùng. Nếu đi gia đình, có trẻ nhỏ, 4-5 người hoặc nhiều vali lớn, nên cân nhắc xe 7 chỗ hoặc MPV rộng hơn để cốp và hàng ghế thoải mái. Trường hợp không chắc, hãy gửi số người và số vali để được tư vấn.',
-    ],
-    [
-      'Có thể đón khách ở T1/T2 không?',
-      'Có thể tư vấn phương án đón theo nhà ga T1 hoặc T2, nhưng điểm dừng, điểm hẹn và thời gian chờ cần xác nhận theo quy định hiện hành của sân bay và tình hình khai thác trong ngày. Khách nên gửi mã chuyến bay, giờ hạ cánh và số điện thoại liên hệ để giảm rủi ro lạc điểm hẹn.',
-    ],
-  ];
-  const structuredData = [
-    organizationData(),
-    webSiteData(),
-    localBusinessData(),
-    webPageData({ title, description, canonical }, {
-      type: 'Service',
-      fields: {
-        '@id': `${canonical}#service`,
-        name: 'Xe sân bay Nội Bài đặt trước tại Hà Nội',
-        serviceType: 'Xe sân bay Nội Bài đặt trước',
-        provider: { '@id': `${siteUrl}/#localbusiness` },
-        areaServed: [
-          { '@type': 'City', name: 'Hà Nội' },
-          { '@type': 'Airport', name: 'Sân bay quốc tế Nội Bài' },
-        ],
-        audience: {
-          '@type': 'Audience',
-          audienceType: 'Gia đình, khách công tác, khách có nhiều hành lý cần đi sân bay Nội Bài',
-        },
-        offers: {
-          '@type': 'Offer',
-          priceSpecification: {
-            '@type': 'PriceSpecification',
-            priceCurrency: 'VND',
-            description: 'Báo giá theo điểm đón, giờ bay, loại xe, số người và lịch vận hành thực tế.',
-          },
-          url: canonical,
-        },
-        availableChannel: {
-          '@type': 'ServiceChannel',
-          servicePhone: '+84971163290',
-          serviceUrl: canonical,
-        },
-      },
-    }),
-    {
-      '@context': 'https://schema.org',
-      '@type': 'FAQPage',
-      mainEntity: faqItems.map(([question, answer]) => ({
-        '@type': 'Question',
-        name: question,
-        acceptedAnswer: { '@type': 'Answer', text: answer },
-      })),
-    },
-    breadcrumbData([
-      { name: 'Trang chủ', path: '/' },
-      { name: 'Xe sân bay Nội Bài', path: '/xe-san-bay-noi-bai' },
-    ]),
-  ];
-
-  return renderSeoLandingLayout({
-    title,
-    description,
-    canonical,
-    image: `${siteUrl}/seo/covers/xe-san-bay-noi-bai.jpg`,
-    active: 'airport',
-    structuredData,
-    body: `<main>
-      <section style="background:linear-gradient(135deg,#f8fafc 0%,#eefcf8 52%,#ffffff 100%);border-bottom:1px solid #e2e8f0">
-        <div class="container hero">
-          <div>
-            <p class="eyebrow">Xe sân bay Nội Bài</p>
-            <h1>Đặt xe sân bay Nội Bài từ Hà Nội</h1>
-            <p class="lead">Phù hợp khi bạn cần ra/về Nội Bài đúng giờ, có nhiều hành lý, đi cùng gia đình hoặc đón khách công tác. Gửi điểm đón, giờ bay, nhà ga, số người và vali; Car Match kiểm tra phương án xe phù hợp rồi báo lại qua Zalo.</p>
-            <div class="actions">
-              <a class="btn primary" href="${escapeHtml(airportZaloHref)}">Nhắn Zalo báo xe sân bay</a>
-              <a class="btn secondary" href="#chon-xe-san-bay">Chọn loại xe phù hợp</a>
-            </div>
-            <div class="metric-grid">
-              <div class="metric"><strong>T1/T2</strong><span>nhà ga cần xác nhận</span></div>
-              <div class="metric"><strong>5-7 chỗ</strong><span>theo người và vali</span></div>
-              <div class="metric"><strong>Zalo</strong><span>báo phương án trước</span></div>
-            </div>
-          </div>
-          <aside class="panel">
-            ${heroImage ? `<img class="panel-image" src="${escapeHtml(optimizedStaticImageUrl(heroImage, 960, 68))}" alt="Xe sân bay Nội Bài từ Hà Nội" loading="eager" decoding="async" fetchpriority="high" width="960" height="600" />` : ''}
-            <p class="eyebrow">Thông tin cần gửi</p>
-            <h2>Gửi càng rõ, báo xe càng nhanh</h2>
-            <div class="mini-list">
-              <div class="mini"><strong>Điểm đón/trả</strong><span>Ví dụ: Times City, Ocean Park, The Manor, phố nội thành hoặc nhà ga Nội Bài.</span></div>
-              <div class="mini"><strong>Giờ bay và nhà ga</strong><span>Ghi rõ giờ cần có mặt, mã chuyến bay nếu đón khách, T1/T2 nếu đã biết.</span></div>
-              <div class="mini"><strong>Số người và vali</strong><span>Đây là dữ liệu quan trọng để chọn xe 5 chỗ, 7 chỗ hoặc MPV rộng hơn.</span></div>
-            </div>
-          </aside>
-        </div>
-      </section>
-
-      <section class="container section grid-2">
-        <div>
-          <p class="eyebrow">Trả lời nhanh</p>
-          <h2>Xe sân bay Nội Bài của Car Match dành cho ai?</h2>
-          <p>Dịch vụ này dành cho khách muốn đặt trước xe ra/về sân bay, không muốn chờ xe sát giờ bay hoặc cần chọn xe theo hành lý. Nếu bạn cần dùng xe cả ngày sau khi ra sân bay, phương án thuê xe tự lái vẫn có thể hợp hơn.</p>
-          <div class="pill-links">
-            <a href="/di-dau/noi-bai">Tự lái đi Nội Bài</a>
-            <a href="/xe">Xem xe tự lái 5-7 chỗ</a>
-            <a href="/blog/di-noi-bai-nen-di-taxi-xe-cong-nghe-hay-xe-dat-truoc">So sánh các lựa chọn đi Nội Bài</a>
-          </div>
-        </div>
-        <aside class="card">
-          <span class="tag">Không hứa giá chung</span>
-          <h3>Báo giá theo lịch thật</h3>
-          <p>Giá phụ thuộc điểm đón, giờ bay, chiều đi, loại xe, số người, số vali và điều kiện vận hành trong ngày. Car Match sẽ xác nhận lại trước khi khách chốt.</p>
-        </aside>
-      </section>
-
-      <section id="chon-xe-san-bay" class="band">
-        <div class="container section">
-          <div class="section-head">
-            <div><p class="eyebrow">Chọn loại xe</p><h2>Nên đặt xe 5 chỗ, 7 chỗ hay MPV?</h2></div>
-            <p class="muted">Dưới đây là khung chọn xe theo nhu cầu thực tế. Xe cụ thể vẫn cần kiểm tra theo lịch còn trống.</p>
-          </div>
-          <div class="grid-3">
-            <article class="card"><span class="tag">1-3 người</span><h3>Xe 5 chỗ</h3><p>Hợp khách đi công tác, cặp đôi, ít vali. Nên báo trước nếu có 2 vali lớn trở lên.</p></article>
-            <article class="card"><span class="tag">4-5 người</span><h3>Xe 7 chỗ</h3><p>Hợp gia đình, có trẻ nhỏ hoặc cần cốp rộng hơn cho vali và xe đẩy.</p></article>
-            <article class="card"><span class="tag">Nhiều hành lý</span><h3>MPV/SUV rộng</h3><p>Hợp đón khách quốc tế, nhóm công tác hoặc khách muốn ngồi rộng trên tuyến sân bay.</p></article>
-          </div>
-          ${vehicleCards.length ? `<div class="section-head" style="margin-top:34px">
-            <div><p class="eyebrow">Xe tham khảo</p><h2>Một số mẫu xe có thể phù hợp</h2></div>
-            <a class="btn secondary" href="/xe">Xem toàn bộ xe</a>
-          </div>
-          <div class="grid-3">
-            ${vehicleCards.map((vehicle) => {
-              const model = vehicle.vehicle_models || {};
-              const seats = model.seats ? `${model.seats} chỗ` : 'nhiều chỗ';
-              const fuel = model.fuel_type || 'nhiên liệu';
-              return `<a class="card card-link route-card" href="/xe/${escapeHtml(vehicle.slug)}">
-                <img class="route-card-image" src="${escapeHtml(optimizedStaticImageUrl(getVehicleImage(vehicle), 720, 62))}" alt="${escapeHtml(`${getVehicleName(vehicle)} phù hợp đi sân bay Nội Bài`)}" loading="lazy" decoding="async" width="720" height="450" />
-                <span class="route-card-body">
-                  <span class="tag">${escapeHtml(seats)} · ${escapeHtml(fuel)}</span>
-                  <h3>${escapeHtml(getVehicleName(vehicle))}</h3>
-                  <p>${escapeHtml(formatStaticPrice(vehicle.daily_base_price))}/ngày khi thuê tự lái. Với xe sân bay đặt trước, Car Match sẽ báo phương án riêng theo lịch.</p>
-                </span>
-              </a>`;
-            }).join('\n')}
-          </div>` : ''}
-        </div>
-      </section>
-
-      <section class="container section">
-        <div class="section-head">
-          <div><p class="eyebrow">Quy trình</p><h2>4 bước đặt xe sân bay Nội Bài</h2></div>
-          <a class="btn secondary" href="${escapeHtml(airportZaloHref)}">Gửi thông tin qua Zalo</a>
-        </div>
-        <div class="grid-4">
-          <article class="card"><span class="tag">Bước 1</span><h3>Gửi lịch bay</h3><p>Điểm đón/trả, giờ bay, nhà ga, số người, số vali và ghi chú trẻ nhỏ nếu có.</p></article>
-          <article class="card"><span class="tag">Bước 2</span><h3>Kiểm tra xe</h3><p>Car Match kiểm tra phương án xe/tài xế phù hợp theo lịch vận hành thực tế.</p></article>
-          <article class="card"><span class="tag">Bước 3</span><h3>Báo phương án</h3><p>Khách nhận thông tin loại xe, giờ đón, điểm hẹn và điều kiện chi phí cần xác nhận.</p></article>
-          <article class="card"><span class="tag">Bước 4</span><h3>Chốt chuyến</h3><p>Hai bên thống nhất thông tin liên hệ, điểm đón và cách xử lý nếu chuyến bay thay đổi.</p></article>
-        </div>
-      </section>
-
-      <section class="band">
-        <div class="container section">
-          <div class="section-head">
-            <div><p class="eyebrow">So sánh nhanh</p><h2>Khi nào nên đặt xe sân bay, khi nào nên tự lái?</h2></div>
-          </div>
-          <div class="table-wrap">
-            <table>
-              <thead><tr><th>Nhu cầu</th><th>Phương án nên cân nhắc</th><th>Lý do</th></tr></thead>
-              <tbody>
-                <tr><td>Ra sân bay một chiều, không cần dùng xe sau đó</td><td>Xe sân bay đặt trước</td><td>Giảm thao tác nhận/trả xe, phù hợp lịch bay rõ ràng.</td></tr>
-                <tr><td>Đón người thân nhiều vali ở T1/T2</td><td>Xe sân bay đặt trước</td><td>Dễ chọn xe theo hành lý và thống nhất điểm hẹn trước.</td></tr>
-                <tr><td>Đi sân bay rồi tiếp tục đi tỉnh/công việc trong ngày</td><td>Thuê xe tự lái</td><td>Chủ động nhiều điểm đến, phù hợp nếu cần dùng xe sau sân bay.</td></tr>
-                <tr><td>Gia đình 4-6 người, nhiều đồ</td><td>Xe 7 chỗ hoặc MPV</td><td>Cốp rộng, dễ sắp xếp vali, trẻ nhỏ và đồ cá nhân.</td></tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </section>
-
-      <section class="container section grid-2">
-        <div>
-          <p class="eyebrow">Lưu ý T1/T2</p>
-          <h2>Điểm đón tại sân bay cần xác nhận trước</h2>
-          <p>Nội Bài có nhà ga nội địa và quốc tế, luồng xe và điểm dừng có thể thay đổi theo quy định hiện hành. Khi đặt xe, hãy gửi mã chuyến bay hoặc nhà ga, giờ dự kiến, số điện thoại liên hệ và yêu cầu chờ nếu có để Car Match tư vấn phương án phù hợp.</p>
-        </div>
-        <aside class="card">
-          <span class="tag">Bài nên đọc</span>
-          <h3>Chuẩn bị trước khi đón khách</h3>
-          <p>Nếu bạn đặt xe để đón người thân hoặc khách công tác, bài checklist T1/T2 sẽ giúp tránh nhầm nhà ga, lạc điểm hẹn và chọn thiếu cốp.</p>
-          <div class="pill-links">
-            <a href="/blog/kinh-nghiem-don-khach-san-bay-noi-bai-t1-t2">Checklist đón khách Nội Bài</a>
-          </div>
-        </aside>
-      </section>
-
-      <section class="band">
-        <div class="container section">
-          <p class="eyebrow">FAQ</p>
-          <h2>Câu hỏi thường gặp về xe sân bay Nội Bài</h2>
-          ${faqItems.map(([question, answer]) => `<details><summary>${escapeHtml(question)}</summary><p>${escapeHtml(answer)}</p></details>`).join('\n')}
-        </div>
-      </section>
-
-      <section class="container section grid-2">
-        <div>
-          <p class="eyebrow">Liên kết nội bộ</p>
-          <h2>Đọc tiếp theo nhu cầu của bạn</h2>
-          <div class="pill-links">
-            <a href="/blog/taxi-san-bay-noi-bai-gia-bao-nhieu">Taxi sân bay Nội Bài giá bao nhiêu?</a>
-            <a href="/blog/di-noi-bai-nen-di-taxi-xe-cong-nghe-hay-xe-dat-truoc">Taxi, xe công nghệ hay xe đặt trước?</a>
-            <a href="/di-dau/noi-bai">Tự lái đi Nội Bài</a>
-            <a href="/lap-ke-hoach-chuyen-di?diem-den=noi-bai#trip-form">Lập kế hoạch đi Nội Bài</a>
-          </div>
-        </div>
-        <aside class="card dark">
-          <h2>Cần báo xe ngay?</h2>
-          <p>Gửi điểm đón, giờ bay, nhà ga, số người và số vali. Car Match sẽ kiểm tra phương án xe phù hợp trước khi bạn chốt.</p>
-          <div class="actions"><a class="btn primary" href="${escapeHtml(airportZaloHref)}">Nhắn Zalo Car Match</a></div>
-        </aside>
-      </section>
-    </main>`,
-    includeAppAssets: false,
-  });
-}
 
 function renderGoWhereLanding() {
   const title = 'Đi Đâu Gần Hà Nội Bằng Xe Tự Lái | Car Match';
@@ -7914,7 +7733,6 @@ async function main() {
     priorityPaths: [
       '/',
       '/xe',
-      '/xe-san-bay-noi-bai',
       '/thue-xe-thang',
       '/thue-xe-dien-ha-noi',
       '/thue-xe-7-cho-tu-lai-ha-noi',
@@ -7923,6 +7741,7 @@ async function main() {
   const cachedLandingPages = replaceCachedStaticImageUrls(landingPages);
   const reservedLandingSlugs = new Set([
     'thue-xe-tu-lai-ha-noi',
+    AIRPORT_PATH.slice(1),
     tetRentalCampaign.path.slice(1),
     tetOwnerCampaign.path.slice(1),
     ...localRentalAreas.map((area) => area.path.replace(/^\//, '')),
@@ -7947,9 +7766,6 @@ async function main() {
   }
 
   await writeReactTravelRoutes(baseHtml, vehicles, travelDestinations, travelCollections);
-
-  await writeHtmlRoute('/xe-san-bay-noi-bai', renderAirportTransferLanding(vehicles));
-  console.log('  Static SEO landing: /xe-san-bay-noi-bai');
 
   await writeHtmlRoute('/blog', renderBlogIndex(posts));
 

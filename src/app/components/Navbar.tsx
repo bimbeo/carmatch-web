@@ -47,10 +47,11 @@ const desktopNavHrefs = new Set([
 
 interface NavbarProps {
   collapseAtLg?: boolean;
+  reloadDocument?: boolean;
   useServerSnapshot?: boolean;
   campaign?: { links: { href: string; label: string }[]; cta: { href: string; label: string } };
 }
-export default function Navbar({ collapseAtLg = false, useServerSnapshot = false, campaign }: NavbarProps) {
+export default function Navbar({ collapseAtLg = false, useServerSnapshot = false, reloadDocument = false, campaign }: NavbarProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [session, setSession] = useState<Session | null>(() => useServerSnapshot ? null : getStoredSession());
@@ -107,7 +108,7 @@ export default function Navbar({ collapseAtLg = false, useServerSnapshot = false
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-16">
           {/* Logo */}
-          <Link to="/" className="flex items-center" aria-label="Car Match">
+          <Link to="/" reloadDocument={reloadDocument} className="flex items-center" aria-label="Car Match">
             <img
               src="/brand/carmatch-lockup-navy.png"
               alt="Car Match logo màu navy"

@@ -1,3 +1,4 @@
+import { AIRPORT_PATH } from '../data/airportTransfer.mjs';
 import { Component, lazy, Suspense, useEffect, useLayoutEffect, type ReactNode } from 'react';
 import { BrowserRouter, Routes, Route, useLocation } from 'react-router';
 import Home from './pages/Home';
@@ -19,6 +20,7 @@ const Blog = lazy(() => import('./pages/Blog'));
 const BlogPost = lazy(() => import('./pages/BlogPost'));
 const Partner = lazy(() => import('./pages/Partner'));
 const TetOwnerPartnership = lazy(() => import('./pages/TetOwnerPartnership'));
+const AirportTransfer = lazy(() => import('./pages/AirportTransfer'));
 const TetRental = lazy(() => import('./pages/TetRental'));
 const BookingConfirm = lazy(() => import('./pages/BookingConfirm'));
 const Policy = lazy(() => import('./pages/Policy'));
@@ -166,6 +168,7 @@ export default function App() {
           <Routes>
             <Route path="/" element={<Home />} />
             <Route path="/xe" element={<Fleet />} />
+            <Route path={AIRPORT_PATH} element={<AirportTransfer />} />
             <Route path="/xe/:slug" element={<CarDetail />} />
             <Route path="/di-dau" element={<GoWhere />} />
             <Route path="/di-dau/chu-de/:slug" element={<GoWhereCollection />} />

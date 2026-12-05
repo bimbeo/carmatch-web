@@ -1,6 +1,7 @@
 import { createClient } from '@supabase/supabase-js';
 import { createHash } from 'node:crypto';
-import { rateLimit } from './_security.js';
+import { isPreflightAllowed, rateLimit } from './_security.js';
+import { airportStagingOrigin, storeAirportLead } from './_airport-lead.js';
 import { getPublicAvailability, tetAvailabilityQuery } from './availability.js';
 import { buildTetRentalLead } from './_tet-rental-lead.js';
 import { buildTetOwnerLeadInsert } from './_tet-owner-lead.js';
@@ -147,6 +148,40 @@ export default async function handler(req, res) {
   let localIdempotencyKey = null;
   try {
     const payload = req.body;
+    if (payload?.airport_transfer !== undefined) {
+      res.setHeader('Cache-Control', 'no-store');
+      if (!isPreflightAllowed(req) || req.headers['sec-fetch-site'] === 'cross-site') {
+        return res.status(403).json({ ok: false, code: 'origin', error: 'Không thể tiếp nhận yêu cầu từ trang này.' });
+      }
+      const production = process.env.VERCEL_ENV === 'production';
+      const stagingKey = process.env.AIRPORT_STAGING_SUPABASE_SERVICE_ROLE_KEY;
+      const stagingUrl = !production && stagingKey && airportStagingOrigin(
+        process.env.AIRPORT_STAGING_SUPABASE_URL, SUPABASE_URL, { hosted: Boolean(process.env.VERCEL_URL) },
+      );
+      const staging = Boolean(stagingUrl);
+      if (production ? !HAS_SERVICE_ROLE : !staging) {
+        return res.status(503).json({ ok: false, code: 'unavailable', error: 'Chưa thể tiếp nhận yêu cầu trực tuyến lúc này. Bạn có thể liên hệ qua Zalo.' });
+      }
+      try {
+        const crm = staging ? createClient(stagingUrl, stagingKey, { auth: { persistSession: false } }) : supabase;
+        const result = await storeAirportLead(crm, payload.airport_transfer, String(req.headers['idempotency-key'] || ''), { staging });
+        if (result.status === 201 && !staging) {
+          await sendPushToCompany({
+            title: 'Yêu cầu báo giá xe sân bay',
+            body: result.body.request_id,
+            url: '/web-leads',
+          });
+        }
+        return res.status(result.status).json(result.body);
+      } catch (error) {
+        console.error('[api/leads] airport persistence error', error?.code || 'unconfirmed');
+        return res.status(503).json({ ok: false, code: 'crm_unavailable', error: 'Chưa xác nhận đã tiếp nhận. Vui lòng thử lại hoặc nhắn Zalo.' });
+      }
+    }
+    if (payload?.source === 'airport_transfer' || payload?.form_type === 'airport_transfer'
+      || payload?.airport_request_ref != null || payload?.airport_request_hash != null) {
+      return res.status(400).json({ ok: false, error: 'Dùng biểu mẫu yêu cầu xe sân bay.' });
+    }
     if (!payload || !payload.phone || !payload.name) {
       return res.status(400).json({ error: 'Missing required fields: name, phone' });
     }

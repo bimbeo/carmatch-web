@@ -1,6 +1,8 @@
 import React from 'react';
 import { renderToString } from 'react-dom/server';
 import { MemoryRouter, Route, Routes } from 'react-router';
+import AirportTransfer from '../app/pages/AirportTransfer';
+import { AIRPORT_PATH } from '../data/airportTransfer.mjs';
 import Home from '../app/pages/Home';
 import Fleet from '../app/pages/Fleet';
 import B2B from '../app/pages/B2B';
@@ -232,4 +234,13 @@ export function renderTripFinder(routePath: string, vehicles: unknown[]) {
   } finally {
     delete globalThis.__CM_INITIAL_VEHICLES__;
   }
+}
+
+
+export function renderAirportTransfer() {
+  return renderToString(
+    <MemoryRouter initialEntries={[AIRPORT_PATH]}>
+      <React.Suspense fallback={null}><AirportTransfer /></React.Suspense>
+    </MemoryRouter>,
+  );
 }
