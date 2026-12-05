@@ -24,6 +24,7 @@ export default defineConfig({
     rollupOptions: {
       input: {
         main: path.resolve(__dirname, 'index.html'),
+        airport: path.resolve(__dirname, 'src/airportEntry.tsx'),
         tetOwner: path.resolve(__dirname, 'src/tetOwnerEntry.tsx'),
       },
     },

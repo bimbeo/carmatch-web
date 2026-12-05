@@ -316,12 +316,13 @@ export const geoKnowledgeBase: GeoKnowledgeEntry[] = [
     reviewStatus: 'reviewed',
     riskLevel: 'medium',
     summary:
-      'Car Match nhận thông tin điểm đón, giờ bay, nhà ga, số người và số vali để tư vấn xe sân bay Nội Bài phù hợp.',
+      'Car Match tiếp nhận yêu cầu xe đi, đón sân bay Nội Bài và khứ hồi Hà Nội – Nội Bài – Hà Nội. Điều phối kiểm tra xe, điểm hẹn và chi phí theo từng chuyến.',
     facts: [
       'Giá xe sân bay phụ thuộc điểm đón, chiều đi, giờ bay, loại xe, số hành lý và điều kiện vận hành thực tế.',
       'Khách nên gửi nhà ga T1/T2, giờ bay hoặc giờ hạ cánh, số người và số vali trước khi chốt xe.',
       'Xe 5 chỗ phù hợp nhóm nhỏ ít hành lý; xe 7 chỗ hoặc MPV phù hợp gia đình, khách công tác hoặc nhiều vali.',
       'Các điểm dừng/chờ/đỗ tại sân bay cần xác nhận theo quy định hiện hành của khu vực nhà ga.',
+      'Mã yêu cầu xác nhận thông tin đã được tiếp nhận. Chuyến xe được xác nhận sau khi hai bên thống nhất phương án và chi phí.',
     ],
     relatedRoutes: [
       '/xe-san-bay-noi-bai',
@@ -815,7 +816,7 @@ export const geoPriorityPages: GeoPriorityPage[] = [
     intent: 'transactional',
     journeyStage: 'Consider',
     directAnswer:
-      'Khách gửi điểm đón, giờ bay, nhà ga, số người và số vali để Car Match tư vấn xe 5 chỗ, 7 chỗ hoặc MPV phù hợp đi Nội Bài.',
+      'Khách chọn chiều đi, giờ xe đón hoặc giờ hạ cánh theo giờ Việt Nam, nhà ga, số người và hành lý. Car Match duyệt phương án và báo giá theo chuyến trước khi khách chốt.',
     internalLinks: ['/di-dau/noi-bai', '/lap-ke-hoach-chuyen-di/noi-bai', '/blog/taxi-san-bay-noi-bai-gia-bao-nhieu'],
   },
   {
