@@ -2,6 +2,8 @@ import { lazy, Suspense, useState, useEffect } from 'react';
 import { Link, useLocation } from 'react-router';
 import { Menu, X, UserCircle } from 'lucide-react';
 import { trackCtaClick, trackZaloClick } from '@/lib/analytics';
+import { SITE_ZALO_URL } from '@/data/siteContact';
+import { AIRPORT_PATH } from '@/data/airportTransfer.mjs';
 import type { Session } from '@supabase/supabase-js';
 
 const AuthModal = lazy(() => import('./AuthModal'));
@@ -23,10 +25,9 @@ function getStoredSession(): Session | null {
   }
 }
 
-const ZALO_LINK = 'https://zalo.me/0971163290';
-
 const navLinks = [
   { href: '/xe', label: 'Thuê xe tự lái' },
+  { href: AIRPORT_PATH, label: 'Xe sân bay' },
   { href: '/di-dau', label: 'Đi đâu' },
   { href: '/lap-ke-hoach-chuyen-di', label: 'Lập chuyến đi' },
   { href: '/thue-xe-thang', label: 'Thuê xe tháng' },
@@ -39,6 +40,7 @@ const navLinks = [
 
 const desktopNavHrefs = new Set([
   '/xe',
+  AIRPORT_PATH,
   '/di-dau',
   '/lap-ke-hoach-chuyen-di',
   '/thue-xe-thang',
@@ -177,7 +179,7 @@ export default function Navbar({ collapseAtLg = false, useServerSnapshot = false
               </button>
             )}
             <a
-              href={ZALO_LINK}
+              href={SITE_ZALO_URL}
               target="_blank"
               rel="me noopener noreferrer"
               onClick={() => trackZaloClick('navbar_desktop')}
@@ -274,7 +276,7 @@ export default function Navbar({ collapseAtLg = false, useServerSnapshot = false
                 Đặt xe trên web
               </Link>
               <a
-                href={ZALO_LINK}
+                href={SITE_ZALO_URL}
                 target="_blank"
                 rel="me noopener noreferrer"
                 onClick={() => trackZaloClick('navbar_mobile')}

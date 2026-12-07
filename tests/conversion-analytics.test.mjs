@@ -6,6 +6,28 @@ import {
   sanitizeAttribution,
   summarizeConversionData,
 } from '../api/_conversion.js';
+import { AIRPORT_PATH, AIRPORT_WEB_EVENTS } from '../src/data/airportTransfer.mjs';
+
+test('airport website funnel metadata is allowlisted and only CRM can write lifecycle events', () => {
+  const body = {
+    event_id: 'cme_123456789012', page_path: AIRPORT_PATH,
+    attribution: { session_id: 'cms_123456789012' },
+    metadata: { direction: 'round_trip', vehicle_class: 'mpv', placement: 'sticky', phone: '+12025550123' },
+    booking_ref: 'private', vehicle_id: '11111111-1111-4111-8111-111111111111',
+  };
+  for (const event_name of AIRPORT_WEB_EVENTS) {
+    const insert = buildConversionEventInsert({ companyId: 'company', body: { ...body, event_name } });
+    assert.deepEqual(insert.metadata, { direction: 'round_trip', vehicle_class: 'mpv', placement: 'sticky' });
+    assert.equal(insert.booking_ref, null);
+    assert.equal(insert.vehicle_id, null);
+  }
+  for (const event_name of ['airport_lead_created', 'airport_quote_sent', 'airport_booking_confirmed']) {
+    assert.throws(() => buildConversionEventInsert({ companyId: 'company', body: { ...body, event_name } }), /Unsupported event/);
+  }
+  assert.throws(() => buildConversionEventInsert({
+    companyId: 'company', body: { ...body, event_name: 'airport_quote_step_view', page_path: '/another-page' },
+  }), /Invalid airport event page/);
+});
 
 test('sanitizeAttribution keeps campaign fields and excludes unknown data', () => {
   assert.deepEqual(sanitizeAttribution({

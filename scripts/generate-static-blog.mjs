@@ -386,12 +386,12 @@ const routeMeta = [
   {
     path: AIRPORT_PATH,
     title: 'Xe sân bay Nội Bài | Đặt xe đưa đón Hà Nội – Car Match',
-    description: 'Đặt xe sân bay Nội Bài từ Hà Nội hoặc đón tại T1, T2. Chọn xe theo số người, hành lý và lịch bay; nhận báo giá chuyến đi trước khi xác nhận.',
+    description: 'Đặt xe đưa đón sân bay Nội Bài, đón tại T1/T2 hoặc đi khứ hồi. Nhập lịch trình, chọn xe theo số khách và hành lý, rồi nhận báo giá cho chuyến đi.',
     canonical: siteUrl + AIRPORT_PATH,
     image: siteUrl + '/airport/noi-bai-t2-social.jpg',
     imageSize: { width: 1200, height: 630, type: 'image/jpeg' },
     imageAlt: 'Mặt ngoài nhà ga quốc tế T2 Nội Bài lúc lên đèn',
-    lastmod: '2026-12-04',
+    lastmod: '2026-12-05',
     noIndex: process.env.VERCEL_ENV !== 'production',
     priority: '0.86',
     changefreq: 'weekly',
@@ -5577,6 +5577,7 @@ function layout({ title, description, canonical, image, type = 'article', body, 
         <div class="nav-center">
           <div class="navlinks">
             <a href="/xe">Thuê xe tự lái</a>
+            <a href="${AIRPORT_PATH}">Xe sân bay</a>
             <a href="/di-dau">Đi đâu</a>
             <a href="/lap-ke-hoach-chuyen-di">Lập chuyến đi</a>
             <a href="/thue-xe-thang">Thuê xe tháng</a>
@@ -5617,6 +5618,7 @@ function layout({ title, description, canonical, image, type = 'article', body, 
             <h3>Dịch vụ</h3>
             <ul>
               <li><a href="/xe">Thuê xe tự lái</a></li>
+              <li><a href="${AIRPORT_PATH}">Xe sân bay Nội Bài</a></li>
               <li><a href="/thue-xe-thang">Thuê xe theo tháng</a></li>
               <li><a href="/di-dau/chu-de/di-xe-dien">Xe điện VinFast</a></li>
               <li><a href="/di-dau/chu-de/xe-7-cho-di-tinh">Xe 7 chỗ</a></li>

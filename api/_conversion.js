@@ -1,4 +1,7 @@
+import { AIRPORT_DIRECTIONS, AIRPORT_PATH, AIRPORT_VEHICLES, AIRPORT_WEB_EVENTS } from '../src/data/airportTransfer.mjs';
+
 const TRACKED_EVENT_NAMES = new Set([
+  ...AIRPORT_WEB_EVENTS,
   'session_start',
   'page_view',
   'view_item',
@@ -69,6 +72,19 @@ export function isTrackedConversionEvent(eventName) {
   return TRACKED_EVENT_NAMES.has(String(eventName || ''));
 }
 
+export function isAirportWebEvent(eventName) {
+  return typeof eventName === 'string' && AIRPORT_WEB_EVENTS.includes(eventName.trim());
+}
+
+function airportEventMetadata(raw) {
+  return {
+    ...(typeof raw.direction === 'string' && Object.hasOwn(AIRPORT_DIRECTIONS, raw.direction) ? { direction: raw.direction } : {}),
+    ...(typeof raw.vehicle_class === 'string' && (raw.vehicle_class === 'any' || Object.hasOwn(AIRPORT_VEHICLES, raw.vehicle_class))
+      ? { vehicle_class: raw.vehicle_class } : {}),
+    ...(['header', 'footer', 'sticky', 'schedule_help', 'submit_error', 'receipt'].includes(raw.placement) ? { placement: raw.placement } : {}),
+  };
+}
+
 export function sanitizeAttribution(value) {
   const attribution = value && typeof value === 'object' && !Array.isArray(value) ? value : {};
   return {
@@ -103,20 +119,22 @@ export function buildConversionEventInsert({ companyId, body, receivedAt = new D
   const rawMetadata = body?.metadata && typeof body.metadata === 'object' && !Array.isArray(body.metadata)
     ? body.metadata
     : {};
-  const metadata = Object.fromEntries(
+  const airport = isAirportWebEvent(eventName);
+  if (airport && body?.page_path !== AIRPORT_PATH) throw new Error('Invalid airport event page');
+  const metadata = airport ? airportEventMetadata(rawMetadata) : Object.fromEntries(
     Object.entries(rawMetadata)
       .filter(([key, value]) => key.length <= 80 && ['string', 'number', 'boolean'].includes(typeof value))
       .slice(0, 30)
       .map(([key, value]) => [key, typeof value === 'string' ? value.slice(0, 500) : value]),
   );
-  const vehicleId = cleanText(body?.vehicle_id || metadata.vehicle_id, 80);
+  const vehicleId = airport ? null : cleanText(body?.vehicle_id || metadata.vehicle_id, 80);
 
   return {
     company_id: companyId,
     event_id: eventId,
     session_id: attribution.session_id,
     event_name: eventName,
-    event_at: safeTimestamp(body?.client_at) || receivedAt.toISOString(),
+    event_at: (airport ? null : safeTimestamp(body?.client_at)) || receivedAt.toISOString(),
     page_path: cleanText(body?.page_path, 500),
     landing_page: attribution.landing_page,
     traffic_source: attribution.traffic_source,
@@ -125,11 +143,11 @@ export function buildConversionEventInsert({ companyId, body, receivedAt = new D
     traffic_term: attribution.traffic_term,
     traffic_content: attribution.traffic_content,
     referrer_host: attribution.referrer_host,
-    car_slug: cleanText(body?.car_slug || metadata.car_slug, 200),
+    car_slug: airport ? null : cleanText(body?.car_slug || metadata.car_slug, 200),
     vehicle_id: vehicleId && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(vehicleId)
       ? vehicleId
       : null,
-    booking_ref: cleanText(body?.booking_ref || metadata.booking_ref, 100),
+    booking_ref: airport ? null : cleanText(body?.booking_ref || metadata.booking_ref, 100),
     device_type: attribution.device_type,
     metadata,
   };

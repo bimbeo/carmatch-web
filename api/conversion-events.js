@@ -1,6 +1,7 @@
 import { createClient } from '@supabase/supabase-js';
-import { applyCors, rateLimit } from './_security.js';
-import { buildConversionEventInsert } from './_conversion.js';
+import { applyCors, isPreflightAllowed, rateLimit } from './_security.js';
+import { buildConversionEventInsert, isAirportWebEvent } from './_conversion.js';
+import { airportStagingOrigin } from './_airport-lead.js';
 
 const SUPABASE_URL = process.env.VITE_SUPABASE_URL || process.env.SUPABASE_URL || '';
 const SUPABASE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
@@ -12,8 +13,6 @@ export default async function handler(req, res) {
   if (req.method === 'OPTIONS') return res.status(204).end();
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
   if (!rateLimit(req, res, { id: 'conversion-events:create', windowMs: 10 * 60_000, max: 240 })) return;
-  if (!SUPABASE_URL || !SUPABASE_KEY) return res.status(503).json({ error: 'Service unavailable' });
-
   let body;
   try {
     body = typeof req.body === 'string' ? JSON.parse(req.body) : req.body;
@@ -21,7 +20,17 @@ export default async function handler(req, res) {
     return res.status(400).json({ error: 'Invalid JSON' });
   }
 
-  const supabase = createClient(SUPABASE_URL, SUPABASE_KEY, {
+  const airport = isAirportWebEvent(body?.event_name);
+  if (airport && (!isPreflightAllowed(req) || req.headers['sec-fetch-site'] === 'cross-site')) {
+    return res.status(403).json({ error: 'Origin not allowed' });
+  }
+  const staging = airport && process.env.VERCEL_ENV !== 'production';
+  const url = staging ? airportStagingOrigin(
+    process.env.AIRPORT_STAGING_SUPABASE_URL, SUPABASE_URL, { hosted: Boolean(process.env.VERCEL_URL) },
+  ) : SUPABASE_URL;
+  const key = staging ? process.env.AIRPORT_STAGING_SUPABASE_SERVICE_ROLE_KEY : SUPABASE_KEY;
+  if (!url || !key) return res.status(503).json({ error: 'Service unavailable' });
+  const supabase = createClient(url, key, {
     auth: { persistSession: false, autoRefreshToken: false },
   });
   const { data: company, error: companyError } = await supabase

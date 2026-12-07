@@ -42,7 +42,12 @@ export async function storeAirportLead(supabase, request, key, { staging = false
     service_type: AIRPORT_SERVICE, source: 'website', source_page: AIRPORT_PATH, airport_code: 'HAN',
     time_zone: AIRPORT_TIME_ZONE, direction: request.direction, legs, passengers: request.passengers,
     large_bags: request.large_bags, cabin_bags: request.cabin_bags ?? null, vehicle_preference: request.vehicle_preference ?? null,
-    contact, notes: clean(request.notes) || null, consent: true, owner_queue: 'web-leads/airport',
+    ...(request.strollers || request.child_seats ? {
+      travel_needs: { strollers: request.strollers || 0, child_seats: request.child_seats || 0 },
+    } : {}),
+    contact, notes: clean(request.notes) || null,
+    ...(request.consent === true ? { consent: true } : { contact_intent: 'quote_request' }),
+    owner_queue: 'web-leads/airport',
     ...(staging ? { test: true } : {}),
   };
   const requestHash = hash(JSON.stringify(details));
