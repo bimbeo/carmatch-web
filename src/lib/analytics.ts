@@ -1,4 +1,5 @@
 import { analyticsPagePath, createAnalyticsEventId, getAttributionSnapshot, type AttributionSnapshot } from './attribution';
+import { AIRPORT_PATH, AIRPORT_WEB_EVENTS } from '@/data/airportTransfer.mjs';
 
 type AnalyticsPayload = Record<string, unknown>;
 
@@ -11,6 +12,7 @@ declare global {
 
 const DEFAULT_CATEGORY = 'conversion';
 const FIRST_PARTY_EVENTS = new Set([
+  ...AIRPORT_WEB_EVENTS,
   'session_start',
   'page_view',
   'view_item',
@@ -141,13 +143,14 @@ export function trackPageView(payload: AnalyticsPayload = {}) {
 export function trackEvent(eventName: string, payload: AnalyticsPayload = {}) {
   if (typeof window === 'undefined') return;
 
+  const airport = AIRPORT_WEB_EVENTS.includes(eventName);
   const attribution = FIRST_PARTY_EVENTS.has(eventName) ? getAttributionSnapshot() : null;
   const eventPayload = cleanPayload({
     event_category: DEFAULT_CATEGORY,
     ...payload,
     page_location: window.location.origin + window.location.pathname,
     page_referrer: analyticsPagePath(document.referrer),
-    page_path: analyticsPagePath(String(payload.page_path ?? window.location.pathname)),
+    page_path: airport ? AIRPORT_PATH : analyticsPagePath(String(payload.page_path ?? window.location.pathname)),
     blog_article: attribution?.blog_article,
   });
 

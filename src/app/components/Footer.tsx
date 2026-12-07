@@ -1,11 +1,12 @@
 import { Link } from 'react-router';
 import { Phone, Mail, MapPin, Facebook, Instagram } from 'lucide-react';
 import { trackCtaClick, trackPhoneClick, trackZaloClick } from '@/lib/analytics';
+import { SITE_PHONE, SITE_PHONE_HREF, SITE_ZALO_URL } from '@/data/siteContact';
+import { AIRPORT_PATH } from '@/data/airportTransfer.mjs';
 
-export const SITE_ZALO_URL = 'https://zalo.me/0971163290';
+export { SITE_PHONE, SITE_ZALO_URL } from '@/data/siteContact';
 const FACEBOOK_LINK = 'https://www.facebook.com/carmatchvn';
 const INSTAGRAM_LINK = 'https://www.instagram.com/carmatchvn/';
-export const SITE_PHONE = '0971 163 290';
 
 export default function Footer({ reloadDocument = false }: { reloadDocument?: boolean } = {}) {
   return (
@@ -28,7 +29,7 @@ export default function Footer({ reloadDocument = false }: { reloadDocument?: bo
 
           <div className="mt-5 grid grid-cols-2 gap-2">
             <a
-              href={`tel:${SITE_PHONE.replace(/\s/g, '')}`}
+              href={SITE_PHONE_HREF}
               onClick={() => trackPhoneClick('footer_mobile')}
               className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-white px-4 text-sm font-bold text-gray-900"
             >
@@ -47,6 +48,7 @@ export default function Footer({ reloadDocument = false }: { reloadDocument?: bo
 
           <nav className="mt-5 grid grid-cols-2 gap-x-4 gap-y-3 border-t border-white/10 pt-5 text-sm" aria-label="Liên kết cuối trang">
             <Link to="/xe" reloadDocument={reloadDocument} className="text-gray-300 hover:text-white">Danh sách xe</Link>
+            <Link to={AIRPORT_PATH} reloadDocument={reloadDocument} className="text-gray-300 hover:text-white">Xe sân bay Nội Bài</Link>
             <Link to="/thue-xe-thang" reloadDocument={reloadDocument} className="text-gray-300 hover:text-white">Thuê xe tháng</Link>
             <Link to="/chinh-sach" reloadDocument={reloadDocument} className="text-gray-300 hover:text-white">Chính sách</Link>
             <Link to="/lien-he" reloadDocument={reloadDocument} className="text-gray-300 hover:text-white">Liên hệ</Link>
@@ -103,6 +105,7 @@ export default function Footer({ reloadDocument = false }: { reloadDocument?: bo
             <ul className="space-y-2.5">
               {[
                 { href: '/xe', label: 'Thuê xe tự lái' },
+                { href: AIRPORT_PATH, label: 'Xe sân bay Nội Bài' },
                 { href: '/thue-xe-thang', label: 'Thuê xe theo tháng' },
                 { href: '/di-dau/chu-de/di-xe-dien', label: 'Xe điện VinFast' },
                 { href: '/di-dau/chu-de/xe-7-cho-di-tinh', label: 'Xe 7 chỗ' },
@@ -142,7 +145,7 @@ export default function Footer({ reloadDocument = false }: { reloadDocument?: bo
             <h3 className="text-white font-semibold mb-4 text-sm uppercase tracking-wider">Liên hệ</h3>
             <ul className="space-y-3">
               <li>
-                <a href={`tel:${SITE_PHONE.replace(/\s/g, '')}`}
+                <a href={SITE_PHONE_HREF}
                   onClick={() => trackPhoneClick('footer_contact')}
                   className="flex items-start gap-3 text-gray-400 hover:text-white transition-colors group">
                   <Phone className="w-4 h-4 mt-0.5 shrink-0 group-hover:text-brand-400 transition-colors" />

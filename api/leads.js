@@ -169,7 +169,7 @@ export default async function handler(req, res) {
           await sendPushToCompany({
             title: 'Yêu cầu báo giá xe sân bay',
             body: result.body.request_id,
-            url: '/web-leads',
+            url: '/web-leads?airport=' + encodeURIComponent(result.body.request_id),
           });
         }
         return res.status(result.status).json(result.body);
