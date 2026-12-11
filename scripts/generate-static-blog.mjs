@@ -1,3 +1,4 @@
+import { carnivalSeo } from '../src/data/carnivalSeo.mjs';
 import { AIRPORT_PATH } from '../src/data/airportTransfer.mjs';
 import { blogHubTitle, blogHubDescription, blogHubFaqItems, renderBlogHub } from '../server/blog/hub.js';
 import { refreshPriorityGuide } from '../server/blog/priority-guides.js';
@@ -2125,10 +2126,8 @@ function getVehicleName(vehicle) {
 
 function vehicleSeoTitle(vehicle) {
   const name = getVehicleName(vehicle);
-  const normalizedName = name.toLowerCase();
-  if (normalizedName.includes('carnival')) {
-    return 'Thuê Kia Carnival Tự Lái Hà Nội | Giá & Lịch Xe';
-  }
+  const carnival = carnivalSeo({ slug: vehicle.slug, name, dailyPrice: vehicle.daily_base_price });
+  if (carnival) return `${carnival.title} | Car Match`;
   if (/\bvf(?:3|5|6|7|8)\b/i.test(name)) {
     return `Thuê ${name} Tự Lái Hà Nội | Giá & Lịch Xe`;
   }
@@ -2140,6 +2139,10 @@ function vehicleSeoTitle(vehicle) {
 
 function vehicleDescription(vehicle) {
   const model = vehicle.vehicle_models || {};
+  const carnival = carnivalSeo({
+    slug: vehicle.slug, name: getVehicleName(vehicle), seats: model.seats, dailyPrice: vehicle.daily_base_price,
+  });
+  if (carnival) return carnival.description;
   const price = vehicle.daily_base_price
     ? `${Number(vehicle.daily_base_price).toLocaleString('vi-VN')}đ/ngày`
     : 'giá tốt theo ngày';

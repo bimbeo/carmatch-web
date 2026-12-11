@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
+import { carnivalSeo } from '../src/data/carnivalSeo.mjs';
 
 const supabaseUrl = process.env.VITE_SUPABASE_URL || process.env.SUPABASE_URL || '';
 const supabaseServerKey =
@@ -43,7 +44,9 @@ function renderVehicleFallback(vehicle, canonicalSlug) {
   const model = vehicle.vehicle_models || {};
   const available = Number(vehicle.available_inventory_count || 0) > 0;
   const availabilityLabel = available ? 'Có thể nhận lịch' : 'Tạm ngừng nhận lịch';
-  const description = vehicle.website_description
+  const carnival = carnivalSeo({ slug: canonicalSlug, name, seats: model.seats, dailyPrice: vehicle.daily_base_price });
+  const title = carnival ? `${carnival.title} | Car Match` : `Thuê ${name} tự lái Hà Nội | Car Match`;
+  const description = carnival?.description || vehicle.website_description
     || `${name} là mẫu xe tự lái tại Hà Nội. Xem thông số, giá tham khảo và liên hệ Car Match để kiểm tra xe đang sẵn sàng.`;
   const schema = {
     '@context': 'https://schema.org',
@@ -67,7 +70,7 @@ function renderVehicleFallback(vehicle, canonicalSlug) {
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>Thuê ${escapeHtml(name)} tự lái Hà Nội | Car Match</title>
+  <title>${escapeHtml(title)}</title>
   <meta name="description" content="${escapeHtml(description)}" />
   <meta name="robots" content="index,follow" />
   <link rel="canonical" href="${canonical}" />
