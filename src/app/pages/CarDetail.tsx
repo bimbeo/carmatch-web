@@ -21,6 +21,7 @@ import { useSEO } from '@/hooks/useSEO';
 import { trackCtaClick, trackPhoneClick, trackVehicleDetailView } from '@/lib/analytics';
 import { optimizedImageSrcSet, optimizedImageUrl } from '@/lib/imageUrl';
 import { formatRentalBillingDays } from '@/lib/rentalDuration';
+import { carnivalSeo } from '@/data/carnivalSeo.mjs';
 
 const ZALO_NUMBER = '0971163290';
 const SITE_URL = 'https://www.carmatch.vn';
@@ -303,25 +304,26 @@ function Gallery({ images, name }: { images: string[]; name: string }) {
   );
 }
 
+function carnivalSeoForCar(car: Car) {
+  return carnivalSeo({ slug: car.slug, name: car.name, seats: car.seats, dailyPrice: car.price });
+}
+
 function vehicleSeoDescription(car: Car): string {
+  const carnival = carnivalSeoForCar(car);
+  if (carnival) return carnival.description;
   if (/\bvf3\b/i.test(`${car.slug} ${car.name}`)) {
     const monthlyPrice = car.priceMonth
       ? `, giá tháng tham khảo ${formatPrice(car.priceMonth)}`
       : ', giá tháng được xác nhận theo lịch xe';
     return `Thuê VinFast VF3 tự lái tại Hà Nội từ ${formatPrice(car.price)}/ngày${monthlyPrice}. Xem lịch trống, tổng chi phí, hướng dẫn sạc và so sánh VF3 với VF5 trước khi đặt.`;
   }
-  if (/carnival/i.test(`${car.slug} ${car.name}`)) {
-    const monthlyPrice = car.priceMonth ? `, gói tháng từ ${formatPrice(car.priceMonth)}` : '';
-    return `Thuê Kia Carnival tự lái tại Hà Nội: ${car.seats} chỗ, giá tham khảo từ ${formatPrice(car.price)}/ngày${monthlyPrice}. Xem lịch xe, tổng giá, điều kiện cọc và phương án hành lý trước khi đặt.`;
-  }
   return `Thuê ${car.name} tự lái tại Hà Nội: ${car.seats} chỗ, ${car.fuel}, ${car.transmission}, giá tham khảo từ ${formatPrice(car.price)}/ngày. Car Match xác nhận lịch xe, điều kiện cọc và hỗ trợ giao nhận tận sảnh trước khi chốt.`;
 }
 
 function vehicleSeoTitle(car: Car): string {
   const identity = `${car.slug} ${car.name}`;
-  if (/carnival/i.test(identity)) {
-    return 'Thuê Kia Carnival Tự Lái Hà Nội | Giá & Lịch Xe';
-  }
+  const carnival = carnivalSeoForCar(car);
+  if (carnival) return carnival.title;
   if (/\bvf[3-8]\b/i.test(identity)) {
     return `Thuê ${car.name} Tự Lái Hà Nội | Giá & Lịch Xe`;
   }
@@ -487,6 +489,8 @@ function VehicleBookingPanel({
         originAreaSlug={typeof state?.localRentalAreaSlug === 'string' ? state.localRentalAreaSlug : undefined}
         relatedCars={relatedCars.slice(0, 3).map(c => ({ slug: c.slug, name: c.name, price: c.price }))}
         externalOpenRequest={externalOpenRequest}
+        requireScheduleSelection={Boolean(carnivalSeoForCar(car))}
+        onExternalCalendarConfirm={() => document.getElementById('booking')?.scrollIntoView({ block: 'start' })}
         onAvailabilityStatusChange={onAvailabilityStatusChange}
         onBookingSummaryChange={onBookingSummaryChange}
       />
@@ -584,86 +588,17 @@ function VehicleGuideLinks({ car }: { car: Car }) {
   );
 }
 
-function CarnivalDecisionPanel({
-  car,
-  availabilityLabel,
-  onCheckAvailability,
-}: {
-  car: Car;
-  availabilityLabel: string;
-  onCheckAvailability: () => void;
-}) {
-  const priceRows = [
-    { duration: '1 ngày', price: car.price, note: 'Giá cơ sở theo ngày' },
-    { duration: '3 ngày', price: car.price * 3, note: 'Ước tính trước ưu đãi' },
-    { duration: '7 ngày', price: car.price * 7, note: 'Ước tính trước ưu đãi' },
-    { duration: '30 ngày', price: car.priceMonth || null, note: car.priceMonth ? 'Gói tháng tham khảo' : 'Cần báo giá theo lịch' },
-  ];
-
+function CarnivalDecisionPanel({ car }: { car: Car }) {
   return (
-    <section className="overflow-hidden rounded-2xl border border-brand-100 bg-white shadow-sm" aria-labelledby="carnival-rental-heading">
-      <div className="border-b border-brand-100 bg-brand-50 px-5 py-5">
-        <p className="text-[11px] font-black uppercase tracking-[0.14em] text-brand-700">Kia Carnival tại Hà Nội</p>
-        <h2 id="carnival-rental-heading" className="mt-2 text-xl font-black text-gray-950">
-          Giá thuê, chỗ ngồi, hành lý và lịch xe
-        </h2>
-        <p className="mt-2 max-w-2xl text-sm leading-6 text-gray-600">
-          Kia Carnival phù hợp gia đình đông người, nhóm đi tỉnh và doanh nghiệp cần không gian ngồi rộng. Giá dưới đây lấy từ giá xe đang công bố; tổng tiền cuối cùng được tính lại theo ngày, giờ nhận trả và ưu đãi trong lịch đặt xe.
-        </p>
-      </div>
-
-      <div className="grid gap-5 p-5 lg:grid-cols-[1.15fr_0.85fr]">
-        <div>
-          <h3 className="text-sm font-black text-gray-950">Bảng giá tham khảo</h3>
-          <div className="mt-3 overflow-hidden rounded-xl border border-gray-100">
-            {priceRows.map((row) => (
-              <div key={row.duration} className="grid grid-cols-[72px_1fr] gap-3 border-b border-gray-100 px-3 py-3 last:border-b-0 sm:grid-cols-[86px_150px_1fr]">
-                <span className="text-sm font-black text-gray-950">{row.duration}</span>
-                <span className="text-sm font-black text-brand-700">
-                  {row.price ? formatPrice(row.price) : 'Liên hệ báo giá'}
-                </span>
-                <span className="col-span-2 text-xs font-medium text-gray-500 sm:col-span-1">{row.note}</span>
-              </div>
-            ))}
-          </div>
-          <p className="mt-2 text-[11px] font-medium leading-5 text-gray-500">
-            Chưa gồm giao nhận, nhiên liệu, VETC, vượt km hoặc phát sinh. Chọn lịch để xem báo giá sát nhất.
-          </p>
-        </div>
-
-        <div className="space-y-3">
-          <div className="rounded-xl border border-gray-100 bg-gray-50 p-4">
-            <div className="flex items-center gap-2 text-sm font-black text-gray-950">
-              <Users className="h-4 w-4 text-brand-600" />
-              {car.seats} chỗ và phương án hành lý
-            </div>
-            <p className="mt-2 text-xs font-medium leading-5 text-gray-600">
-              Khi dùng đủ {car.seats} chỗ, sức chứa hành lý phụ thuộc kích thước vali và cách xếp ghế. Hãy gửi số người, số vali lớn/nhỏ để Car Match xác nhận trước khi cọc.
-            </p>
-          </div>
-          <div className="rounded-xl border border-gray-100 bg-gray-50 p-4">
-            <div className="flex items-center gap-2 text-sm font-black text-gray-950">
-              <CalendarDays className="h-4 w-4 text-brand-600" />
-              Lịch xe: {availabilityLabel}
-            </div>
-            <p className="mt-2 text-xs font-medium leading-5 text-gray-600">
-              Chọn ngày nhận và trả để kiểm tra xung đột lịch thực tế. Trang model vẫn được giữ ngay cả khi xe tạm bận.
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={onCheckAvailability}
-            className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-brand-600 px-4 py-3 text-sm font-black text-white hover:bg-brand-700"
-          >
-            <CalendarDays className="h-4 w-4" />
-            Chọn ngày và xem tổng giá
-          </button>
-          <div className="flex flex-wrap gap-x-4 gap-y-2 text-xs font-bold">
-            <Link to="/thue-xe-thang" className="text-brand-700 hover:text-brand-800">Xem gói thuê tháng</Link>
-            <Link to="/xe/mitsubishi-xpander-2023" className="text-brand-700 hover:text-brand-800">So với Xpander</Link>
-            <Link to="/thue-xe-7-cho-tu-lai-ha-noi" className="text-brand-700 hover:text-brand-800">So sánh 3 mẫu xe 7 chỗ</Link>
-          </div>
-        </div>
+    <section className="rounded-2xl border border-slate-200 bg-white px-5 py-4 shadow-sm" aria-labelledby="carnival-rental-heading">
+      <h2 id="carnival-rental-heading" className="text-base font-black text-gray-950">Đi đủ {car.seats} người trên Kia Carnival?</h2>
+      <p className="mt-2 text-sm leading-6 text-gray-600">
+        Khi dùng đủ ghế, gửi số vali, kích thước món đồ lớn và nhu cầu ghế trẻ em để Car Match kiểm tra khoang hành lý trước khi bạn đặt cọc.
+      </p>
+      <div className="mt-3 flex flex-wrap gap-x-4 gap-y-2 text-xs font-bold text-brand-700">
+        <Link to="/blog/thue-xe-7-cho-di-tinh-2-ngay-tu-ha-noi" className="hover:underline">Dự trù chi phí đi tỉnh hai ngày</Link>
+        <Link to="/thue-xe-7-cho-tu-lai-ha-noi" className="hover:underline">So sánh các mẫu xe 7 chỗ</Link>
+        <Link to="/thue-xe-thang" className="hover:underline">Thuê xe theo tháng</Link>
       </div>
     </section>
   );
@@ -961,7 +896,9 @@ export default function CarDetail() {
     );
   }
 
-  const isCarnival = /carnival/i.test(`${car.slug} ${car.name}`);
+  const isCarnival = Boolean(carnivalSeoForCar(car));
+  const awaitingCarnivalSchedule = isCarnival && !bookingSummary?.hasSelectedSchedule;
+  const showsBookingTotal = !awaitingCarnivalSchedule && bookingSummary?.valid && bookingSummary.totalAmount > 0;
   const isVf3 = isVf3Car(car);
   const vf5ComparisonCar = cars.find((candidate) => candidate.available && isVf5Car(candidate));
   const scrollToBooking = () => {
@@ -973,6 +910,16 @@ export default function CarDetail() {
     });
   };
   const openMobileBooking = () => {
+    if (awaitingCarnivalSchedule) {
+      trackCtaClick('car_detail_mobile_choose_dates', { vehicle_id: car.id, vehicle_slug: car.slug });
+      setBookingOpenRequest((current) => ({
+        id: (current?.id ?? 0) + 1,
+        source: 'car_detail_mobile_sticky',
+        vehicleId: car.id,
+        action: 'calendar',
+      }));
+      return;
+    }
     trackCtaClick('car_detail_mobile_direct_booking', {
       vehicle_id: car.id,
       vehicle_slug: car.slug,
@@ -998,7 +945,15 @@ export default function CarDetail() {
         notice: 'Xe này đang tạm ngừng nhận lịch mới. Bạn có thể chọn xe tương tự hoặc nhắn Zalo để được hỗ trợ.',
         noticeClassName: 'border-slate-200 bg-slate-50 text-slate-600',
       }
-    : bookingAvailabilityStatus.selectedRangeHasHardConflict
+    : awaitingCarnivalSchedule
+      ? {
+          label: 'Kiểm tra lịch theo ngày thuê',
+          className: 'bg-slate-50 text-slate-600 border-slate-200',
+          dotClassName: 'bg-slate-400',
+          notice: '',
+          noticeClassName: '',
+        }
+      : bookingAvailabilityStatus.selectedRangeHasHardConflict
       ? {
           label: 'Bận trong ngày đã chọn',
           className: 'bg-red-50 text-red-700 border-red-200',
@@ -1047,6 +1002,14 @@ export default function CarDetail() {
                 notice: 'Gửi yêu cầu để giữ xe 15 phút.',
                 noticeClassName: 'border-green-200 bg-green-50 text-green-800',
               };
+
+  const rentalDetails = (
+    <>
+      <PromoBanner promos={activePromoCodes} loading={promoLoading} className="lg:hidden" />
+      <RentalEssentials car={car} />
+      <VehicleGuideLinks car={car} />
+    </>
+  );
 
   return (
     <div className="min-h-screen bg-gray-50 text-gray-900" style={{ fontFamily: "'Be Vietnam Pro','Inter',sans-serif" }}>
@@ -1122,11 +1085,7 @@ export default function CarDetail() {
               <Gallery images={car.images} name={car.name} />
             </section>
 
-            <PromoBanner promos={activePromoCodes} loading={promoLoading} className="lg:hidden" />
-
-            <RentalEssentials car={car} />
-
-            <VehicleGuideLinks car={car} />
+            {!isCarnival && rentalDetails}
 
           </div>
 
@@ -1154,13 +1113,8 @@ export default function CarDetail() {
 
           {/* ── LEFT COLUMN — supporting content ─────────────────────────── */}
           <div className="lg:col-span-2 space-y-6">
-            {isCarnival ? (
-              <CarnivalDecisionPanel
-                car={car}
-                availabilityLabel={availabilityBadgeMeta.label}
-                onCheckAvailability={scrollToBooking}
-              />
-            ) : null}
+            {isCarnival && rentalDetails}
+            {isCarnival && <CarnivalDecisionPanel car={car} />}
 
             {isVf3 ? <Vf3DecisionPanel car={car} vf5={vf5ComparisonCar} onCheckAvailability={scrollToBooking} /> : null}
 
@@ -1222,11 +1176,11 @@ export default function CarDetail() {
               <div className="text-sm font-black text-amber-700">Tạm ngừng nhận lịch</div>
               <div className="text-[11px] font-medium text-gray-500">Xem xe tương đương đang sẵn sàng</div>
             </div>
-          ) : bookingSummary?.valid && bookingSummary.totalAmount > 0 ? (
+          ) : showsBookingTotal ? (
             <div>
               <div className="flex items-baseline gap-1">
                 <span className="text-xl font-bold text-brand-600">{formatPrice(bookingSummary.totalAmount)}</span>
-                <span className="text-gray-400 text-xs">tổng</span>
+                <span className="text-gray-500 text-xs">{isCarnival ? 'dự kiến' : 'tổng'}</span>
               </div>
               <div className="text-[11px] font-medium text-gray-500">{formatRentalBillingDays(bookingSummary.billingDays)}</div>
             </div>
@@ -1238,9 +1192,9 @@ export default function CarDetail() {
           ) : (
             <span className="text-base font-bold text-brand-600">Liên hệ báo giá</span>
           )}
-          {car.available && !bookingSummary?.valid && (
+          {car.available && (awaitingCarnivalSchedule || !bookingSummary?.valid) && (
             <div className="text-xs text-gray-400">
-              {bookingAvailabilityStatus.requiresConfirmation ? 'Car Match sẽ liên hệ xác nhận' : 'Chọn lịch để xem tổng giá'}
+              {awaitingCarnivalSchedule || !bookingAvailabilityStatus.requiresConfirmation ? 'Chọn lịch để xem tổng giá' : 'Car Match sẽ liên hệ xác nhận'}
             </div>
           )}
         </div>
@@ -1262,8 +1216,10 @@ export default function CarDetail() {
             className="flex min-h-11 items-center gap-2 rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-bold text-white shadow-sm transition-colors hover:bg-brand-700"
           >
             <CalendarDays className="w-4 h-4" />
-            {bookingAvailabilityStatus.isLoading
-              ? 'Đang kiểm tra…'
+            {awaitingCarnivalSchedule
+              ? 'Chọn lịch'
+              : bookingAvailabilityStatus.isLoading
+                ? 'Đang kiểm tra…'
               : bookingAvailabilityStatus.selectedRangeHasHardConflict
                 ? 'Đổi lịch'
                 : bookingSummary?.valid

@@ -98,6 +98,7 @@ export interface BookingAvailabilityStatus {
 
 export interface BookingSummary {
   valid: boolean;
+  hasSelectedSchedule: boolean;
   totalAmount: number;
   billingDays: number;
   pickupDate: string;
@@ -393,6 +394,7 @@ function getInitialBookingSelection(today: Date) {
       returnDate: defaultReturnDate,
       pickupHour: DEFAULT_PICKUP_HOUR,
       returnHour: DEFAULT_RETURN_HOUR,
+      hasSelectedSchedule: false,
     };
   }
 
@@ -425,6 +427,7 @@ function getInitialBookingSelection(today: Date) {
     returnDate,
     pickupHour: parseHour('pickupHour', pickupIso?.hour ?? DEFAULT_PICKUP_HOUR),
     returnHour: parseHour('returnHour', returnIso?.hour ?? DEFAULT_RETURN_HOUR),
+    hasSelectedSchedule: requestedPickup === pickupDate && requestedReturn === returnDate,
   };
 }
 
@@ -620,6 +623,7 @@ interface Props {
   layout?: 'compact' | 'wide';
   deliveryPolicy?: 'standard' | 'conditional';
   separateReturnAddress?: boolean;
+  requireScheduleSelection?: boolean;
   onRelatedCarSelect?: (vehicleId: string) => void;
   externalOpenRequest?: BookingOpenRequest | null;
   onAvailabilityStatusChange?: (status: BookingAvailabilityStatus) => void;
@@ -747,6 +751,7 @@ function StandardBookingWidget({
   layout = 'compact',
   deliveryPolicy = 'standard',
   separateReturnAddress = false,
+  requireScheduleSelection = false,
   onRelatedCarSelect,
   externalOpenRequest,
   onAvailabilityStatusChange,
@@ -767,6 +772,9 @@ function StandardBookingWidget({
   const [pickupHour, setPickupHour] = useState(initialBookingSelection.pickupHour);
   const [returnDate, setReturnDate] = useState(initialBookingSelection.returnDate);
   const [returnHour, setReturnHour] = useState(initialBookingSelection.returnHour);
+  const [hasSelectedSchedule, setHasSelectedSchedule] = useState(initialBookingSelection.hasSelectedSchedule);
+  const scheduleBeforeCalendar = useRef<Pick<BookingSummary, 'pickupDate' | 'pickupHour' | 'returnDate' | 'returnHour'> | null>(null);
+  const showScheduleQuote = !requireScheduleSelection || hasSelectedSchedule;
   const canSelfPickup = pickupLocations.length > 0;
   const [deliveryMode, setDeliveryMode] = useState<DeliveryMode>(initialDeliverySelection.mode);
   const [deliveryDirection, setDeliveryDirection] = useState<DeliveryDirection>('roundtrip');
@@ -1957,6 +1965,7 @@ function StandardBookingWidget({
   useEffect(() => {
     onBookingSummaryChange?.({
       valid: result.valid,
+      hasSelectedSchedule,
       totalAmount: finalTotal,
       billingDays,
       pickupDate,
@@ -1974,6 +1983,7 @@ function StandardBookingWidget({
     deliveryFeeIsProvisional,
     deliveryMode,
     finalTotal,
+    hasSelectedSchedule,
     onBookingSummaryChange,
     pickupDate,
     pickupHour,
@@ -2042,16 +2052,36 @@ function StandardBookingWidget({
     setConfirmTransfer(false);
   }, [areaSlug, carName, deliveryAddressMissing, experimentMeta, finalTotal, needsManualConfirmation, rentalDays, vehicleId]);
 
+  const openCalendar = useCallback((external: boolean) => {
+    if (requireScheduleSelection) {
+      scheduleBeforeCalendar.current = { pickupDate, pickupHour, returnDate, returnHour };
+    }
+    externalCalendarRef.current = external;
+    setRangeStep('from');
+    setCalendarStartPreview(null);
+    setShowCalModal(true);
+  }, [pickupDate, pickupHour, requireScheduleSelection, returnDate, returnHour]);
+
+  const cancelCalendar = () => {
+    const previous = scheduleBeforeCalendar.current;
+    if (previous) {
+      setPickupDate(previous.pickupDate);
+      setPickupHour(previous.pickupHour);
+      setReturnDate(previous.returnDate);
+      setReturnHour(previous.returnHour);
+    }
+    scheduleBeforeCalendar.current = null;
+    externalCalendarRef.current = false;
+    setShowCalModal(false);
+  };
+
   useEffect(() => {
     const requestId = externalOpenRequest?.id ?? 0;
     const requestKey = `${externalOpenRequest?.vehicleId || ''}:${requestId}`;
     if (!requestId || externalOpenRequest?.vehicleId !== vehicleId || handledExternalOpenRequestRef.current === requestKey) return;
     if (externalOpenRequest?.action === 'calendar') {
       handledExternalOpenRequestRef.current = requestKey;
-      externalCalendarRef.current = true;
-      setRangeStep('from');
-      setCalendarStartPreview(null);
-      setShowCalModal(true);
+      openCalendar(true);
       return;
     }
     if (availLoading || availabilityCheckedVehicleId !== vehicleId) return;
@@ -2074,19 +2104,18 @@ function StandardBookingWidget({
     }
 
     handledExternalOpenRequestRef.current = requestKey;
-    if (!result.valid || hardConflicts.length > 0 || holidayBookingBlocked) {
+    if (!showScheduleQuote || !result.valid || hardConflicts.length > 0 || holidayBookingBlocked) {
       trackCtaClick('booking_widget_open_calendar', {
         vehicle_id: vehicleId || null,
         vehicle_name: carName,
         cta_source: externalOpenRequest?.source || 'external',
-        open_reason: !result.valid
-          ? 'invalid_range'
+        open_reason: !showScheduleQuote
+          ? 'choose_schedule'
+          : !result.valid ? 'invalid_range'
           : hardConflicts.length > 0 ? 'hard_conflict' : 'holiday_window',
         ...experimentMeta,
       });
-      setRangeStep('from');
-      setCalendarStartPreview(null);
-      setShowCalModal(true);
+      openCalendar(false);
       return;
     }
 
@@ -2105,6 +2134,8 @@ function StandardBookingWidget({
     hardConflicts.length,
     holidayBookingBlocked,
     openBookingForm,
+    openCalendar,
+    showScheduleQuote,
     customerNote,
     pickupDate,
     result.valid,
@@ -2118,13 +2149,15 @@ function StandardBookingWidget({
       <div className="border-b border-gray-100 px-5 pb-3 pt-5">
         <div className="flex items-start justify-between gap-4">
           <div>
-            <h2 className="text-base font-black text-gray-950">{pageType === 'local_rental' ? 'Lịch và giá thuê' : 'Đặt lịch thuê xe'}</h2>
-            <p className="mt-1 text-xs font-medium leading-5 text-gray-500">Chọn thời gian thuê xe để xem tổng chi phí dự kiến.</p>
+            <h2 className="text-base font-black text-gray-950">{pageType === 'local_rental' || requireScheduleSelection ? 'Lịch và giá thuê' : 'Đặt lịch thuê xe'}</h2>
+            <p className="mt-1 text-xs font-medium leading-5 text-gray-500">
+              {requireScheduleSelection ? 'Chọn ngày giờ nhận và trả xe.' : 'Chọn thời gian thuê xe để xem tổng chi phí dự kiến.'}
+            </p>
           </div>
           {basePrice > 0 ? (
             <div className="shrink-0 text-right">
               <div className="text-lg font-black text-brand-700">{fmtVND(basePrice)}</div>
-              <div className="text-xs font-semibold text-gray-600">/ngày</div>
+              <div className="text-xs font-semibold text-gray-600">{requireScheduleSelection ? 'Giá cơ sở / ngày' : '/ngày'}</div>
             </div>
           ) : (
             <div className="shrink-0 text-right text-sm font-black text-brand-700">Liên hệ</div>
@@ -2159,15 +2192,12 @@ function StandardBookingWidget({
             <button
               type="button"
               onClick={() => {
-                setShowCalModal(true);
-                externalCalendarRef.current = false;
-                setRangeStep('from');
-                setCalendarStartPreview(null);
+                openCalendar(false);
                 void fetchAvailability();
               }}
               className="group w-full overflow-hidden rounded-2xl border border-gray-200 bg-white text-left shadow-sm transition hover:border-brand-300 hover:shadow-md focus:outline-none focus:ring-2 focus:ring-brand-200"
             >
-              <span className="grid grid-cols-2 divide-x divide-gray-200">
+              {showScheduleQuote && <span className="grid grid-cols-2 divide-x divide-gray-200">
                 <span className="px-3.5 py-3">
                   <span className="block text-[11px] font-bold uppercase tracking-wide text-gray-600">Nhận xe</span>
                   <span className="mt-1 block text-sm font-black text-gray-900">
@@ -2180,17 +2210,23 @@ function StandardBookingWidget({
                     {returnHour}:00 · {displayDateSlash(returnDate)}
                   </span>
                 </span>
-              </span>
-              <span className="flex items-center gap-2 border-t border-gray-100 bg-gray-50 px-3.5 py-2.5 text-xs font-bold text-brand-700 transition group-hover:bg-brand-50">
+              </span>}
+              <span className={`flex min-h-11 items-center gap-2 px-3.5 py-2.5 text-xs font-bold transition ${showScheduleQuote ? 'border-t border-gray-100 bg-gray-50 text-brand-700 group-hover:bg-brand-50' : 'bg-brand-600 text-white group-hover:bg-brand-700'}`}>
                 <CalendarDays className="h-4 w-4 shrink-0" />
-                {availLoading ? 'Đang tải lịch…' : 'Đổi ngày, giờ'}
+                {showScheduleQuote ? (availLoading ? 'Đang tải lịch…' : 'Đổi ngày, giờ') : 'Chọn lịch và xem giá'}
                 <span className="ml-auto font-semibold text-gray-500">
-                  {selectedDurationLabel}
+                  {showScheduleQuote ? selectedDurationLabel : null}
                 </span>
-                <ChevronDown className="h-3.5 w-3.5 -rotate-90 text-gray-400" />
+                <ChevronDown className="h-3.5 w-3.5 -rotate-90" />
               </span>
             </button>
-            {scheduleNotice && (
+            {requireScheduleSelection && showScheduleQuote && result.valid && hardConflicts.length === 0 && !holidayBookingBlocked && (
+              <div role="status" className="mt-2 flex items-center justify-between gap-3 rounded-xl bg-brand-50 px-3.5 py-2.5 text-sm text-brand-800">
+                <span>Tổng dự kiến theo lịch</span>
+                <strong className="shrink-0">{fmtVND(finalTotal)}</strong>
+              </div>
+            )}
+            {showScheduleQuote && scheduleNotice && (
               <div
                 role={scheduleNotice.tone === 'danger' ? 'alert' : 'status'}
                 className={`mt-2 flex items-start gap-2 rounded-xl border px-3 py-2.5 text-xs leading-5 ${
@@ -2206,7 +2242,7 @@ function StandardBookingWidget({
               </div>
             )}
 
-            {hardConflicts.length > 0 && relatedCars.length > 0 && (
+            {showScheduleQuote && hardConflicts.length > 0 && relatedCars.length > 0 && (
               <div className="mt-2 rounded-xl border border-slate-200 bg-slate-50 p-3">
                 <p className="mb-2 text-xs font-bold text-slate-700">Tham khảo xe khác</p>
                 <div className="space-y-1.5">
@@ -2237,7 +2273,7 @@ function StandardBookingWidget({
         )}
 
         {/* ── Location / delivery ── */}
-        <div>
+        {showScheduleQuote && <div>
           <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">
             Địa điểm giao nhận xe
           </label>
@@ -2378,11 +2414,11 @@ function StandardBookingWidget({
               )}
             </div>
           </div>
-        </div>
+        </div>}
 
         </div>
 
-        <div className="space-y-3.5">
+        {showScheduleQuote && <><div className="space-y-3.5">
         {/* ── Price breakdown / error ── */}
         {!result.valid ? (
           <div className="flex items-start gap-2.5 bg-amber-50 border border-amber-200 rounded-xl p-3 text-sm text-amber-700">
@@ -2610,7 +2646,7 @@ function StandardBookingWidget({
 
         </div>
 
-      </div>
+      </div></>}
     </div>
     </div>
 
@@ -2618,7 +2654,7 @@ function StandardBookingWidget({
     {showCalModal && createPortal(
       <div
         className="fixed inset-0 z-[300] flex items-center justify-center bg-black/60 backdrop-blur-sm p-3 sm:p-6"
-        onClick={() => setShowCalModal(false)}
+        onClick={cancelCalendar}
       >
         <div
           className="bg-white rounded-2xl shadow-2xl flex flex-col overflow-y-auto"
@@ -2634,7 +2670,7 @@ function StandardBookingWidget({
             <button
               type="button"
               aria-label="Đóng lịch"
-              onClick={() => setShowCalModal(false)}
+              onClick={cancelCalendar}
               className="absolute right-4 p-2 rounded-full border border-gray-200 hover:bg-gray-100 transition-colors"
             >
               <X className="w-4 h-4 text-gray-500" />
@@ -2801,11 +2837,16 @@ function StandardBookingWidget({
                     <strong className="text-emerald-600">{selectedDurationLabel}</strong>
                   </div>
                 )}
+                {requireScheduleSelection && rangeStep === 'from' && result.valid && hardConflicts.length === 0 && !holidayBookingBlocked && (
+                  <p className="mt-2 text-sm text-gray-700">Tổng dự kiến <strong className="text-brand-700">{fmtVND(finalTotal)}</strong></p>
+                )}
               </div>
 
               <button
                 type="button"
                 onClick={() => {
+                  setHasSelectedSchedule(true);
+                  scheduleBeforeCalendar.current = null;
                   setShowCalModal(false);
                   if (externalCalendarRef.current) onExternalCalendarConfirm?.();
                   externalCalendarRef.current = false;
@@ -2813,7 +2854,7 @@ function StandardBookingWidget({
                 disabled={rangeStep === 'to' || hardConflicts.length > 0 || !result.valid || holidayBookingBlocked}
                 className="shrink-0 py-3.5 px-8 bg-emerald-500 text-white font-black rounded-xl text-sm hover:bg-emerald-600 active:scale-[0.98] transition-all disabled:cursor-not-allowed disabled:bg-gray-300"
               >
-                {holidayBookingBlocked ? 'Chọn combo lễ' : 'Tiếp tục'}
+                {holidayBookingBlocked ? 'Chọn combo lễ' : requireScheduleSelection ? 'Xem tổng giá' : 'Tiếp tục'}
               </button>
             </div>
           </div>

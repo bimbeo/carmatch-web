@@ -53,3 +53,15 @@ test('vehicle detail keeps default verified pickup locations after widget reuse 
   assert.match(bookingWidget, /locations\[0\]\?\.id \?\? ''/);
   assert.doesNotMatch(carDetail, /pickupLocations=/);
 });
+
+test('Carnival metadata uses the listed daily rate and omits it when unavailable', async () => {
+  const { carnivalSeo } = await import('../src/data/carnivalSeo.mjs');
+  const launch = carnivalSeo({ slug: 'kia-carnival', seats: 7, dailyPrice: 2_000_000 });
+  assert.equal(launch.title, 'Thuê Kia Carnival tự lái Hà Nội | Từ 2.000.000đ/ngày');
+  assert.match(launch.description, /7 chỗ tự lái tại Hà Nội, giá cơ sở 2\.000\.000đ\/ngày/);
+  assert.match(launch.description, /tổng giá, phí giao nhận và cọc giữ xe/);
+  const changed = carnivalSeo({ name: 'Kia Carnival', dailyPrice: 2_300_000 });
+  assert.match(changed.title, /2\.300\.000đ\/ngày/);
+  assert.equal(carnivalSeo({ slug: 'kia-carnival', dailyPrice: 0 }).title, 'Thuê Kia Carnival tự lái Hà Nội | Giá & lịch xe');
+  assert.equal(carnivalSeo({ name: 'Mitsubishi Xpander', dailyPrice: 1_000_000 }), null);
+});
