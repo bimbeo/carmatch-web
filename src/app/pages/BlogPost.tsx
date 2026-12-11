@@ -11,6 +11,7 @@ import MobileConversionBar from '../components/MobileConversionBar';
 import { useSEO } from '@/hooks/useSEO';
 import { trackEvent } from '@/lib/analytics';
 import { optimizedImageSrcSet, optimizedImageUrl } from '@/lib/imageUrl';
+import { rentalArticleAction, rentalArticleActionOffset, visibleArticleExcerpt } from '../../../server/blog/article-presentation.js';
 
 interface Post {
   _id: string;
@@ -339,6 +340,9 @@ export default function BlogPost() {
   const headings = useMemo(() => extractHeadings(safeBodyHtml), [safeBodyHtml]);
   const htmlWithHeadingIds = useMemo(() => addHeadingIds(safeBodyHtml, headings), [headings, safeBodyHtml]);
   const faqItems = useMemo(() => extractFaqItems(htmlWithHeadingIds), [htmlWithHeadingIds]);
+  const excerpt = visibleArticleExcerpt(post?.excerpt, safeBodyHtml);
+  const rentalAction = post?.bodyHtml ? rentalArticleAction(post) : null;
+  const rentalActionOffset = rentalAction ? rentalArticleActionOffset(htmlWithHeadingIds) : 0;
   const hasInlineBodyImages = /<img\b/i.test(safeBodyHtml);
   const relatedLinks = post ? [
     ...(post.relatedDestinations?.length
@@ -510,9 +514,9 @@ export default function BlogPost() {
               </div>
 
               {/* Excerpt */}
-              {post.excerpt && (
+              {excerpt && (
                 <p className="text-lg text-gray-600 leading-relaxed mb-8 border-l-4 border-brand-400 pl-4 bg-brand-50 py-3 rounded-r-lg">
-                  {post.excerpt}
+                  {excerpt}
                 </p>
               )}
 
@@ -536,7 +540,19 @@ export default function BlogPost() {
 
               {/* Body */}
               <BlogToc headings={headings} />
-              {post.bodyHtml ? (
+              {rentalAction ? (
+                <>
+                  <CmsHtml html={htmlWithHeadingIds.slice(0, rentalActionOffset)} />
+                  <a
+                    href={rentalAction.href}
+                    onClick={() => trackBlogClick(post.slug.current, 'inline_vehicle_schedule', rentalAction.href)}
+                    className="my-5 inline-flex min-h-11 items-center rounded-full bg-brand-600 px-5 py-3 text-sm font-bold text-white hover:bg-brand-700"
+                  >
+                    {rentalAction.label} →
+                  </a>
+                  <CmsHtml html={htmlWithHeadingIds.slice(rentalActionOffset)} />
+                </>
+              ) : post.bodyHtml ? (
                 <CmsHtml html={htmlWithHeadingIds} />
               ) : post.body && post.body.length > 0 ? (
                 <div className="prose max-w-none">
