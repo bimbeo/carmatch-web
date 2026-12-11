@@ -1,5 +1,5 @@
 import { blogHubTitle, blogHubDescription, blogHubFaqItems, renderBlogHub } from './hub.js';
-import { withGuideAction } from './priority-guides.js';
+import { renderArticleBody, visibleArticleExcerpt } from './article-presentation.js';
 import { sanitizeBlogHtml } from './sanitize.js';
 import { deTemplateDirectAnswer as normalizeDirectAnswer } from './content-normalize.js';
 
@@ -603,6 +603,7 @@ export function renderBlogPage(post) {
   const rawBodyHtml = deTemplateDirectAnswer(sanitizeBlogHtml(optimizeBodyImages(post.bodyHtml || renderPortableText(post.body), post.title)));
   const headings = extractHeadings(rawBodyHtml);
   const bodyHtml = addHeadingIds(rawBodyHtml, headings);
+  const excerpt = visibleArticleExcerpt(post.excerpt, bodyHtml);
   const faqItems = extractFaqItems(bodyHtml);
   const hasInlineImages = /<img\b/i.test(bodyHtml);
   const modifiedAt = post.updatedAt || post.publishedAt;
@@ -674,10 +675,10 @@ export function renderBlogPage(post) {
         ${(post.categories || []).length ? `<p class="eyebrow">${escapeHtml(post.categories.join(' / '))}</p>` : ''}
         <h1>${escapeHtml(post.title)}</h1>
         <p class="meta">${escapeHtml(post.author || 'Car Match')}${post.publishedAt ? ` · ${escapeHtml(formatDate(post.publishedAt))}` : ''}${modifiedAt && modifiedAt !== post.publishedAt ? ` · Cập nhật ${escapeHtml(formatDate(modifiedAt))}` : ''}</p>
-        ${post.excerpt ? `<p class="excerpt">${escapeHtml(post.excerpt)}</p>` : ''}
+        ${excerpt ? `<p class="excerpt">${escapeHtml(excerpt)}</p>` : ''}
         ${renderToc(headings)}
         ${post.mainImageUrl && !hasInlineImages ? `<img class="hero" src="${escapeHtml(image)}" srcset="${escapeHtml(optimizeImageSrcSet(post.mainImageUrl, [720, 960, 1200, 1600], 68))}" sizes="(min-width: 1024px) 760px, 100vw" alt="${escapeHtml(post.title)}" loading="eager" decoding="async" fetchpriority="high" width="1200" height="675" />` : ''}
-        ${withGuideAction(post, normalizeCustomerText(bodyHtml))}
+        ${renderArticleBody(post, normalizeCustomerText(bodyHtml))}
         ${renderRelated(post)}
         ${renderCta(post)}
       </article>

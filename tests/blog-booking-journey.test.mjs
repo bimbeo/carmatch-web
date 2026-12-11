@@ -3,6 +3,8 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { JSDOM } from 'jsdom';
 import { refreshPriorityGuide, withGuideAction } from '../server/blog/priority-guides.js';
+import { rentalArticleAction, visibleArticleExcerpt } from '../server/blog/article-presentation.js';
+import { renderBlogPage } from '../server/blog/renderer.js';
 import { getAttributionSnapshot } from '../src/lib/attribution.ts';
 
 const article = '/blog/limo-green-cho-duoc-bao-nhieu-vali';
@@ -18,6 +20,37 @@ test('priority article links readers to the relevant vehicle before the first se
   const laterCmsEdit = { ...post, updatedAt: '2026-12-03', bodyHtml: '<p>CMS update</p>' };
   assert.equal(refreshPriorityGuide(laterCmsEdit), laterCmsEdit);
   assert.equal(withGuideAction({ ...post, ctaEnabled: false }, post.bodyHtml), post.bodyHtml);
+});
+
+test('article keeps its meta description, shows the intro once, and links after the first section', () => {
+  const excerpt = 'Xem giá thuê theo ngày & điểm nhận xe.';
+  const post = {
+    slug: { current: 'khi-nao-nen-thue-xe-7-cho' },
+    title: 'Khi nào nên thuê xe 7 chỗ?',
+    excerpt,
+    bodyHtml: '<p><strong>Xem giá thuê</strong> theo ngày &amp; điểm nhận xe.</p><h2>Chọn xe</h2><p>Nên tính cả hành lý.</p><h2>Ngày thuê</h2><p>Chọn giờ.</p>',
+  };
+  const { window } = new JSDOM(renderBlogPage(post));
+  try {
+    const document = window.document;
+    assert.equal(document.querySelector('meta[name="description"]').content, excerpt);
+    assert.equal(Array.from(document.querySelectorAll('article p')).filter((p) => p.textContent === excerpt).length, 1);
+    const button = document.querySelector('article [data-blog-action="inline_vehicle_schedule"]');
+    assert.equal(button.getAttribute('href'), '/xe?seatFilter=7');
+    assert.equal(button.parentElement.previousElementSibling.textContent, 'Nên tính cả hành lý.');
+    assert.equal(button.parentElement.nextElementSibling.textContent, 'Ngày thuê');
+  } finally {
+    window.close();
+  }
+});
+
+test('keeps distinct excerpts and respects article CTA settings', () => {
+  assert.equal(visibleArticleExcerpt('Tóm tắt', '<p>Một đoạn khác.</p>'), 'Tóm tắt');
+  assert.equal(visibleArticleExcerpt('Tóm tắt', '<h2>Chọn xe</h2><p>Tóm tắt</p>'), 'Tóm tắt');
+  assert.equal(rentalArticleAction({ slug: { current: 'khi-nao-nen-thue-xe-7-cho' }, ctaEnabled: false }), null);
+  assert.equal(rentalArticleAction({ slug: { current: 'bai-viet-khac' }, ctaPrimaryUrl: '/xe' }), null);
+  assert.equal(rentalArticleAction({ slug: { current: 'thue-xe-tu-lai-di-san-bay-noi-bai' } }).href, '/xe-san-bay-noi-bai');
+  assert.equal(rentalArticleAction({ slug: { current: 'cat-ba-tu-lai-co-can-di-pha-khong' }, ctaPrimaryUrl: '/di-dau/cat-ba' }).href, '/xe');
 });
 
 test('an organic article remains the booking landing page across a full page navigation', (t) => {
