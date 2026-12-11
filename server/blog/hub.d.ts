@@ -4,6 +4,7 @@ export interface BlogHubPost {
   publishedAt?: string;
   excerpt?: string;
   mainImageUrl?: string | null;
+  mobileImages?: { url: string; width: number }[];
   categories?: string[];
 }
 

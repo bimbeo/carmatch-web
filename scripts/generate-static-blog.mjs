@@ -3231,6 +3231,7 @@ function blogCardForClient(post) {
     publishedAt: post.publishedAt,
     excerpt: post.excerpt || '',
     mainImageUrl: post.mainImageUrl || null,
+    mobileImages: post.mobileImages || [],
     categories: post.categories || [],
     author: post.author || 'Car Match',
   };
