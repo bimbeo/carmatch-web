@@ -58,6 +58,34 @@ function fold(value) {
   return value.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replace(/đ/g, 'd');
 }
 
+const categoryLabels = new Map([
+  ['kinh nghiem thue xe', 'Kinh nghiệm thuê xe'],
+  ['di dau bang xe', 'Đi đâu bằng xe'],
+  ['xe va chi phi', 'Xe và chi phí'],
+  ['tin carmatch', 'Tin Car Match'],
+]);
+
+function isPublicImage(url) {
+  return /^\/(?!\/)|^https:\/\//i.test(url || '');
+}
+
+function renderCardCover(post, imageUrl, imageSrcSet) {
+  const cover = post.mainImageUrl;
+  if (!isPublicImage(cover)) return '';
+
+  const mobileSrcSet = (post.mobileImages || [])
+    .filter(({ url, width }) => isPublicImage(url) && Number.isInteger(width) && width > 0)
+    .map(({ url, width }) => `${url} ${width}w`)
+    .join(', ');
+  const mobileSizes = '(max-width: 326px) 88px, (max-width: 459px) 27vw, (max-width: 580px) 124px';
+  const desktopSizes = '(min-width: 1240px) 380px, (min-width: 901px) 31vw, 48vw';
+  const sizes = mobileSrcSet ? desktopSizes : `${mobileSizes}, ${desktopSizes}`;
+  return `<picture class="cm-blog-thumb">
+    ${mobileSrcSet ? `<source media="(max-width: 580px)" type="image/webp" srcset="${escapeHtml(mobileSrcSet)}" sizes="${mobileSizes}" width="192" height="144">` : ''}
+    <img src="${escapeHtml(imageUrl(cover))}" srcset="${escapeHtml(imageSrcSet(cover))}" sizes="${sizes}" alt="" loading="lazy" decoding="async" width="720" height="405">
+  </picture>`;
+}
+
 export function renderBlogHub(posts, { imageUrl, imageSrcSet, formatDate, loadError = false, loading = false }) {
   const catalog = posts.filter((post) => /^[\p{L}\p{N}-]+$/u.test(post.slug?.current || ''));
   const slugs = new Set(catalog.map((post) => post.slug.current));
@@ -79,12 +107,13 @@ export function renderBlogHub(posts, { imageUrl, imageSrcSet, formatDate, loadEr
   const cards = ordered.map(({ post, categories, postTopics }) => {
     const slug = post.slug.current;
     const excerpt = featured.find(([featuredSlug]) => featuredSlug === slug)?.[3] || post.excerpt;
-    const image = /^\/(?!\/)|^https:\/\//i.test(post.mainImageUrl || '') ? post.mainImageUrl : '';
+    const category = categories[0] || '';
+    const label = categoryLabels.get(fold(category)) || category;
     return `<article class="cm-blog-card" data-blog-post data-topics="${postTopics.join(' ')}">
       <a href="/blog/${encodeURIComponent(slug)}">
-        ${image ? `<div class="cm-blog-thumb"><img src="${escapeHtml(imageUrl(image))}" srcset="${escapeHtml(imageSrcSet(image))}" sizes="(min-width: 1240px) 380px, (min-width: 901px) 31vw, (min-width: 581px) 48vw, 94vw" alt="" loading="lazy" decoding="async" width="720" height="405"></div>` : ''}
+        ${renderCardCover(post, imageUrl, imageSrcSet)}
         <div class="cm-blog-card-body">
-          ${categories[0] ? `<span class="cm-blog-label">${escapeHtml(categories[0])}</span>` : ''}
+          ${label ? `<span class="cm-blog-label">${escapeHtml(label)}</span>` : ''}
           <h3>${escapeHtml(post.title)}</h3>
           ${excerpt ? `<p>${escapeHtml(excerpt)}</p>` : ''}
           <div class="cm-blog-card-foot">
