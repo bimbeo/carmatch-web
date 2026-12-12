@@ -4,7 +4,7 @@ import { Car, formatPrice } from '@/data/cars';
 import { trackEvent, trackVehicleClick } from '@/lib/analytics';
 import { vehicleImageAlt } from '@/lib/imageAlt';
 import { optimizedImageSrcSet, optimizedImageUrl } from '@/lib/imageUrl';
-import { calculateRentalPricingUnits, formatRentalBillingDays } from '@/lib/rentalDuration';
+import { calculateRentalPricingUnits, formatRentalBillingDays, type RentalSchedule } from '@/lib/rentalDuration';
 
 const fuelBadge: Record<Car['fuel'], { class: string; icon: React.ReactNode }> = {
   'Điện': {
@@ -26,18 +26,14 @@ interface CarCardProps {
   compact?: boolean;
   mode?: 'standard' | 'listing';
   source?: string;
-  rentalRange?: {
-    pickupDate: string;
-    returnDate: string;
-    pickupHour: number;
-    returnHour: number;
-  };
+  rentalRange?: RentalSchedule;
   availabilityChecked?: boolean;
   unavailableForRange?: boolean;
   selectionAction?: {
     selected: boolean;
     onSelect: () => void;
     localRentalAreaSlug?: string;
+    pickupHub?: string;
   };
   position?: number;
 }
@@ -98,6 +94,7 @@ export default function CarCard({
         returnHour: String(rentalRange.returnHour),
       }
     : {};
+  if (selectionAction?.pickupHub) rentalParams.hub = selectionAction.pickupHub;
   const detailHref = withPreservedCampaign(`/xe/${car.slug}`, location.search, '', rentalParams);
   const detailState = selectionAction?.localRentalAreaSlug
     ? { localRentalAreaSlug: selectionAction.localRentalAreaSlug }
@@ -247,7 +244,7 @@ export default function CarCard({
                   aria-pressed={selectionAction.selected}
                   className={`inline-flex min-h-11 flex-1 items-center justify-center rounded-xl px-4 text-sm font-black transition focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 focus-visible:ring-offset-2 ${selectionAction.selected ? 'bg-brand-700 text-white' : 'bg-brand-600 text-white hover:bg-brand-700'}`}
                 >
-                  {selectionAction.selected ? 'Đã chọn' : 'Chọn xe'}
+                  {unavailableForRange ? 'Đổi lịch' : selectionAction.selected ? 'Đã chọn' : 'Chọn xe'}
                 </button>
                 <Link
                   to={detailHref}

@@ -4,7 +4,7 @@ import { ArrowRight, CheckCircle2, Clock3, Fuel, Gauge, MapPin, Settings, Shield
 import { describeRentalCondition, formatPrice, type Car } from '@/data/cars';
 import { LATE_RETURN_FEE_PER_HOUR } from '@/lib/rentalDuration';
 import type { LocalRentalArea } from '@/data/localRentalAreas';
-import { BOOKING_PICKUP_LOCATIONS, type BookingPickupLocation } from '@/data/bookingPickupLocations';
+import { BOOKING_PICKUP_LOCATIONS, DELIVERY_FEE_PER_WAY, type BookingPickupLocation } from '@/data/bookingPickupLocations';
 import { localRentalModelKey } from '@/data/localRentalFleet';
 import type { BookingOpenRequest } from './BookingWidget';
 
@@ -107,7 +107,7 @@ function SelectedVehicleMainInfo({ car, explicitlySelected, areaSlug }: { car: C
   );
 }
 
-export function LocalRentalQuickAnswer({ area, localPickup }: AreaProps & { localPickup?: BookingPickupLocation }) {
+export function LocalRentalQuickAnswer({ area, localPickup, showDeliveryPrice = false }: AreaProps & { localPickup?: BookingPickupLocation; showDeliveryPrice?: boolean }) {
   return (
     <section id="nhan-xe" className="scroll-mt-24 border-b border-slate-200 bg-white py-6 sm:py-10" aria-label="Thông tin nhận xe">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
@@ -118,8 +118,9 @@ export function LocalRentalQuickAnswer({ area, localPickup }: AreaProps & { loca
             </h2>
             {localPickup ? (
               <div className="flex flex-col items-start">
-                <p className="mt-3 text-sm text-slate-700"><strong>Tự nhận xe</strong> · {localPickup.address}</p>
+                <p className="mt-3 text-sm text-slate-700"><strong>{showDeliveryPrice ? 'Tự nhận xe · 0đ phí giao nhận' : 'Tự nhận xe'}</strong> · {localPickup.address}</p>
                 <a href={localPickup.mapUrl} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-2 text-sm font-bold text-brand-800 underline underline-offset-4"><MapPin className="h-4 w-4" /> Mở bản đồ điểm tự nhận</a>
+                {showDeliveryPrice && <p className="mb-1 text-sm text-slate-600">Đối chiếu đúng ghim trên bản đồ và hẹn giờ trước khi đến.</p>}
               </div>
             ) : (
               <p className="mt-3 text-sm text-slate-700">Nếu muốn tự nhận, bạn có thể chọn điểm có bản đồ trong phần đặt xe.</p>
@@ -129,7 +130,7 @@ export function LocalRentalQuickAnswer({ area, localPickup }: AreaProps & { loca
           <div className="bg-[#10163f] p-5 text-white sm:p-7">
             <h3 className="font-black">Yêu cầu giao tận nơi</h3>
             <p className="mt-2 text-sm leading-6 text-slate-200">{area.localContexts[1].description}</p>
-            <p className="mt-2 text-sm leading-6 text-slate-200">Phí tạm tính theo số chiều. Car Match xác nhận phí theo địa chỉ nhận và trả.</p>
+            <p className="mt-2 text-sm leading-6 text-slate-200">{showDeliveryPrice ? `${formatPrice(DELIVERY_FEE_PER_WAY)}/chiều tạm tính. Bạn có thể chọn chỉ giao, chỉ nhận lại hoặc cả hai chiều.` : 'Phí tạm tính theo số chiều.'} Car Match xác nhận phí theo địa chỉ nhận và trả.</p>
             <a href="#booking-tool" className="mt-1 inline-flex min-h-11 items-center gap-2 text-sm font-bold text-blue-200 underline underline-offset-4">Chọn cách nhận và kiểm tra phí <ArrowRight className="h-4 w-4" /></a>
           </div>
         </div>

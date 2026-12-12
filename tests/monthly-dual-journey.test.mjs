@@ -129,7 +129,7 @@ test('scenario presets, pricing CRO and customer-facing copy follow the monthly 
     /temporary: \{ vehicleGroup: 'city'.*months: 1, expectedKm: 4000/,
   ]) assert.match(source, preset);
 
-  assert.match(source, /Chọn tính dự toán ↑/);
+  assert.match(source, /Tính dự toán/);
   assert.match(source, /monthly_vehicle_selected_from_pricing/);
   assert.match(source, /function monthlyCarFamily/);
   assert.match(source, /function uniqueMonthlyCars/);
@@ -140,9 +140,9 @@ test('scenario presets, pricing CRO and customer-facing copy follow the monthly 
   assert.match(source, /pricingTableCars\.map/);
   assert.match(source, /Liên hệ/);
   assert.doesNotMatch(source, /Cần xác nhận giá tháng/);
-  assert.match(source, /Chọn để tư vấn ↑/);
+  assert.match(source, /Hỏi giá tháng/);
   assert.doesNotMatch(source, /Các dòng xe khác có thể tư vấn thuê tháng/);
-  assert.match(source, /4\.000 km\/tháng/);
+  assert.match(source, /4\.000 km\/(?:xe\/)?tháng/);
   assert.match(source, /return 15000000/);
   assert.match(source, /return 20000000/);
   assert.match(source, /return 25000000/);

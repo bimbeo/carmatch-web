@@ -26,7 +26,7 @@ import ZaloFAB from '../components/ZaloFAB';
 import MobileConversionBar from '../components/MobileConversionBar';
 import CarCard from '../components/CarCard';
 import DateRangeFilter, { type AvailabilityResult } from '../components/DateRangeFilter';
-import { calculateRentalPricingUnits, DEFAULT_PICKUP_HOUR, DEFAULT_RETURN_HOUR } from '@/lib/rentalDuration';
+import { calculateRentalPricingUnits, DEFAULT_PICKUP_HOUR, DEFAULT_RETURN_HOUR, type RentalSchedule } from '@/lib/rentalDuration';
 import { RENTAL_PICKUP_AREAS } from '@/data/rentalPickupAreas.mjs';
 
 const ZALO_LINK = 'https://zalo.me/0971163290';
@@ -110,14 +110,7 @@ function familyFit(family: string) {
   return 'Gia đình hoặc nhóm đông người cần xe 7 chỗ.';
 }
 
-type RentalRange = {
-  pickupDate: string;
-  returnDate: string;
-  pickupHour: number;
-  returnHour: number;
-};
-
-function readSelectedRange(params: URLSearchParams): RentalRange | undefined {
+function readSelectedRange(params: URLSearchParams): RentalSchedule | undefined {
   const pickupDate = params.get('from') || '';
   const returnDate = params.get('to') || '';
   const now = new Date();

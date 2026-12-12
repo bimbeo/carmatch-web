@@ -14,7 +14,8 @@ import {
   Plane,
   Sparkles,
 } from 'lucide-react';
-import { formatPrice } from '@/data/cars';
+import { formatPrice, type Car as CarModel } from '@/data/cars';
+import { calculateRentalPricingUnits, type RentalSchedule } from '@/lib/rentalDuration';
 import {
   getLocalRentalArea,
   type LocalRentalAreaSlug,
@@ -31,6 +32,7 @@ import { LOCAL_RENTAL_MOBILE_HERO_MEDIA, LOCAL_RENTAL_MOBILE_HERO_SIZES, localRe
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
 import CarCard from '../components/CarCard';
+import DateRangeFilter, { type AvailabilityResult } from '../components/DateRangeFilter';
 import { LocalRentalQuickAnswer, LocalRentalPlanner } from '../components/LocalRentalDecisionTools';
 import type { BookingOpenRequest } from '../components/BookingWidget';
 
@@ -54,6 +56,7 @@ function LocalRentalPage({ areaSlug }: { areaSlug: LocalRentalAreaSlug }) {
   if (!area) throw new Error(`Unknown local rental area: ${areaSlug}`);
 
   const hub = getLocalHubData(area.slug);
+  const compareSchedule = area.slug === 'vinhomes-ocean-park' || area.slug === 'cau-giay';
   const localPickup = BOOKING_PICKUP_LOCATIONS.find((location) => location.id === hub.selfPickupId);
   const areaMapHref = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${area.name}, ${area.slug === 'ecopark' ? 'Hưng Yên' : 'Hà Nội'}`)}`;
   const { cars: catalog, loading } = useVehicles();
@@ -63,11 +66,33 @@ function LocalRentalPage({ areaSlug }: { areaSlug: LocalRentalAreaSlug }) {
   const [selectedCarId, setSelectedCarId] = useState('');
   const [variantByModel, setVariantByModel] = useState<Record<string, string>>({});
   const [showAllModels, setShowAllModels] = useState(false);
+  const [rentalSchedule, setRentalSchedule] = useState<RentalSchedule>();
+  const [availability, setAvailability] = useState<AvailabilityResult>({ unavailableVehicleIds: [], unavailableModels: [] });
+  const [availabilityChecked, setAvailabilityChecked] = useState(false);
   const [dateRequest, setDateRequest] = useState<BookingOpenRequest | null>(null);
   const dateRequestId = useRef(0);
   const [bookingVisible, setBookingVisible] = useState(false);
   const [bookingDialogOpen, setBookingDialogOpen] = useState(false);
   const selectedCar = eligibleCars.find((car) => car.id === selectedCarId) || eligibleCars[0];
+  const pricedSchedule = rentalSchedule && calculateRentalPricingUnits(
+    rentalSchedule.pickupDate,
+    rentalSchedule.pickupHour,
+    rentalSchedule.returnDate,
+    rentalSchedule.returnHour,
+  ).priceDays > 0 ? rentalSchedule : undefined;
+  const hasLiveAvailability = availabilityChecked && !loading && eligibleCars.length > 0;
+  const isBusy = (car: CarModel) => hasLiveAvailability && (
+    availability.unavailableVehicleIds.includes(car.id) || availability.unavailableModels.includes(car.name)
+  );
+  const fleetParams = new URLSearchParams();
+  if (compareSchedule && localPickup) fleetParams.set('hub', localPickup.id);
+  if (pricedSchedule) {
+    fleetParams.set('from', pricedSchedule.pickupDate);
+    fleetParams.set('to', pricedSchedule.returnDate);
+    fleetParams.set('pickupHour', String(pricedSchedule.pickupHour));
+    fleetParams.set('returnHour', String(pricedSchedule.returnHour));
+  }
+  const fleetHref = fleetParams.size ? `/xe?${fleetParams}` : '/xe';
   const matchesFilter = (car: typeof selectedCar) => {
     if (fleetFilter === 'electric') return car.fuel === 'Điện';
     if (fleetFilter === 'five-seat') return car.seats <= 5;
@@ -125,11 +150,25 @@ function LocalRentalPage({ areaSlug }: { areaSlug: LocalRentalAreaSlug }) {
     `Tôi muốn thuê ${selectedCarId && selectedCar ? selectedCar.name : 'xe tự lái'} tại ${area.name}. Nhờ Car Match kiểm tra lịch và cách nhận xe.`,
   )}`;
   const handleSelectCar = (carId: string) => {
+    const nextCar = eligibleCars.find(({ id }) => id === carId);
+    if (pricedSchedule && nextCar && isBusy(nextCar)) {
+      document.getElementById('local-schedule-compare')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      return;
+    }
     setSelectedCarId(carId);
     const group = modelGroups.find(({ vehicles }) => vehicles.some(({ id }) => id === carId));
     if (group) setVariantByModel((current) => ({ ...current, [group.key]: carId }));
     trackCtaClick(`${source}_vehicle_select`, { vehicle_id: carId });
     trackLocalRentalEvent('vehicle_select', areaSlug, carId);
+    if (pricedSchedule) {
+      setDateRequest({
+        id: ++dateRequestId.current,
+        source: `${source}_price_compare`,
+        vehicleId: carId,
+        action: 'quote',
+        rentalSchedule: pricedSchedule,
+      });
+    }
     window.requestAnimationFrame(() => document.getElementById('booking-tool')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
   };
   const changeFilter = (filter: FleetFilter) => {
@@ -187,7 +226,7 @@ function LocalRentalPage({ areaSlug }: { areaSlug: LocalRentalAreaSlug }) {
                     onClick={() => trackCtaClick(`${source}_view_cars`, { target_path: '#xe-goi-y' })}
                     className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-brand-600 px-3.5 py-2.5 text-sm font-bold text-white shadow-[0_12px_30px_rgba(30,64,175,0.2)] hover:bg-brand-700 sm:min-h-12 sm:px-5"
                   >
-                    Xem xe &amp; giá thuê <ArrowRight className="h-4 w-4" />
+                    {compareSchedule ? 'So giá xe theo lịch' : 'Xem xe & giá thuê'} <ArrowRight className="h-4 w-4" />
                   </a>
                   <a
                     href={zaloHref}
@@ -236,7 +275,7 @@ function LocalRentalPage({ areaSlug }: { areaSlug: LocalRentalAreaSlug }) {
           </div>
         </section>
 
-        <LocalRentalQuickAnswer area={area} localPickup={localPickup} />
+        <LocalRentalQuickAnswer area={area} localPickup={localPickup} showDeliveryPrice={compareSchedule} />
 
         <section id="xe-goi-y" ref={catalogRef} className="scroll-mt-24 py-10 sm:py-16">
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
@@ -247,13 +286,29 @@ function LocalRentalPage({ areaSlug }: { areaSlug: LocalRentalAreaSlug }) {
                 <p className="mt-3 text-slate-600">{modelGroups.length ? `${modelGroups.length} dòng xe · ` : ''}Giá tham khảo theo ngày. Số ghế gồm cả tài xế.</p>
               </div>
               <Link
-                to="/xe"
-                onClick={() => trackCtaClick(`${source}_all_cars`, { target_path: '/xe' })}
+                to={fleetHref}
+                onClick={() => trackCtaClick(`${source}_all_cars`, { target_path: fleetHref })}
                 className="inline-flex items-center gap-2 font-black text-brand-700 hover:text-brand-800"
               >
                 Xem toàn bộ xe <ArrowRight className="h-4 w-4" />
               </Link>
             </div>
+
+            {compareSchedule && (
+              <div id="local-schedule-compare" className="mt-5 scroll-mt-24">
+                <h3 className="mb-2 font-black">Chọn ngày giờ để so giá xe</h3>
+                <DateRangeFilter
+                  startEmpty
+                  analyticsSource={source}
+                  onFilter={setAvailability}
+                  onActiveChange={setAvailabilityChecked}
+                  onRangeChange={(pickupDate, returnDate, pickupHour, returnHour) => {
+                    setRentalSchedule({ pickupDate, returnDate, pickupHour, returnHour });
+                  }}
+                />
+                <p className="text-sm text-slate-600">Thẻ xe hiện tiền thuê tạm tính. Chọn xe để xem phí theo cách nhận và trả xe.</p>
+              </div>
+            )}
 
             <div className="mt-5 rounded-2xl border border-slate-200 bg-[#f7f8fb] p-4 sm:p-5">
               <h3 className="font-black">Gợi ý cho chuyến đi</h3>
@@ -286,7 +341,7 @@ function LocalRentalPage({ areaSlug }: { areaSlug: LocalRentalAreaSlug }) {
                   {label}
                 </button>
               ))}
-              {selectedCar && (
+              {selectedCar && !compareSchedule && (
                 <button type="button" onClick={() => openDates('catalog')} aria-label={`Chọn lịch cho ${selectedCar.name}`} className="inline-flex min-h-11 items-center gap-2 rounded-full border border-brand-200 px-3.5 text-sm font-bold text-brand-800 hover:bg-brand-50">
                   <CalendarCheck2 className="h-4 w-4" /> Chọn lịch
                 </button>
@@ -301,10 +356,14 @@ function LocalRentalPage({ areaSlug }: { areaSlug: LocalRentalAreaSlug }) {
                       car={car}
                       mode="listing"
                       source={source}
+                      rentalRange={pricedSchedule}
+                      availabilityChecked={hasLiveAvailability && car.available}
+                      unavailableForRange={isBusy(car)}
                       selectionAction={{
                         selected: selectedCarId === car.id,
                         onSelect: () => handleSelectCar(car.id),
                         localRentalAreaSlug: area.slug,
+                        pickupHub: compareSchedule ? localPickup?.id : undefined,
                       }}
                     />
                     {variants.length > 1 && (

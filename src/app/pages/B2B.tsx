@@ -16,6 +16,8 @@ import { optimizedImageSrcSet, optimizedImageUrl } from '@/lib/imageUrl';
 
 const ZALO_LINK = 'https://zalo.me/0971163290';
 const PHONE_LINK = 'tel:0971163290';
+const RENTAL_MONTH_OPTIONS = [1, 3, 6, 12];
+const MONTHLY_INCLUDED_KM = '4.000 km/xe/tháng';
 
 type CustomerType = 'business' | 'personal';
 type Scenario = 'sales' | 'project' | 'manager' | 'fleet' | 'commute' | 'family' | 'expert' | 'temporary';
@@ -211,18 +213,6 @@ function findPreferredCar(cars: CarModel[], preset: ScenarioPreset) {
   return cars.find((car) => carFitsGroup(car, preset.vehicleGroup)) || null;
 }
 
-function representativeCars(cars: CarModel[]) {
-  const selected: CarModel[] = [];
-  const pick = (terms: string[]) => terms.map((term) => cars.find((car) => displayVehicleName(car.name).toLowerCase().includes(term))).find(Boolean);
-  [pick(['vf3 2025', 'vf3']), pick(['vf5 2025', 'vf5 plus', 'vf5']), pick(['xpander 2023', 'xpander']), pick(['vf6'])]
-    .forEach((car) => { if (car && !selected.some((item) => monthlyCarFamily(item) === monthlyCarFamily(car))) selected.push(car); });
-  for (const car of cars) {
-    if (selected.length >= 4) break;
-    if (!selected.some((item) => monthlyCarFamily(item) === monthlyCarFamily(car))) selected.push(car);
-  }
-  return selected;
-}
-
 function newIdempotencyKey() {
   if (typeof crypto !== 'undefined' && 'randomUUID' in crypto) return `monthly:${crypto.randomUUID()}`;
   return `monthly:${Date.now()}:${Math.random().toString(36).slice(2)}`;
@@ -286,15 +276,15 @@ export default function B2B() {
   const groupCars = [...sortedMonthlyCars, ...advisoryCars].filter((car) => carFitsGroup(car, config.vehicleGroup));
   const selectedCar = uniqueCatalogCars.find((car) => car.id === config.vehicleId) || groupCars[0] || null;
   const baseMonthlyPrice = selectedCar?.priceMonth || null;
-  const baseBudget = baseMonthlyPrice
-    ? baseMonthlyPrice * config.quantity * config.months
-    : null;
+  const rentalBudget = (priceMonth: number | undefined) =>
+    priceMonth && priceMonth > 0 ? priceMonth * config.quantity * config.months : null;
+  const baseBudget = rentalBudget(baseMonthlyPrice ?? undefined);
+  const depositEstimate = selectedCar?.priceMonth ? monthlyDepositForCar(selectedCar) : null;
   const startingPrice = sortedMonthlyCars[0]?.priceMonth || null;
   const heroCar = sortedMonthlyCars.find((car) => car.images[0]) || cars.find((car) => car.images[0]) || null;
   const fuelBudget = Math.max(0, gasCalculator.km * gasCalculator.consumption / 100 * gasCalculator.price);
   const vf3MonthlyPrice = sortedMonthlyCars.find((car) => displayVehicleName(car.name).toLowerCase().includes('vf3'))?.priceMonth || 10000000;
   const fuelToVf3Percent = Math.round((fuelBudget / vf3MonthlyPrice) * 100);
-  const featuredCars = useMemo(() => representativeCars(sortedMonthlyCars), [sortedMonthlyCars]);
 
   useEffect(() => {
     if (!config.vehicleId || groupCars.some((car) => car.id === config.vehicleId)) return;
@@ -451,7 +441,7 @@ export default function B2B() {
               <p className="text-xs font-black uppercase tracking-[0.22em] text-[#8cf0d3]">Thuê xe tự lái theo tháng · Hà Nội</p>
               <h1 className="mt-5 max-w-3xl text-4xl font-black leading-[1.04] tracking-[-0.045em] sm:text-6xl">Thuê xe tự lái theo tháng tại Hà Nội.<span className="mt-2 block text-[#93f2d5]">Cho công việc và cuộc sống.</span></h1>
               <p className="mt-6 max-w-2xl text-base leading-7 text-slate-300 sm:text-lg">Lựa chọn xe tháng cho công ty, cá nhân, gia đình và chuyên gia tại Hà Nội. Xem bảng giá niêm yết theo dòng xe, tự lập dự toán 1–12 tháng và nhận phương án tối ưu.</p>
-              <div className="mt-7 flex flex-col gap-3 sm:flex-row"><a href="#monthly-audience" className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[#91f0d2] px-6 text-sm font-black text-[#0d1934] hover:bg-white">Chọn nhu cầu thuê tháng <ArrowRight className="h-4 w-4" /></a><a href="#monthly-pricing" className="inline-flex min-h-12 items-center justify-center rounded-xl bg-white px-6 text-sm font-black text-[#0d1934] hover:bg-[#eefaf6]">Xem bảng giá theo xe</a></div>
+              <div className="mt-7 flex flex-col gap-3 sm:flex-row"><a href="#monthly-audience" className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[#91f0d2] px-6 text-sm font-black text-[#0d1934] hover:bg-white">Lập dự toán <ArrowRight className="h-4 w-4" /></a><a href="#monthly-pricing" className="inline-flex min-h-12 items-center justify-center rounded-xl bg-white px-6 text-sm font-black text-[#0d1934] hover:bg-[#eefaf6]">Xem bảng giá theo xe</a></div>
               <div className="mt-7 flex flex-wrap gap-2 text-xs font-bold text-slate-200">{['Xe tháng cho công ty & cá nhân', 'Thuê từ 1–12 tháng', 'Giá, cọc & điều kiện rõ ràng'].map((item) => <span key={item} className="rounded-full border border-white/15 bg-white/5 px-3 py-2">✓ {item}</span>)}</div>
             </div>
             <div className="relative overflow-hidden rounded-[1.75rem] border border-white/10 bg-[#122446] shadow-2xl">
@@ -459,6 +449,58 @@ export default function B2B() {
               <div className="absolute inset-0 bg-gradient-to-t from-[#071126] via-transparent to-transparent" />
               <div className="absolute inset-x-6 bottom-6 flex items-end justify-between gap-4"><div><p className="text-xs font-bold uppercase tracking-widest text-white/60">Phương án xe tháng</p><p className="mt-1 text-xl font-black">Chủ động công việc. Rõ ngân sách.</p></div><span className="rounded-full border border-white/25 bg-[#071126]/65 px-3 py-2 text-xs font-black">01–12 tháng</span></div>
               <div className="absolute right-5 top-5 max-w-52 rounded-2xl bg-white p-4 text-[#101936] shadow-xl"><p className="text-[10px] font-black uppercase tracking-widest text-[#07856e]">Giá thuê tháng chỉ từ</p><p className="mt-1 text-lg font-black">{startingPrice ? `${formatPrice(startingPrice)}/tháng` : 'Liên hệ để nhận giá'}</p><p className="mt-1 text-xs leading-5 text-slate-500">Đơn giá tiêu chuẩn • Minh bạch theo từng dòng xe</p></div>
+            </div>
+          </div>
+        </section>
+
+        <section id="monthly-pricing" className="scroll-mt-24 border-b border-slate-200 bg-white px-4 py-10 sm:py-14">
+          <div className="mx-auto max-w-7xl">
+            <div className="flex flex-wrap items-end justify-between gap-4">
+              <div>
+                <h2 id="monthly-pricing-title" className="text-2xl font-black tracking-tight sm:text-4xl">Bảng giá thuê xe tự lái theo tháng tại Hà Nội</h2>
+                <p id="monthly-pricing-note" className="mt-2 max-w-3xl text-sm leading-6 text-slate-600">
+                  Định mức gói tiêu chuẩn {MONTHLY_INCLUDED_KM}. Tiền thuê tạm tính riêng với cọc, VAT và phí giao nhận. Gia hạn theo lịch xe và đơn giá được xác nhận.
+                </p>
+              </div>
+              <label className="block text-sm font-bold">
+                Thời hạn so giá
+                <select value={config.months} onChange={(event) => updateConfig({ months: Number(event.target.value) })} className="mt-1 block min-h-11 rounded-xl border border-slate-300 bg-white px-3 text-sm">
+                  {RENTAL_MONTH_OPTIONS.map((months) => <option key={months} value={months}>{months} tháng</option>)}
+                </select>
+              </label>
+            </div>
+            <div className="mt-5 overflow-hidden rounded-2xl border border-slate-200">
+              <table className="w-full table-fixed text-left text-sm" aria-labelledby="monthly-pricing-title" aria-describedby="monthly-pricing-note">
+                <thead className="bg-[#10483f] text-white">
+                  <tr>
+                    <th scope="col" className="w-[47%] px-3 py-3 sm:px-5">Mẫu xe</th>
+                    <th scope="col" className="px-3 py-3 sm:px-5">Tiền thuê {config.months} tháng{config.quantity > 1 ? ` · ${config.quantity} xe` : ''}</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-200">
+                  {pricingTableCars.length > 0 ? pricingTableCars.map((car) => {
+                    const monthlyPrice = car.priceMonth || 0;
+                    const budget = rentalBudget(monthlyPrice);
+                    const deposit = budget !== null ? monthlyDepositForCar(car) : null;
+                    return (
+                      <tr key={car.id} className="align-top odd:bg-white even:bg-[#f5f8f6]">
+                        <th scope="row" className="px-3 py-3 font-normal sm:px-5">
+                          <Link to={`/xe/${car.slug}`} className="font-black hover:underline">{displayVehicleName(car.name)}</Link>
+                          <span className="mt-1 block text-xs text-slate-600">{car.seats} chỗ · {car.fuel}</span>
+                          <span className="mt-1 block text-xs text-slate-600">{deposit ? `Cọc tham khảo ${formatPrice(deposit)}/xe` : 'Cọc theo báo giá'}</span>
+                        </th>
+                        <td className="px-3 py-3 sm:px-5">
+                          <strong className="block break-words text-base text-[#07856e]">{formatBudget(budget)}</strong>
+                          {monthlyPrice > 0 && <span className="mt-1 block text-xs text-slate-600">{formatPrice(monthlyPrice)}/xe/tháng</span>}
+                          <button type="button" onClick={() => chooseCarForEstimate(car)} aria-label={`${budget !== null ? 'Tính dự toán' : 'Hỏi giá tháng'} ${displayVehicleName(car.name)}`} className="mt-1 inline-flex min-h-11 items-center text-sm font-bold text-brand-800 hover:underline">
+                            {budget !== null ? 'Tính dự toán' : 'Hỏi giá tháng'} <ArrowRight className="ml-1 h-3.5 w-3.5 shrink-0" />
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  }) : <tr><td colSpan={2} className="px-4 py-6 text-slate-600">Danh sách đang được cập nhật. Bạn có thể gửi nhu cầu để Car Match kiểm tra xe và giá.</td></tr>}
+                </tbody>
+              </table>
             </div>
           </div>
         </section>
@@ -495,7 +537,7 @@ export default function B2B() {
                   <label className="text-sm font-bold">Nhóm xe mong muốn<select aria-label="Nhóm xe mong muốn" value={config.vehicleGroup} onChange={(event) => updateConfig({ vehicleGroup: event.target.value as VehicleGroup, vehicleId: '' })} className="mt-2 w-full rounded-xl border border-slate-200 bg-white px-4 py-3 font-medium">{Object.entries(groupLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
                   <label className="text-sm font-bold">Mẫu xe làm cơ sở<select aria-label="Mẫu xe làm cơ sở" value={config.vehicleId} onChange={(event) => updateConfig({ vehicleId: event.target.value })} className="mt-2 w-full rounded-xl border border-slate-200 bg-white px-4 py-3 font-medium"><option value="">Tự chọn giá thấp nhất trong nhóm</option>{groupCars.map((car) => <option key={car.id} value={car.id}>{displayVehicleName(car.name)} — {car.priceMonth ? `${formatPrice(car.priceMonth)}/tháng` : 'Cần tư vấn giá tháng'}</option>)}</select></label>
                   {customerType === 'business' && <label className="text-sm font-bold">Số lượng xe<input aria-label="Số lượng xe" type="number" min={1} max={50} value={config.quantity} onChange={(event) => updateConfig({ quantity: Math.max(1, Number(event.target.value) || 1) })} className="mt-2 w-full rounded-xl border border-slate-200 px-4 py-3 font-medium" /></label>}
-                  <label className="text-sm font-bold">Thời hạn thuê<select aria-label="Thời hạn thuê" value={config.months} onChange={(event) => updateConfig({ months: Number(event.target.value) })} className="mt-2 w-full rounded-xl border border-slate-200 bg-white px-4 py-3 font-medium">{[1, 3, 6, 12].map((months) => <option key={months} value={months}>{String(months).padStart(2, '0')} tháng</option>)}</select></label>
+                  <label className="text-sm font-bold">Thời hạn thuê<select aria-label="Thời hạn thuê" value={config.months} onChange={(event) => updateConfig({ months: Number(event.target.value) })} className="mt-2 w-full rounded-xl border border-slate-200 bg-white px-4 py-3 font-medium">{RENTAL_MONTH_OPTIONS.map((months) => <option key={months} value={months}>{String(months).padStart(2, '0')} tháng</option>)}</select></label>
                   <label className="text-sm font-bold">Km dự kiến / xe / tháng<input aria-label="Km dự kiến mỗi xe mỗi tháng" type="text" value="4.000 km" readOnly className="mt-2 w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 font-medium text-slate-700" /></label>
                   <label className="text-sm font-bold">Địa điểm bàn giao<input aria-label="Địa điểm bàn giao" value={config.deliveryArea} onChange={(event) => updateConfig({ deliveryArea: event.target.value })} placeholder={customerType === 'business' ? 'Văn phòng / công trình tại Hà Nội' : 'Khu đô thị / chung cư tại Hà Nội'} className="mt-2 w-full rounded-xl border border-slate-200 px-4 py-3 font-medium" /></label>
                   <label className="sm:col-span-2 text-sm font-bold">Yêu cầu riêng (không bắt buộc)<textarea aria-label="Yêu cầu riêng" rows={3} value={config.notes} onChange={(event) => updateConfig({ notes: event.target.value })} placeholder="Lịch dùng, đi tỉnh, địa điểm giao nhận, yêu cầu thay xe khi bảo dưỡng…" className="mt-2 w-full resize-none rounded-xl border border-slate-200 px-4 py-3 font-medium" /></label>
@@ -507,7 +549,11 @@ export default function B2B() {
                 <div className="bg-[#101936] p-6 text-white"><p className="text-[10px] font-black uppercase tracking-widest text-[#91f0d2]">Bước 02 / Xem bản tóm tắt</p><span className="mt-3 inline-block rounded bg-white/10 px-2 py-1 text-xs font-bold text-[#91f0d2]">{customerType === 'business' ? 'Doanh nghiệp / Công ty' : 'Cá nhân / Gia đình / Chuyên gia'}</span><h3 className="mt-3 text-2xl font-black">{customerType === 'business' ? 'Phương án để trình duyệt' : 'Phương án thuê xe của bạn'}</h3></div>
                 <div className="p-6"><dl className="space-y-3 text-sm">{[['Mục đích sử dụng', scenarioLabels[config.scenario]], ['Nhóm xe', groupLabels[config.vehicleGroup]], ['Mẫu xe cơ sở', selectedCar ? displayVehicleName(selectedCar.name) : 'Cần chuyên viên tư vấn'], ['Số xe / thời hạn', `${String(config.quantity).padStart(2, '0')} xe · ${String(config.months).padStart(2, '0')} tháng`], ['Km dự kiến', `${config.expectedKm.toLocaleString('vi-VN')} km/xe/tháng`], ['VAT', config.invoiceRequired ? '8%' : 'Không yêu cầu']].map(([term, value]) => <div key={term} className="flex justify-between gap-5 border-b border-slate-100 pb-3"><dt className="text-slate-500">{term}</dt><dd className="text-right font-bold">{value}</dd></div>)}</dl>
                   <div className="mt-5 rounded-2xl bg-[#e8f7f0] p-5"><p className="text-xs font-bold text-[#317466]">Ngân sách thuê cơ sở</p><p className="mt-1 text-3xl font-black text-[#087462]">{formatBudget(baseBudget)}</p><p className="mt-2 text-xs leading-5 text-[#47776f]">{baseMonthlyPrice ? `${formatPrice(baseMonthlyPrice)}/xe/tháng × ${config.quantity} xe × ${config.months} tháng.` : 'Chưa có đơn giá tháng cho nhóm xe này.'} Chưa gồm các khoản cần báo riêng.</p></div>
-                  <div className="mt-3 flex flex-wrap gap-2 text-[10px] font-bold text-slate-500"><span className="rounded bg-slate-100 px-2 py-1">Đơn giá tiêu chuẩn</span><span className="rounded bg-slate-100 px-2 py-1">Chưa trừ ưu đãi dài hạn</span><span className="rounded bg-slate-100 px-2 py-1">Chưa gồm VAT 8%</span></div>
+                  <dl className="mt-4 grid gap-3 rounded-xl border border-slate-200 p-4 text-sm sm:grid-cols-2">
+                    <div><dt className="text-slate-500">Cọc riêng</dt><dd className="font-bold">{depositEstimate ? `${formatPrice(depositEstimate)}/xe · tham khảo` : 'Theo báo giá'}</dd></div>
+                    <div><dt className="text-slate-500">Định mức gói</dt><dd className="font-bold">{MONTHLY_INCLUDED_KM}</dd></div>
+                    <div className="sm:col-span-2"><dt className="text-slate-500">Gia hạn</dt><dd className="font-bold">Đối chiếu lịch xe và giá kỳ tiếp theo trước khi gia hạn.</dd></div>
+                  </dl>
                   <a href="#monthly-lead-form" onClick={() => trackEvent('monthly_quote_preview', { customer_type: customerType, vehicle_group: config.vehicleGroup })} className="mt-5 flex min-h-12 items-center justify-center rounded-xl bg-[#101936] px-4 text-center text-sm font-black text-white">{customerType === 'business' ? 'Yêu cầu báo giá doanh nghiệp' : 'Kiểm tra giá & gửi yêu cầu thuê tháng'} ↗</a>
                   <div className="mt-3 grid grid-cols-2 gap-2"><button type="button" onClick={copySummary} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-slate-200 text-xs font-bold"><Copy className="h-4 w-4" /> Sao chép tóm tắt</button><button type="button" onClick={handlePrint} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-slate-200 text-xs font-bold"><Printer className="h-4 w-4" /> In phiếu A4</button></div><p className="mt-4 text-xs leading-5 text-slate-500">Số liệu tóm tắt phục vụ tham khảo ngân sách và trình duyệt nội bộ.</p>
                 </div>
@@ -516,14 +562,6 @@ export default function B2B() {
           </div>
         </section>
 
-        <section id="monthly-pricing" className="scroll-mt-24 bg-white px-4 py-16">
-          <div className="mx-auto max-w-7xl">
-            <div className="grid gap-4 sm:grid-cols-[1fr_0.55fr] sm:items-end"><div><p className="text-xs font-black uppercase tracking-[0.2em] text-[#07856e]">03 / Đội xe và giá tháng</p><h2 className="mt-3 text-3xl font-black tracking-[-0.035em] sm:text-4xl">Bảng giá thuê xe tự lái theo tháng tại Hà Nội</h2></div><p className="text-sm leading-6 text-slate-500">Đơn giá niêm yết theo từng mẫu xe tại Hà Nội, đồng bộ trực tiếp với công cụ lập dự toán bên trên.</p></div>
-            <div className="mt-8 overflow-x-auto rounded-2xl border border-slate-200 shadow-sm" role="region" aria-label="Bảng giá thuê xe theo tháng" tabIndex={0}><table className="w-full min-w-[900px] text-left text-sm"><thead className="bg-[#10483f] text-white"><tr><th className="px-5 py-4">Mẫu xe</th><th className="px-5 py-4">Nhóm xe</th><th className="px-5 py-4">Giá trọn tháng</th><th className="px-5 py-4">Km & cọc</th><th className="px-5 py-4">Điều kiện</th></tr></thead><tbody className="divide-y divide-slate-200">{pricingTableCars.length > 0 ? pricingTableCars.map((car) => { const deposit = monthlyDepositForCar(car); const hasApprovedMonthlyPrice = Boolean(car.priceMonth && car.priceMonth > 0); return <tr key={car.id} className={hasApprovedMonthlyPrice ? 'odd:bg-white even:bg-[#f5f8f6]' : 'bg-[#fffaf0]'}><td className="px-5 py-4 font-black">{displayVehicleName(car.name)}</td><td className="px-5 py-4">{groupLabels[groupForCar(car)]}</td><td className="px-5 py-4 font-black text-[#07856e]">{hasApprovedMonthlyPrice ? `${formatPrice(car.priceMonth || 0)}/tháng` : 'Liên hệ'}</td><td className="px-5 py-4 text-slate-600"><span>4.000 km/tháng • {deposit ? `Cọc ${formatPrice(deposit)}` : 'Liên hệ'}</span></td><td className="px-5 py-4"><div className="flex flex-wrap gap-x-4 gap-y-2"><Link to={`/xe/${car.slug}`} className="font-bold text-[#07856e] hover:underline">Xem xe →</Link><button type="button" onClick={() => chooseCarForEstimate(car)} className="font-black text-[#101936] hover:text-[#07856e] hover:underline">{hasApprovedMonthlyPrice ? 'Chọn tính dự toán ↑' : 'Chọn để tư vấn ↑'}</button></div></td></tr>; }) : <tr><td colSpan={5} className="px-5 py-8 text-center text-slate-500">Chưa tải được danh sách xe tháng. Vui lòng gửi yêu cầu để chuyên viên Car Match hỗ trợ.</td></tr>}</tbody></table></div>
-            <p className="mt-4 text-sm leading-6 text-slate-600">Đơn giá niêm yết áp dụng cho gói thuê tự lái trọn 30 ngày, định mức 4.000 km/xe/tháng và chưa bao gồm VAT 8%. Các dòng ghi “Liên hệ” chưa có giá tháng hoặc mức cọc được duyệt; Car Match sẽ kiểm tra lịch, giá và cọc trước khi gửi báo giá chính thức.</p>
-            <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">{featuredCars.map((car) => <article key={car.id} className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">{car.images[0] ? <img src={optimizedImageUrl(car.images[0], 640, 68)} alt={`${displayVehicleName(car.name)} giá thuê theo tháng`} width={640} height={360} loading="lazy" decoding="async" className="h-40 w-full object-cover" /> : <div className="flex h-40 items-center justify-center bg-slate-100"><Car className="h-10 w-10 text-slate-300" /></div>}<div className="p-5"><div className="flex flex-wrap items-center justify-between gap-2"><p className="text-xs font-black uppercase tracking-wider text-[#07856e]">{groupLabels[groupForCar(car)]}</p><span className="rounded-full bg-[#edf8f4] px-2.5 py-1 text-[10px] font-black text-[#087462]">Phù hợp thuê tháng</span></div><h3 className="mt-2 text-lg font-black">{displayVehicleName(car.name)}</h3><p className="mt-2 text-sm text-slate-500">{car.seats} chỗ · {car.fuel} · {car.transmission}</p><p className="mt-5 border-t border-slate-100 pt-4 font-black text-[#07856e]">{formatPrice(car.priceMonth || 0)}/tháng</p><button type="button" onClick={() => chooseCarForEstimate(car)} className="mt-3 text-sm font-black text-[#101936] hover:text-[#07856e]">Chọn tính dự toán ↑</button></div></article>)}</div>
-          </div>
-        </section>
 
         <section className="bg-[#eaf3ef] px-4 py-16">
           <div className="mx-auto grid max-w-7xl items-center gap-8 lg:grid-cols-2">
