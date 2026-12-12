@@ -1,6 +1,6 @@
 import { blogArtworkSize, renderBlogCoverFigure } from './cover-presentation.js';
 import { blogHubTitle, blogHubDescription, blogHubFaqItems, renderBlogHub } from './hub.js';
-import { renderArticleBody, visibleArticleExcerpt } from './article-presentation.js';
+import { renderArticleBody, renderPriceGuideSchedule, visibleArticleExcerpt } from './article-presentation.js';
 import { sanitizeBlogHtml } from './sanitize.js';
 import { deTemplateDirectAnswer as normalizeDirectAnswer } from './content-normalize.js';
 
@@ -680,6 +680,7 @@ export function renderBlogPage(post) {
         ${excerpt ? `<p class="excerpt">${escapeHtml(excerpt)}</p>` : ''}
         ${renderToc(headings)}
         ${renderBlogCoverFigure(post.editorialCover) || (post.mainImageUrl && !hasInlineImages ? `<img class="hero" src="${escapeHtml(image)}" srcset="${escapeHtml(optimizeImageSrcSet(post.mainImageUrl, [720, 960, 1200, 1600], 68))}" sizes="(min-width: 1024px) 760px, 100vw" alt="${escapeHtml(post.title)}" loading="eager" decoding="async" fetchpriority="high" width="1200" height="675" />` : '')}
+        ${renderPriceGuideSchedule(post)}
         ${renderArticleBody(post, normalizeCustomerText(bodyHtml))}
         ${renderRelated(post)}
         ${renderCta(post)}

@@ -85,3 +85,27 @@ test('an organic article remains the booking landing page across a full page nav
   assert.equal(attribution.traffic_medium, 'organic');
   assert.equal(getAttributionSnapshot().session_id, attribution.session_id);
 });
+
+test('the price guide records schedule searches from the submitted form', (t) => {
+  const priceSlug = 'thue-xe-tu-lai-ha-noi-gia-bao-nhieu';
+  const post = { slug: { current: priceSlug }, title: 'Bảng giá thuê xe', bodyHtml: '<p>Giá cơ sở.</p>' };
+  const { window } = new JSDOM(renderBlogPage(post), {
+    url: origin + '/blog/' + priceSlug,
+    referrer: 'https://www.google.com/',
+    runScripts: 'outside-only',
+  });
+  t.after(() => window.close());
+  window.eval(readFileSync(new URL('../public/analytics-static.js', import.meta.url), 'utf8'));
+
+  const form = window.document.querySelector('form[action="/xe"]');
+  form.elements.from.value = '2026-12-17';
+  form.elements.to.value = '2026-12-18';
+  form.dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true }));
+  const searches = Array.from(window.dataLayer).filter((row) => row[1] === 'cm_cta_click');
+  assert.equal(searches.length, 1);
+  const payload = searches[0][2];
+  assert.equal(payload.cta, 'price-guide-schedule-search');
+  assert.equal(payload.page_path, '/blog/' + priceSlug);
+  assert.equal(payload.target_path, '/xe');
+  assert.doesNotMatch(JSON.stringify(payload), /2026-12-1[78]/);
+});

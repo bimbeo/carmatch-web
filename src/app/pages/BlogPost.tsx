@@ -9,9 +9,9 @@ import Footer from '../components/Footer';
 import ZaloFAB from '../components/ZaloFAB';
 import MobileConversionBar from '../components/MobileConversionBar';
 import { useSEO } from '@/hooks/useSEO';
-import { trackEvent } from '@/lib/analytics';
+import { trackCtaClick, trackEvent } from '@/lib/analytics';
 import { optimizedImageSrcSet, optimizedImageUrl } from '@/lib/imageUrl';
-import { rentalArticleAction, rentalArticleActionOffset, visibleArticleExcerpt } from '../../../server/blog/article-presentation.js';
+import { rentalArticleAction, rentalArticleActionOffset, renderPriceGuideSchedule, visibleArticleExcerpt } from '../../../server/blog/article-presentation.js';
 import { blogArtworkSize, renderBlogCoverFigure, type BlogEditorialCover } from '../../../server/blog/cover-presentation.js';
 
 interface Post {
@@ -343,6 +343,7 @@ export default function BlogPost() {
   const htmlWithHeadingIds = useMemo(() => addHeadingIds(safeBodyHtml, headings), [headings, safeBodyHtml]);
   const faqItems = useMemo(() => extractFaqItems(htmlWithHeadingIds), [htmlWithHeadingIds]);
   const excerpt = visibleArticleExcerpt(post?.excerpt, safeBodyHtml);
+  const priceGuideSchedule = post ? renderPriceGuideSchedule(post) : '';
   const rentalAction = post?.bodyHtml ? rentalArticleAction(post) : null;
   const rentalActionOffset = rentalAction ? rentalArticleActionOffset(htmlWithHeadingIds) : 0;
   const hasInlineBodyImages = /<img\b/i.test(safeBodyHtml);
@@ -545,6 +546,17 @@ export default function BlogPost() {
               )}
 
               {/* Body */}
+              {priceGuideSchedule && (
+                <div
+                  onSubmit={(event) => {
+                    const form = event.target;
+                    if (form instanceof HTMLFormElement && form.dataset.cta) {
+                      trackCtaClick(form.dataset.cta, { target_path: '/xe', article_slug: post.slug.current });
+                    }
+                  }}
+                  dangerouslySetInnerHTML={{ __html: priceGuideSchedule }}
+                />
+              )}
               <BlogToc headings={headings} />
               {rentalAction ? (
                 <>

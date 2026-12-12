@@ -1,4 +1,5 @@
-import { Link } from 'react-router';
+import { useState } from 'react';
+import { Link, useSearchParams } from 'react-router';
 import {
   ArrowRight,
   BriefcaseBusiness,
@@ -24,6 +25,9 @@ import Footer from '../components/Footer';
 import ZaloFAB from '../components/ZaloFAB';
 import MobileConversionBar from '../components/MobileConversionBar';
 import CarCard from '../components/CarCard';
+import DateRangeFilter, { type AvailabilityResult } from '../components/DateRangeFilter';
+import { calculateRentalPricingUnits, DEFAULT_PICKUP_HOUR, DEFAULT_RETURN_HOUR } from '@/lib/rentalDuration';
+import { RENTAL_PICKUP_AREAS } from '@/data/rentalPickupAreas.mjs';
 
 const ZALO_LINK = 'https://zalo.me/0971163290';
 const PHONE_LINK = 'tel:0971163290';
@@ -106,6 +110,33 @@ function familyFit(family: string) {
   return 'Gia đình hoặc nhóm đông người cần xe 7 chỗ.';
 }
 
+type RentalRange = {
+  pickupDate: string;
+  returnDate: string;
+  pickupHour: number;
+  returnHour: number;
+};
+
+function readSelectedRange(params: URLSearchParams): RentalRange | undefined {
+  const pickupDate = params.get('from') || '';
+  const returnDate = params.get('to') || '';
+  const now = new Date();
+  const today = [now.getFullYear(), String(now.getMonth() + 1).padStart(2, '0'), String(now.getDate()).padStart(2, '0')].join('-');
+  const isDate = (date: string) => /^\d{4}-\d{2}-\d{2}$/.test(date) && date >= today;
+  if (!isDate(pickupDate) || !isDate(returnDate) || returnDate < pickupDate) return;
+
+  const readHour = (name: string, fallback: number) => {
+    const hour = Number(params.get(name));
+    return Number.isInteger(hour) && hour >= 7 && hour <= 23 ? hour : fallback;
+  };
+  return {
+    pickupDate,
+    returnDate,
+    pickupHour: readHour('pickupHour', DEFAULT_PICKUP_HOUR),
+    returnHour: readHour('returnHour', DEFAULT_RETURN_HOUR),
+  };
+}
+
 function monthlyPriceLabel(car: CarModel) {
   return car.priceMonth ? `${formatPrice(car.priceMonth)}/tháng` : 'Liên hệ báo giá';
 }
@@ -117,7 +148,12 @@ export default function SevenSeatRental() {
     canonical: 'https://www.carmatch.vn/thue-xe-7-cho-tu-lai-ha-noi',
   });
 
-  const { cars } = useVehicles();
+  const [searchParams] = useSearchParams();
+  const [rentalRange, setRentalRange] = useState(() => readSelectedRange(searchParams));
+  const [availability, setAvailability] = useState<AvailabilityResult>({ unavailableVehicleIds: [], unavailableModels: [] });
+  const [availabilityChecked, setAvailabilityChecked] = useState(false);
+  const hub = searchParams.get('hub');
+  const { cars, loading } = useVehicles();
   const catalog = cars.length > 0 ? cars : fallbackCars;
   const sevenSeatCars = catalog
     .filter((car) => car.seats === 7 && car.price > 0)
@@ -125,6 +161,27 @@ export default function SevenSeatRental() {
   const representativeCars = SEVEN_SEAT_FAMILIES
     .map((family) => sevenSeatCars.find((car) => sevenSeatFamily(car) === family))
     .filter((car): car is CarModel => Boolean(car));
+  const rentalPricing = rentalRange && calculateRentalPricingUnits(
+    rentalRange.pickupDate,
+    rentalRange.pickupHour,
+    rentalRange.returnDate,
+    rentalRange.returnHour,
+  );
+  const pricedRange = rentalPricing && rentalPricing.priceDays > 0 ? rentalRange : undefined;
+  const selectedParams = new URLSearchParams();
+  if (hub && RENTAL_PICKUP_AREAS.some((area) => area.id === hub)) selectedParams.set('hub', hub);
+  if (pricedRange) {
+    selectedParams.set('from', pricedRange.pickupDate);
+    selectedParams.set('to', pricedRange.returnDate);
+    selectedParams.set('pickupHour', String(pricedRange.pickupHour));
+    selectedParams.set('returnHour', String(pricedRange.returnHour));
+  }
+  const selectedQuery = selectedParams.toString();
+  const fleetHref = `/xe?seatFilter=7${selectedQuery ? `&${selectedQuery}` : ''}`;
+  const hasLiveAvailability = availabilityChecked && !loading && cars.length > 0;
+  const isBusy = (car: CarModel) => hasLiveAvailability && (
+    availability.unavailableVehicleIds.includes(car.id) || availability.unavailableModels.includes(car.name)
+  );
   const startingPrice = sevenSeatCars.length > 0 ? Math.min(...sevenSeatCars.map((car) => car.price)) : null;
   const zaloHref = `${ZALO_LINK}?text=${encodeURIComponent('Tôi muốn thuê xe 7 chỗ tự lái tại Hà Nội. Nhờ Car Match kiểm tra mẫu xe và lịch phù hợp.')}`;
 
@@ -151,7 +208,7 @@ export default function SevenSeatRental() {
                   onClick={() => trackCtaClick('seven_seat_hub_view_cars', { target_path: '#seven-seat-fleet' })}
                   className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-orange-400 px-6 py-3 font-black text-slate-950 transition-colors hover:bg-orange-300"
                 >
-                  Xem các mẫu xe 7 chỗ <ArrowRight className="h-4 w-4" />
+                  So giá xe theo lịch <ArrowRight className="h-4 w-4" />
                 </a>
                 <a
                   href={zaloHref}
@@ -188,20 +245,47 @@ export default function SevenSeatRental() {
               <div className="max-w-3xl">
                 <p className="text-sm font-black uppercase tracking-[0.18em] text-brand-600">Chọn xe từ dữ liệu thực tế</p>
                 <h2 className="mt-3 text-3xl font-black tracking-tight sm:text-4xl">Carnival, Xpander và Limo Green</h2>
-                <p className="mt-4 text-slate-600">Mỗi thẻ dẫn tới trang xe cụ thể. Lịch xe chỉ được xác nhận sau khi khách chọn ngày nhận, ngày trả và gửi yêu cầu.</p>
+                <p className="mt-3 text-slate-600">Chọn một lịch để so tiền thuê và kiểm tra xe trống. Chọn xe để xem tổng dự kiến và phí giao nhận.</p>
               </div>
               <Link
-                to="/xe?seatFilter=7"
-                onClick={() => trackCtaClick('seven_seat_hub_all_cars', { target_path: '/xe?seatFilter=7' })}
+                to={fleetHref}
+                onClick={() => trackCtaClick('seven_seat_hub_all_cars', { target_path: fleetHref })}
                 className="inline-flex items-center gap-2 font-black text-brand-700 hover:text-brand-800"
               >
                 Xem toàn bộ xe 7 chỗ <ArrowRight className="h-4 w-4" />
               </Link>
             </div>
 
+            <div className="mt-6">
+              <DateRangeFilter
+                analyticsSource="seven_seat_hub"
+                startEmpty
+                initialPickupDate={rentalRange?.pickupDate}
+                initialReturnDate={rentalRange?.returnDate}
+                initialPickupHour={rentalRange?.pickupHour}
+                initialReturnHour={rentalRange?.returnHour}
+                onFilter={setAvailability}
+                onActiveChange={setAvailabilityChecked}
+                onRangeChange={(pickupDate, returnDate, pickupHour, returnHour) => {
+                  setRentalRange({ pickupDate, returnDate, pickupHour, returnHour });
+                }}
+              />
+            </div>
+            <p className="text-sm text-slate-600">Tiền thuê tạm tính theo ngày giờ đã chọn. Phí giao nhận, phụ thu và ưu đãi được đối chiếu trên trang xe.</p>
+
             {representativeCars.length > 0 ? (
               <div className="mt-8 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
-                {representativeCars.map((car) => <CarCard key={car.id} car={car} mode="listing" source="seven_seat_hub" />)}
+                {representativeCars.map((car) => (
+                  <CarCard
+                    key={car.id}
+                    car={car}
+                    mode="listing"
+                    source="seven_seat_hub"
+                    rentalRange={pricedRange}
+                    availabilityChecked={hasLiveAvailability && car.available}
+                    unavailableForRange={isBusy(car)}
+                  />
+                ))}
               </div>
             ) : (
               <div className="mt-8 rounded-2xl border border-slate-200 bg-white p-8 text-center">
@@ -235,7 +319,7 @@ export default function SevenSeatRental() {
                     const family = sevenSeatFamily(car);
                     return (
                       <tr key={`compare-${car.id}`}>
-                        <td className="px-5 py-4 font-black"><Link to={`/xe/${car.slug}`} className="text-brand-700 hover:underline">{family}</Link></td>
+                        <td className="px-5 py-4 font-black"><Link to={`/xe/${car.slug}${selectedQuery ? `?${selectedQuery}` : ''}`} className="text-brand-700 hover:underline">{family}</Link></td>
                         <td className="px-5 py-4 text-slate-600">{car.fuel}</td>
                         <td className="px-5 py-4 font-bold">{formatPrice(car.price)}/ngày</td>
                         <td className="px-5 py-4 text-slate-600">{monthlyPriceLabel(car)}</td>
@@ -286,6 +370,8 @@ export default function SevenSeatRental() {
               <h2 className="mt-5 text-3xl font-black tracking-tight">Thuê xe 7 chỗ cần tính những chi phí gì?</h2>
               <p className="mt-4 text-slate-700">Công thức nên dùng: <strong>giá thuê + giao nhận + nhiên liệu/sạc + cầu đường/gửi xe + phát sinh theo hợp đồng</strong>. Tổng chi phí giúp so sánh đúng hơn chỉ nhìn giá ngày.</p>
               <div className="mt-6 flex flex-col items-start gap-3 text-sm font-black">
+                <Link to="/blog/thue-xe-tu-lai-ha-noi-gia-bao-nhieu" className="text-brand-700 hover:underline">Xem bảng giá và cách tính chi phí thuê xe</Link>
+                <Link to="/lap-ke-hoach-chuyen-di" className="text-brand-700 hover:underline">Dự toán xăng, sạc và phí đường theo tuyến</Link>
                 <Link to="/thue-xe-thang" className="text-brand-700 hover:underline">Xem phương án thuê xe theo tháng</Link>
                 <Link to="/thue-xe-dien-ha-noi" className="text-brand-700 hover:underline">Xem hướng dẫn thuê xe điện tại Hà Nội</Link>
               </div>
@@ -376,7 +462,7 @@ export default function SevenSeatRental() {
       </main>
       <Footer />
       <ZaloFAB />
-      <MobileConversionBar source="seven_seat_hub" zaloHref={zaloHref} note="Xác nhận lịch xe trước khi đặt cọc" />
+      <MobileConversionBar source="seven_seat_hub" primaryKind="direct" primaryHref="#seven-seat-fleet" primaryLabel="So giá theo lịch" note="Xác nhận lịch xe trước khi đặt cọc" />
     </div>
   );
 }

@@ -11,6 +11,7 @@ import ZaloFAB from '../components/ZaloFAB';
 import MobileConversionBar from '../components/MobileConversionBar';
 import { useSEO } from '@/hooks/useSEO';
 import { trackCtaClick, trackEvent, trackPhoneClick, trackZaloClick } from '@/lib/analytics';
+import { RENTAL_PICKUP_AREAS } from '@/data/rentalPickupAreas.mjs';
 import { DEFAULT_PICKUP_HOUR, DEFAULT_RETURN_HOUR } from '@/lib/rentalDuration';
 
 const ZALO_LINK = 'https://zalo.me/0971163290';
@@ -25,13 +26,6 @@ type SeatsFilter = 'all' | '4' | '5' | '7' | '8+';
 type SortOption  = 'default' | 'price-asc' | 'price-desc';
 type BudgetFilter = 'all' | 'under-1m' | '1m-1-5m' | 'over-1-5m';
 
-const PICKUP_AREAS = [
-  { id: 'times-city', label: 'Times City' },
-  { id: 'ocean-park', label: 'Ocean Park' },
-  { id: 'manor', label: 'The Manor' },
-  { id: 'trung-lan', label: 'Cầu Giấy' },
-  { id: 'noi-bai', label: 'Sân bay Nội Bài' },
-] as const;
 
 function parseBudgetFilter(value: string | null): BudgetFilter {
   return value === 'under-1m' || value === '1m-1-5m' || value === 'over-1-5m'
@@ -180,7 +174,7 @@ export default function Fleet() {
       n.delete('area');
     } else {
       n.set('hub', v);
-      const area = PICKUP_AREAS.find((item) => item.id === v);
+      const area = RENTAL_PICKUP_AREAS.find((item) => item.id === v);
       if (area) n.set('area', area.label);
     }
     return n;
@@ -224,6 +218,13 @@ export default function Fleet() {
       pickupHour: parseHour(searchParams.get('pickupHour'), requestedPickupIso?.hour ?? DEFAULT_PICKUP_HOUR),
       returnHour: parseHour(searchParams.get('returnHour'), requestedReturnIso?.hour ?? DEFAULT_RETURN_HOUR),
     };
+  });
+  const initialSearchDates = useRef({ from: searchParams.get('from'), to: searchParams.get('to') });
+  const [showAdjustedSchedule, setShowAdjustedSchedule] = useState(() => {
+    const { from, to } = initialSearchDates.current;
+    return Boolean(from && to && (
+      from !== selectedRentalRange.pickupDate || to !== selectedRentalRange.returnDate
+    ));
   });
   const [leadArea, setLeadArea] = useState(searchParams.get('area') || '');
   const [leadDate, setLeadDate] = useState(searchParams.get('from') || '');
@@ -367,7 +368,7 @@ export default function Fleet() {
     fuelFilter !== 'all' && `Nhiên liệu: ${fuelFilter}`,
     seatsFilter !== 'all' && `Số chỗ: ${seatsFilter}`,
     budgetFilter !== 'all' && `Ngân sách: ${budgetFilter === 'under-1m' ? 'dưới 1 triệu/ngày' : budgetFilter === '1m-1-5m' ? '1–1,5 triệu/ngày' : 'trên 1,5 triệu/ngày'}`,
-    areaFilter !== 'all' && `Điểm nhận: ${PICKUP_AREAS.find((item) => item.id === areaFilter)?.label || areaFilter}`,
+    areaFilter !== 'all' && `Điểm nhận: ${RENTAL_PICKUP_AREAS.find((item) => item.id === areaFilter)?.label || areaFilter}`,
     sortBy !== 'default' && `Sắp xếp: ${sortBy === 'price-asc' ? 'giá thấp trước' : 'giá cao trước'}`,
   ].filter(Boolean), [areaFilter, brandFilter, budgetFilter, fuelFilter, seatsFilter, sortBy]);
 
@@ -493,7 +494,13 @@ export default function Fleet() {
           )}
         </div>
 
+        {showAdjustedSchedule && (
+          <p role="status" className="mb-3 rounded-xl bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-950">
+            Ngày bạn nhập đã qua hoặc ngày trả trước ngày nhận. Kiểm tra và chọn lại lịch bên dưới.
+          </p>
+        )}
         <DateRangeFilter
+          analyticsSource="fleet_list"
           onFilter={setUnavailableVehicles}
           onActiveChange={setDateFilterActive}
           initialPickupDate={selectedRentalRange.pickupDate}
@@ -501,6 +508,7 @@ export default function Fleet() {
           initialPickupHour={selectedRentalRange.pickupHour}
           initialReturnHour={selectedRentalRange.returnHour}
           onRangeChange={(pickupDate, returnDate, pickupHour, returnHour) => {
+            setShowAdjustedSchedule(false);
             setSelectedRentalRange({ pickupDate, returnDate, pickupHour, returnHour });
             setSearchParams(prev => {
               const next = new URLSearchParams(prev);
@@ -527,7 +535,7 @@ export default function Fleet() {
           <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">Điểm nhận dự kiến</p>
           <div className="flex gap-2 overflow-x-auto pb-1 [&::-webkit-scrollbar]:hidden" style={{ scrollbarWidth: 'none' }}>
             <Chip active={areaFilter === 'all'} onClick={() => setAreaFilter('all')}>Tất cả khu vực</Chip>
-            {PICKUP_AREAS.map((area) => (
+            {RENTAL_PICKUP_AREAS.map((area) => (
               <Chip key={area.id} active={areaFilter === area.id} onClick={() => setAreaFilter(area.id)}>
                 {area.label}
               </Chip>

@@ -9,6 +9,7 @@ import { vehicleImageAlt } from '@/lib/imageAlt';
 import { optimizedImageSrcSet, optimizedImageUrl } from '@/lib/imageUrl';
 import { loadPublicBlogCards, type BlogPostCard } from '@/lib/publicBlogPosts';
 import { formatPrice, type Car as CarModel } from '@/data/cars';
+import { RENTAL_PICKUP_AREAS } from '@/data/rentalPickupAreas.mjs';
 import { wave2LocalRentalAreas } from '@/data/localRentalExpansionAreas';
 import {
   calculateRentalBillingDays,
@@ -52,6 +53,7 @@ function defaultQuickDateRange() {
 function createQuickSearchHref({
   seats,
   fuel,
+  hub,
   from,
   to,
   pickupHour,
@@ -59,6 +61,7 @@ function createQuickSearchHref({
 }: {
   seats: string;
   fuel: string;
+  hub: string;
   from: string;
   to: string;
   pickupHour: number;
@@ -67,6 +70,7 @@ function createQuickSearchHref({
   const params = new URLSearchParams();
   if (seats) params.set('seatFilter', seats);
   if (fuel) params.set('fuelFilter', fuel);
+  if (hub) params.set('hub', hub);
   if (from) params.set('from', from);
   if (to) params.set('to', to);
   params.set('pickupHour', String(pickupHour));
@@ -92,14 +96,15 @@ const residentialAreas = [
 ];
 
 const quickSearchSeats = [
-  { value: '', label: 'Số chỗ' },
+  { value: '', label: 'Mọi số chỗ' },
+  { value: '4', label: '4 chỗ' },
   { value: '5', label: '5 chỗ' },
   { value: '7', label: '7 chỗ' },
   { value: '8+', label: '8+ chỗ' },
 ];
 
 const quickSearchFuel = [
-  { value: '', label: 'Nhiên liệu' },
+  { value: '', label: 'Mọi nhiên liệu' },
   { value: 'Điện', label: 'Xe điện' },
   { value: 'Xăng', label: 'Xe xăng' },
   { value: 'Dầu', label: 'Xe dầu' },
@@ -188,8 +193,8 @@ function buildHomePricingRows(cars: CarModel[]): HomePricingRow[] {
       label: 'Xe 7 chỗ và MPV',
       price: startingPrice(lowestPositivePrice(familyCars, (car) => car.price), 'ngày'),
       note: 'Phù hợp gia đình đông người, đi tỉnh hoặc có nhiều hành lý.',
-      href: '/xe?seatFilter=7',
-      linkLabel: 'Xem xe 7 chỗ',
+      href: '/thue-xe-7-cho-tu-lai-ha-noi',
+      linkLabel: 'So giá xe 7 chỗ',
     },
     {
       label: 'Thuê xe theo tháng',
@@ -257,6 +262,7 @@ export default function Home() {
   const promoTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const [quickSeats, setQuickSeats] = useState('');
   const [quickFuel, setQuickFuel] = useState('');
+  const [quickHub, setQuickHub] = useState('');
   const [quickFromDate, setQuickFromDate] = useState('');
   const [quickToDate, setQuickToDate] = useState('');
   const [quickFromTime, setQuickFromTime] = useState(`${String(DEFAULT_PICKUP_HOUR).padStart(2, '0')}:00`);
@@ -433,12 +439,27 @@ export default function Home() {
     );
   };
 
+  const pricingRowHref = (href: string) => {
+    if (href === '/thue-xe-thang' || (!hasQuickDateRange && !quickHub)) return href;
+    const [path, query] = href.split('?');
+    const params = new URLSearchParams(query);
+    if (quickHub) params.set('hub', quickHub);
+    if (hasQuickDateRange && rentalDays > 0) {
+      params.set('from', quickFromDate);
+      params.set('to', quickToDate);
+      params.set('pickupHour', String(quickPickupHour));
+      params.set('returnHour', String(quickReturnHour));
+    }
+    return params.size ? `${path}?${params}` : path;
+  };
+
   const handleQuickSearch = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const dates = resolveQuickDateRange();
     const targetPath = createQuickSearchHref({
       seats: quickSeats,
       fuel: quickFuel,
+      hub: quickHub,
       from: dates.from,
       to: dates.to,
       pickupHour: quickPickupHour,
@@ -461,8 +482,8 @@ export default function Home() {
       <MobileConversionBar
         source="home"
         primaryKind="direct"
-        primaryHref="/xe"
-        primaryLabel="Đặt xe"
+        primaryHref="#tim-xe-nhanh"
+        primaryLabel="Xem giá theo lịch"
       />
       <main id="main-content">
 
@@ -495,15 +516,15 @@ export default function Home() {
               </p>
 
               <div className="cm-mobile-safe-width sm:max-w-none flex flex-col sm:flex-row gap-3">
-                <Link
-                  to="/xe"
-                  onClick={() => trackCtaClick('home_hero_book_now', { target_path: '/xe' })}
+                <a
+                  href="#tim-xe-nhanh"
+                  onClick={() => trackCtaClick('home_hero_book_now', { target_path: '#tim-xe-nhanh' })}
                   className="inline-flex w-full sm:w-auto items-center justify-center gap-2 px-7 py-3.5 bg-brand-600 text-white font-bold text-base rounded-full hover:bg-brand-700 active:scale-[0.98] transition-all shadow-md shadow-brand-200"
                   data-cta="home-hero-book"
                 >
-                  <Car className="w-5 h-5" />
-                  Chọn xe
-                </Link>
+                  <CalendarDays className="w-5 h-5" />
+                  Xem giá theo lịch
+                </a>
                 <a
                   href={ZALO_LINK}
                   target="_blank"
@@ -653,11 +674,11 @@ export default function Home() {
       </section>
 
       {/* ── QUICK SEARCH / CONVERSION SURFACE ─────────────────── */}
-      <section id="tim-xe-nhanh" className="px-4 py-10 bg-gray-50">
+      <section id="tim-xe-nhanh" className="scroll-mt-24 bg-gray-50 px-4 py-10">
         <div className="max-w-3xl mx-auto">
           <p className="text-center text-brand-600 font-semibold text-sm uppercase tracking-widest mb-2">Tìm xe nhanh</p>
           <h2 id="tim-xe-tu-lai-theo-lich" className="text-center text-3xl sm:text-4xl font-bold text-gray-900 mb-7">
-            Chọn lịch và xem xe phù hợp
+            So giá xe theo lịch thuê
           </h2>
 
           <div className="bg-white rounded-2xl shadow-lg border border-gray-100 overflow-hidden">
@@ -707,8 +728,19 @@ export default function Home() {
                 </div>
               </button>
 
-              {/* Filters + submit */}
-              <div className="flex gap-2 sm:gap-3">
+              <label className="mb-3 block text-xs font-bold text-gray-600">
+                Điểm nhận xe
+                <select
+                  value={quickHub}
+                  onChange={(event) => setQuickHub(event.target.value)}
+                  className="mt-1 h-12 w-full rounded-xl border border-gray-200 bg-white px-3 text-sm font-semibold text-gray-800 focus:border-brand-400"
+                >
+                  <option value="">Chọn sau</option>
+                  {RENTAL_PICKUP_AREAS.map((area) => <option key={area.id} value={area.id}>{area.label}</option>)}
+                </select>
+              </label>
+
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] sm:gap-3">
                 <select
                   value={quickSeats}
                   onChange={(e) => setQuickSeats(e.target.value)}
@@ -731,12 +763,12 @@ export default function Home() {
                 </select>
                 <button
                   type="submit"
-                  className="flex-shrink-0 h-12 px-5 sm:px-6 bg-brand-600 text-white rounded-xl font-bold text-sm hover:bg-brand-700 transition-colors inline-flex items-center gap-2"
+                  className="col-span-2 inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-brand-600 px-5 text-sm font-bold text-white transition-colors hover:bg-brand-700 disabled:opacity-50 sm:col-span-1 sm:px-6"
+                  disabled={hasQuickDateRange && rentalDays <= 0}
                   data-cta="home-quick-search"
-                  aria-label="Tìm xe"
                 >
                   <Search className="w-4 h-4" />
-                  <span className="hidden sm:inline">Tìm xe</span>
+                  <span>Xem xe và giá</span>
                 </button>
               </div>
 
@@ -744,7 +776,7 @@ export default function Home() {
               <div className="mt-4 pt-4 border-t border-gray-100 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
                 <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-gray-500">
                   <CheckCircle2 className="w-3.5 h-3.5 text-brand-500" />
-                  Tổng giá hiển thị trước khi đặt
+                  Giá thuê theo lịch, phí giao nhận ở trang xe
                 </span>
                 <a
                   href={ZALO_LINK}
@@ -829,6 +861,7 @@ export default function Home() {
                     <div className="flex-1">
                       <label className="text-xs font-bold uppercase tracking-widest text-gray-400 block mb-1.5">Giờ nhận xe</label>
                       <select
+                        aria-label="Giờ nhận xe"
                         value={quickFromTime}
                         onChange={(e) => setQuickFromTime(e.target.value)}
                         className="w-full rounded-xl border border-gray-200 px-3 py-2.5 text-sm font-semibold text-gray-800 outline-none focus:border-brand-400 focus:ring-2 focus:ring-brand-100"
@@ -840,6 +873,7 @@ export default function Home() {
                     <div className="flex-1">
                       <label className="text-xs font-bold uppercase tracking-widest text-gray-400 block mb-1.5">Giờ trả xe</label>
                       <select
+                        aria-label="Giờ trả xe"
                         value={quickToTime}
                         onChange={(e) => setQuickToTime(e.target.value)}
                         className="w-full rounded-xl border border-gray-200 px-3 py-2.5 text-sm font-semibold text-gray-800 outline-none focus:border-brand-400 focus:ring-2 focus:ring-brand-100"
@@ -865,22 +899,13 @@ export default function Home() {
                 <button
                   type="button"
                   onClick={() => {
-                    const dates = resolveQuickDateRange();
-                    const targetPath = createQuickSearchHref({
-                      seats: quickSeats,
-                      fuel: quickFuel,
-                      from: dates.from,
-                      to: dates.to,
-                      pickupHour: quickPickupHour,
-                      returnHour: quickReturnHour,
-                    });
                     setShowCalendar(false);
-                    trackCtaClick('home_calendar_confirm', { target_path: targetPath });
-                    navigate(targetPath);
+                    trackCtaClick('home_calendar_confirm', { target_path: '#tim-xe-nhanh' });
                   }}
-                  className="flex-shrink-0 px-6 py-3 bg-brand-600 text-white rounded-xl font-bold text-sm hover:bg-brand-700 transition-colors inline-flex items-center gap-2"
+                  disabled={!hasQuickDateRange || rentalDays <= 0}
+                  className="inline-flex shrink-0 items-center gap-2 rounded-xl bg-brand-600 px-5 py-3 text-sm font-bold text-white transition-colors hover:bg-brand-700 disabled:opacity-50"
                 >
-                  Tìm xe
+                  Áp dụng lịch
                   <ArrowRight className="w-4 h-4" />
                 </button>
               </div>
@@ -936,14 +961,14 @@ export default function Home() {
                 Giá tham khảo lấy từ đội xe đang công khai. Tổng giá được tính sau khi bạn chọn lịch và điểm giao nhận.
               </p>
             </div>
-            <Link
-              to="/xe"
-              onClick={() => trackCtaClick('home_price_guide_fleet', { target_path: '/xe' })}
+            <a
+              href="#tim-xe-nhanh"
+              onClick={() => trackCtaClick('home_price_guide_fleet', { target_path: '#tim-xe-nhanh' })}
               className="inline-flex w-fit items-center gap-2 rounded-full bg-brand-600 px-6 py-3 font-bold text-white hover:bg-brand-700"
             >
-              Chọn lịch để xem tổng giá
+              Chọn lịch để so giá xe
               <ArrowRight className="h-4 w-4" />
-            </Link>
+            </a>
           </div>
 
           <div className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
@@ -964,7 +989,7 @@ export default function Home() {
                     <td className="px-4 py-4 font-semibold text-brand-700 sm:px-6">{row.price}</td>
                     <td className="hidden px-6 py-4 leading-relaxed text-gray-600 md:table-cell">{row.note}</td>
                     <td className="px-4 py-4 text-right sm:px-6">
-                      <Link to={row.href} className="font-bold text-brand-600 hover:underline">
+                      <Link to={pricingRowHref(row.href)} className="font-bold text-brand-600 hover:underline">
                         {row.linkLabel}
                       </Link>
                     </td>
