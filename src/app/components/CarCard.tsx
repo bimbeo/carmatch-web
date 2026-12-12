@@ -4,7 +4,7 @@ import { Car, formatPrice } from '@/data/cars';
 import { trackEvent, trackVehicleClick } from '@/lib/analytics';
 import { vehicleImageAlt } from '@/lib/imageAlt';
 import { optimizedImageSrcSet, optimizedImageUrl } from '@/lib/imageUrl';
-import { calculateRentalBillingDays, formatRentalBillingDays } from '@/lib/rentalDuration';
+import { calculateRentalPricingUnits, formatRentalBillingDays } from '@/lib/rentalDuration';
 
 const fuelBadge: Record<Car['fuel'], { class: string; icon: React.ReactNode }> = {
   'Điện': {
@@ -33,6 +33,7 @@ interface CarCardProps {
     returnHour: number;
   };
   availabilityChecked?: boolean;
+  unavailableForRange?: boolean;
   selectionAction?: {
     selected: boolean;
     onSelect: () => void;
@@ -82,6 +83,7 @@ export default function CarCard({
   source = 'vehicle_card',
   rentalRange,
   availabilityChecked = false,
+  unavailableForRange = false,
   selectionAction,
   position,
 }: CarCardProps) {
@@ -101,14 +103,14 @@ export default function CarCard({
     ? { localRentalAreaSlug: selectionAction.localRentalAreaSlug }
     : undefined;
   const bookingHref = withPreservedCampaign(`/xe/${car.slug}`, location.search, '#booking', rentalParams);
-  const rentalDays = rentalRange
-    ? calculateRentalBillingDays(
+  const rentalPricing = rentalRange
+    ? calculateRentalPricingUnits(
         rentalRange.pickupDate,
         rentalRange.pickupHour,
         rentalRange.returnDate,
         rentalRange.returnHour,
       )
-    : 0;
+    : null;
   const showModelYear = Boolean(car.model_year && !/\b20\d{2}\b/.test(car.name));
   const displayName = car.color && !car.name.toLowerCase().includes(car.color.toLowerCase())
     ? `${car.name} — ${car.color}`
@@ -205,7 +207,11 @@ export default function CarCard({
             </span>
           </div>
 
-          {availabilityChecked && (
+          {unavailableForRange ? (
+            <p className="mt-3 inline-flex rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-900">
+              Xe bận trong lịch đã chọn
+            </p>
+          ) : availabilityChecked && (
             <div className="mt-3 inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700">
               <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
               Còn lịch ngày đã chọn
@@ -220,9 +226,9 @@ export default function CarCard({
                     <span className="text-xl font-semibold tracking-tight text-brand-600">{formatPrice(car.price)}</span>
                     <span className="text-sm font-medium text-slate-500">/ngày</span>
                   </div>
-                  {rentalRange && (
+                  {rentalPricing && rentalPricing.priceDays > 0 && (
                     <p className="mt-1 text-xs font-medium text-slate-500">
-                      Tạm tính {formatRentalBillingDays(rentalDays).toLowerCase()}: {formatPrice(car.price * rentalDays)}
+                      Tiền thuê tạm tính ({formatRentalBillingDays(rentalPricing.billingDays).toLowerCase()}): {formatPrice(Math.round(car.price * rentalPricing.priceDays))}
                     </p>
                   )}
                 </>
@@ -258,17 +264,17 @@ export default function CarCard({
                 <Link
                   to={detailHref}
                   onClick={() => trackCar('detail_click')}
-                  className="inline-flex h-10 items-center justify-center rounded-xl border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-700 transition-colors hover:border-brand-200 hover:bg-brand-50 hover:text-brand-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 focus-visible:ring-offset-2"
+                  className="inline-flex min-h-11 items-center justify-center rounded-xl border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-700 transition-colors hover:border-brand-200 hover:bg-brand-50 hover:text-brand-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 focus-visible:ring-offset-2"
                 >
                   Chi tiết
                 </Link>
                 <Link
                   to={bookingHref}
-                  onClick={() => trackCar('book_click')}
-                  className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl bg-brand-600 px-3 text-sm font-semibold text-white transition-colors hover:bg-brand-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 focus-visible:ring-offset-2"
+                  onClick={() => trackCar(unavailableForRange ? 'change_schedule_click' : 'book_click')}
+                  className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-brand-600 px-3 text-sm font-semibold text-white transition-colors hover:bg-brand-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 focus-visible:ring-offset-2"
                 >
                   <CalendarDays className="h-4 w-4" />
-                  Đặt giữ xe
+                  {unavailableForRange ? 'Đổi lịch' : 'Đặt giữ xe'}
                 </Link>
               </div>
             )}

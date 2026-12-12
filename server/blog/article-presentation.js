@@ -1,3 +1,4 @@
+import { RENTAL_PICKUP_AREAS } from '../../src/data/rentalPickupAreas.mjs';
 import { AIRPORT_PATH } from '../../src/data/airportTransfer.mjs';
 import { withGuideAction } from './priority-guides.js';
 
@@ -83,6 +84,32 @@ export function rentalArticleAction(post) {
 export function rentalArticleActionOffset(bodyHtml) {
   const sections = [...bodyHtml.matchAll(/<h2\b[^>]*>/gi)];
   return sections[1]?.index ?? bodyHtml.length;
+}
+
+function isRentalPriceGuide(post) {
+  return post.slug.current === 'thue-xe-tu-lai-ha-noi-gia-bao-nhieu';
+}
+
+export function renderPriceGuideSchedule(post) {
+  if (!isRentalPriceGuide(post)) return '';
+  return `<link rel="stylesheet" href="/rental-price-guide.css">
+    <section class="rental-price-guide" aria-labelledby="rental-price-guide-heading">
+      <h2 id="rental-price-guide-heading">Xem giá theo ngày bạn thuê</h2>
+      <form action="/xe" method="get" data-cta="price-guide-schedule-search" aria-describedby="rental-price-guide-note">
+        <label>Ngày nhận xe<input type="date" name="from" required></label>
+        <label>Ngày trả xe<input type="date" name="to" required></label>
+        <label>Số chỗ<select name="seatFilter">
+          <option value="">Tất cả</option><option value="4">4 chỗ</option><option value="5">5 chỗ</option><option value="7">7 chỗ</option>
+        </select></label>
+        <label>Điểm nhận xe<select name="hub">
+          <option value="">Chọn sau</option>
+          ${RENTAL_PICKUP_AREAS.map(({ id, label }) => `<option value="${id}">${label}</option>`).join('')}
+        </select></label>
+        <button type="submit">Xem xe và giá</button>
+      </form>
+      <p id="rental-price-guide-note">Mặc định nhận lúc 8:00, trả lúc 20:00. Bạn có thể đổi giờ ở danh sách xe.</p>
+      <a href="/thue-xe-7-cho-tu-lai-ha-noi" data-blog-action="price_guide_seven_seat">So sánh xe 7 chỗ theo lịch</a>
+    </section>`;
 }
 
 export function renderArticleBody(post, bodyHtml) {

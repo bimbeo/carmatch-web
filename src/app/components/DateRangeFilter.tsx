@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { trackAvailabilityCheck } from '@/lib/analytics';
 import { CalendarDays, ChevronDown, ChevronUp, RotateCcw, X } from 'lucide-react';
 import {
   calculateRentalBillingDays,
@@ -34,6 +35,8 @@ interface Props {
   initialReturnDate?: string;
   initialPickupHour?: number;
   initialReturnHour?: number;
+  startEmpty?: boolean;
+  analyticsSource?: string;
 }
 
 function isValidDateString(value?: string): value is string {
@@ -48,6 +51,8 @@ export default function DateRangeFilter({
   initialReturnDate,
   initialPickupHour = DEFAULT_PICKUP_HOUR,
   initialReturnHour = DEFAULT_RETURN_HOUR,
+  startEmpty = false,
+  analyticsSource,
 }: Props) {
   const today = useMemo(() => {
     const now = new Date();
@@ -58,11 +63,11 @@ export default function DateRangeFilter({
   const safeInitialPickup =
     isValidDateString(initialPickupDate) && initialPickupDate >= todayStr
       ? initialPickupDate
-      : defaultPickupDate;
+      : startEmpty ? '' : defaultPickupDate;
   const safeInitialReturn =
-    isValidDateString(initialReturnDate) && initialReturnDate >= safeInitialPickup
+    safeInitialPickup && isValidDateString(initialReturnDate) && initialReturnDate >= safeInitialPickup
       ? initialReturnDate
-      : safeInitialPickup;
+      : startEmpty ? '' : safeInitialPickup;
   const [pickupDate, setPickupDate] = useState(safeInitialPickup);
   const [returnDate, setReturnDate] = useState(safeInitialReturn);
   const [pickupHour, setPickupHour] = useState(initialPickupHour);
@@ -70,15 +75,17 @@ export default function DateRangeFilter({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [active, setActive] = useState(false);
-  const [mobileExpanded, setMobileExpanded] = useState(false);
+  const [mobileExpanded, setMobileExpanded] = useState(startEmpty && !safeInitialPickup);
+  const fieldsId = useId();
   const latestRequest = useRef(0);
 
   const checkAvailability = useCallback(async () => {
     if (!pickupDate || !returnDate || returnDate < pickupDate) {
-      setError('Ngày trả không được trước ngày nhận');
+      setError(!pickupDate || !returnDate ? 'Chọn ngày nhận và ngày trả xe' : 'Ngày trả không được trước ngày nhận');
       return;
     }
-    if (calculateRentalBillingDays(pickupDate, pickupHour, returnDate, returnHour) <= 0) {
+    const rentalDays = calculateRentalBillingDays(pickupDate, pickupHour, returnDate, returnHour);
+    if (rentalDays <= 0) {
       setError('Thời gian thuê tối thiểu là 4 giờ');
       return;
     }
@@ -86,6 +93,8 @@ export default function DateRangeFilter({
     const requestId = ++latestRequest.current;
     setLoading(true);
     setError('');
+    const tracking = { source: analyticsSource, calendar_scope: 'fleet', rental_days: rentalDays };
+    if (analyticsSource) trackAvailabilityCheck('start', tracking);
     try {
       const params = new URLSearchParams({
         pickup: pickupDate,
@@ -95,44 +104,56 @@ export default function DateRangeFilter({
       });
       const res = await fetch(`/api/availability?${params.toString()}`);
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Không kiểm tra được lịch xe');
+      if (!res.ok || !Array.isArray(data.unavailable_vehicle_ids) || !Array.isArray(data.unavailable_models)) {
+        throw new Error(data.error || 'Không kiểm tra được lịch xe');
+      }
       if (requestId !== latestRequest.current) return;
       onFilter({
-        unavailableVehicleIds: Array.isArray(data.unavailable_vehicle_ids) ? data.unavailable_vehicle_ids : [],
-        unavailableModels: Array.isArray(data.unavailable_models) ? data.unavailable_models : [],
+        unavailableVehicleIds: data.unavailable_vehicle_ids,
+        unavailableModels: data.unavailable_models,
       });
       setActive(true);
       onActiveChange?.(true);
+      if (analyticsSource) trackAvailabilityCheck('success', tracking);
     } catch (err) {
       if (requestId !== latestRequest.current) return;
       setError(err instanceof Error ? err.message : 'Không kiểm tra được lịch xe');
       onFilter({ unavailableVehicleIds: [], unavailableModels: [] });
       setActive(false);
       onActiveChange?.(false);
+      if (analyticsSource) trackAvailabilityCheck('error', tracking);
     } finally {
       if (requestId === latestRequest.current) setLoading(false);
     }
-  }, [onActiveChange, onFilter, pickupDate, pickupHour, returnDate, returnHour]);
+  }, [analyticsSource, onActiveChange, onFilter, pickupDate, pickupHour, returnDate, returnHour]);
 
   useEffect(() => {
-    const timer = window.setTimeout(() => {
-      void checkAvailability();
-    }, 250);
+    if (startEmpty && (!pickupDate || !returnDate)) return;
+    const timer = window.setTimeout(() => { void checkAvailability(); }, 250);
     return () => window.clearTimeout(timer);
-  }, [checkAvailability]);
+  }, [checkAvailability, pickupDate, returnDate, startEmpty]);
+
+  function changeRange(from: string, to: string, fromHour: number, toHour: number) {
+    latestRequest.current += 1;
+    setLoading(false);
+    setError('');
+    setActive(false);
+    onActiveChange?.(false);
+    if (!from || !to || calculateRentalBillingDays(from, fromHour, to, toHour) <= 0 || startEmpty) {
+      onFilter({ unavailableVehicleIds: [], unavailableModels: [] });
+    }
+    onRangeChange?.(from, to, fromHour, toHour);
+  }
 
   function reset() {
-    const nextPickup = toDateStr(addDays(today, 1));
+    const nextPickup = startEmpty ? '' : toDateStr(addDays(today, 1));
     const nextReturn = nextPickup;
     setPickupDate(nextPickup);
     setReturnDate(nextReturn);
     setPickupHour(DEFAULT_PICKUP_HOUR);
     setReturnHour(DEFAULT_RETURN_HOUR);
-    setError('');
-    setActive(false);
     onFilter({ unavailableVehicleIds: [], unavailableModels: [] });
-    onActiveChange?.(false);
-    onRangeChange?.(nextPickup, nextReturn, DEFAULT_PICKUP_HOUR, DEFAULT_RETURN_HOUR);
+    changeRange(nextPickup, nextReturn, DEFAULT_PICKUP_HOUR, DEFAULT_RETURN_HOUR);
   }
 
   return (
@@ -142,7 +163,7 @@ export default function DateRangeFilter({
         onClick={() => setMobileExpanded((expanded) => !expanded)}
         className="flex w-full items-center gap-3 rounded-xl bg-slate-50 px-3 py-2.5 text-left sm:hidden"
         aria-expanded={mobileExpanded}
-        aria-controls="fleet-date-filter-fields"
+        aria-controls={fieldsId}
       >
         <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white text-brand-600 shadow-sm">
           <CalendarDays className="h-4 w-4" />
@@ -150,7 +171,9 @@ export default function DateRangeFilter({
         <span className="min-w-0 flex-1">
           <span className="block text-[11px] font-bold uppercase tracking-[0.12em] text-slate-500">Lịch thuê đang chọn</span>
           <span className="mt-0.5 block truncate text-sm font-bold text-slate-900">
-            {pickupDate.split('-').reverse().join('/')} {pickupHour}:00 → {returnDate.split('-').reverse().join('/')} {returnHour}:00
+            {pickupDate && returnDate
+              ? `${pickupDate.split('-').reverse().join('/')} ${pickupHour}:00 → ${returnDate.split('-').reverse().join('/')} ${returnHour}:00`
+              : 'Chọn ngày nhận và ngày trả'}
           </span>
         </span>
         <span className="inline-flex items-center gap-1 text-xs font-bold text-brand-600">
@@ -160,7 +183,7 @@ export default function DateRangeFilter({
       </button>
 
       <div
-        id="fleet-date-filter-fields"
+        id={fieldsId}
         className={`${mobileExpanded ? 'mt-3 grid' : 'hidden'} gap-3 sm:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] lg:items-end`}
       >
         <div className="flex-1">
@@ -183,7 +206,7 @@ export default function DateRangeFilter({
                     nextReturn = nextPickup;
                     setReturnDate(nextReturn);
                   }
-                  onRangeChange?.(nextPickup, nextReturn, pickupHour, returnHour);
+                  changeRange(nextPickup, nextReturn, pickupHour, returnHour);
                 }}
                 onClick={event => (event.currentTarget as HTMLInputElement & { showPicker?(): void }).showPicker?.()}
                 aria-label="Ngày nhận xe"
@@ -195,7 +218,7 @@ export default function DateRangeFilter({
               onChange={(event) => {
                 const nextHour = Number(event.target.value);
                 setPickupHour(nextHour);
-                onRangeChange?.(pickupDate, returnDate, nextHour, returnHour);
+                changeRange(pickupDate, returnDate, nextHour, returnHour);
               }}
               aria-label="Giờ nhận xe"
               className="h-12 rounded-xl border border-slate-200 bg-slate-50 px-2 text-sm font-semibold text-slate-900 outline-none focus:border-brand-400"
@@ -218,7 +241,7 @@ export default function DateRangeFilter({
                 value={returnDate}
                 onChange={event => {
                   setReturnDate(event.target.value);
-                  onRangeChange?.(pickupDate, event.target.value, pickupHour, returnHour);
+                  changeRange(pickupDate, event.target.value, pickupHour, returnHour);
                 }}
                 onClick={event => (event.currentTarget as HTMLInputElement & { showPicker?(): void }).showPicker?.()}
                 aria-label="Ngày trả xe"
@@ -230,7 +253,7 @@ export default function DateRangeFilter({
               onChange={(event) => {
                 const nextHour = Number(event.target.value);
                 setReturnHour(nextHour);
-                onRangeChange?.(pickupDate, returnDate, pickupHour, nextHour);
+                changeRange(pickupDate, returnDate, pickupHour, nextHour);
               }}
               aria-label="Giờ trả xe"
               className="h-12 rounded-xl border border-slate-200 bg-slate-50 px-2 text-sm font-semibold text-slate-900 outline-none focus:border-brand-400"
@@ -244,7 +267,9 @@ export default function DateRangeFilter({
             type="button"
             onClick={() => {
               void checkAvailability();
-              setMobileExpanded(false);
+              if (pickupDate && returnDate && calculateRentalBillingDays(pickupDate, pickupHour, returnDate, returnHour) > 0) {
+                setMobileExpanded(false);
+              }
             }}
             disabled={loading}
             className="inline-flex h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-brand-600 px-5 text-sm font-semibold text-white shadow-[0_10px_22px_rgba(13,22,71,0.16)] transition-colors hover:bg-brand-700 disabled:opacity-50 lg:flex-none"
@@ -265,7 +290,7 @@ export default function DateRangeFilter({
         </div>
       </div>
       {error && (
-        <p className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-red-50 px-3 py-1 text-xs font-semibold text-red-600">
+        <p role="status" className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-red-50 px-3 py-1 text-xs font-semibold text-red-600">
           <X className="h-3 w-3" />
           {error}
         </p>

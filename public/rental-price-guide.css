@@ -1,0 +1,74 @@
+.rental-price-guide {
+  margin: 24px 0;
+  padding: clamp(14px, 3vw, 24px);
+  border: 1px solid #dce1ee;
+  border-radius: 16px;
+  background: #f5f6fb;
+  color: #11163e;
+}
+
+.rental-price-guide h2 {
+  margin: 0 0 14px;
+  font-size: clamp(20px, 3vw, 26px);
+  line-height: 1.25;
+}
+
+.rental-price-guide form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.rental-price-guide label {
+  display: grid;
+  min-width: 0;
+  gap: 4px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #334155;
+}
+
+.rental-price-guide input,
+.rental-price-guide select,
+.rental-price-guide button {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 8px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background: #fff;
+  color: #11163e;
+  font: inherit;
+  font-size: 16px;
+}
+
+.rental-price-guide button {
+  grid-column: 1 / -1;
+  border-color: #11163e;
+  background: #11163e;
+  color: #fff;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.rental-price-guide :is(input, select, button, a):focus-visible {
+  outline: 2px solid #5856af;
+  outline-offset: 2px;
+}
+
+.rental-price-guide p {
+  margin: 10px 0;
+  color: #475569;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.rental-price-guide a {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  font-size: 14px;
+  font-weight: 700;
+}

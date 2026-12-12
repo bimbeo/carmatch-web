@@ -2,7 +2,7 @@ import { carnivalSeo } from '../src/data/carnivalSeo.mjs';
 import { AIRPORT_PATH } from '../src/data/airportTransfer.mjs';
 import { blogHubTitle, blogHubDescription, blogHubFaqItems, renderBlogHub } from '../server/blog/hub.js';
 import { refreshPriorityGuide } from '../server/blog/priority-guides.js';
-import { renderArticleBody, visibleArticleExcerpt } from '../server/blog/article-presentation.js';
+import { renderArticleBody, renderPriceGuideSchedule, visibleArticleExcerpt } from '../server/blog/article-presentation.js';
 import { blogArtworkSize, renderBlogCoverFigure } from '../server/blog/cover-presentation.js';
 import { createClient as createSupabaseClient } from '@supabase/supabase-js';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
@@ -5808,6 +5808,7 @@ function renderPost(post, contentIndex) {
         <p class="meta">${escapeHtml(postAuthor(post))}${post.publishedAt ? ` · ${escapeHtml(formatDate(post.publishedAt))}` : ''}${modifiedAt && modifiedAt !== post.publishedAt ? ` · Cập nhật ${escapeHtml(formatDate(modifiedAt))}` : ''}</p>
         ${excerpt ? `<p>${escapeHtml(excerpt)}</p>` : ''}
         ${renderBlogCoverFigure(post.editorialCover) || (post.mainImageUrl && !hasInlineBodyImages ? `<img class="hero" src="${escapeHtml(optimizedStaticImageUrl(post.mainImageUrl, 1200, 68))}" srcset="${escapeHtml(optimizedStaticImageSrcSet(post.mainImageUrl, [720, 960, 1200, 1600], 68))}" sizes="(min-width: 1024px) 760px, 100vw" alt="${escapeHtml(post.title)}" loading="eager" decoding="async" fetchpriority="high" width="1200" height="675" />` : '')}
+        ${renderPriceGuideSchedule(post)}
         ${renderArticleBody(post, articleBody)}
         ${renderInternalLinks(post, contentIndex)}
         ${renderPostCta(post)}

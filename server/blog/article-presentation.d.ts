@@ -5,3 +5,4 @@ export function rentalArticleAction(post: {
   ctaPrimaryUrl?: string;
 }): { href: string; label: string } | null;
 export function rentalArticleActionOffset(bodyHtml: string): number;
+export function renderPriceGuideSchedule(post: { slug: { current: string } }): string;

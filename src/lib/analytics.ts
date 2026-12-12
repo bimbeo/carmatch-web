@@ -150,6 +150,7 @@ export function trackEvent(eventName: string, payload: AnalyticsPayload = {}) {
     ...payload,
     page_location: window.location.origin + window.location.pathname,
     page_referrer: analyticsPagePath(document.referrer),
+    entry_path: attribution?.landing_page,
     page_path: airport ? AIRPORT_PATH : analyticsPagePath(String(payload.page_path ?? window.location.pathname)),
     blog_article: attribution?.blog_article,
   });

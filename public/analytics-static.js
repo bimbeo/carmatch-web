@@ -92,6 +92,7 @@
     if (url.origin !== location.origin) return;
     window.gtag('event', 'cm_cta_click', {
       action,
+      cta: action,
       page_location: pageLocation,
       page_path: location.pathname,
       target_path: url.pathname,

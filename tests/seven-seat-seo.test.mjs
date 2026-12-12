@@ -37,8 +37,11 @@ test('seven-seat hub answers price, luggage, model fit and total-cost decisions'
 
   assert.match(source, /car\.seats === 7 && car\.price > 0/);
   assert.match(source, /Math\.min\(\.\.\.sevenSeatCars\.map\(\(car\) => car\.price\)\)/);
-  assert.match(source, /to=\{`\/xe\/\$\{car\.slug\}`\}/);
-  assert.match(source, /to="\/xe\?seatFilter=7"/);
+  assert.match(source, /to=\{`\/xe\/\$\{car\.slug\}\$\{selectedQuery/);
+  assert.match(source, /rentalRange=\{pricedRange\}/);
+  assert.match(source, /availabilityChecked=\{hasLiveAvailability && car\.available\}/);
+  assert.match(source, /unavailableForRange=\{isBusy\(car\)\}/);
+  assert.match(source, /const fleetHref = `\/xe\?seatFilter=7\$\{selectedQuery/);
   assert.match(source, /to="\/thue-xe-dien-ha-noi"/);
   assert.doesNotMatch(source, /8 chỗ|8-seat/i);
 });
