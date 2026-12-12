@@ -1,3 +1,5 @@
+export const DELIVERY_FEE_PER_WAY = 100_000;
+
 export interface BookingPickupLocation {
   id: string;
   name: string;

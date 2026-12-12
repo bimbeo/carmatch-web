@@ -18,7 +18,7 @@ import {
   trackZaloClick,
 } from '@/lib/analytics';
 import { localRentalAreas } from '@/data/localRentalAreas';
-import { BOOKING_PICKUP_LOCATIONS, type BookingPickupLocation } from '@/data/bookingPickupLocations';
+import { BOOKING_PICKUP_LOCATIONS, DELIVERY_FEE_PER_WAY, type BookingPickupLocation } from '@/data/bookingPickupLocations';
 export { BOOKING_PICKUP_LOCATIONS } from '@/data/bookingPickupLocations';
 import {
   calculateRentalBillingDays,
@@ -26,6 +26,7 @@ import {
   DEFAULT_PICKUP_HOUR,
   DEFAULT_RETURN_HOUR,
   LATE_RETURN_FEE_PER_HOUR,
+  type RentalSchedule,
   formatRentalBillingDays,
 } from '@/lib/rentalDuration';
 import { supabase } from '@/lib/supabase';
@@ -117,7 +118,8 @@ export interface BookingOpenRequest {
   vehicleId: string;
   pickupDate?: string;
   customerNote?: string;
-  action?: 'calendar';
+  action?: 'calendar' | 'quote';
+  rentalSchedule?: RentalSchedule;
 }
 
 /**
@@ -567,7 +569,6 @@ const RETURN_HOURS = [7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 2
 // ─── Pickup locations ─────────────────────────────────────────────────────────
 export type DeliveryMode = 'self' | 'delivery' | 'airport';
 export type DeliveryDirection = 'pickup' | 'return' | 'roundtrip';
-const DELIVERY_FEE_PER_WAY = 100_000;
 const AIRPORT_DELIVERY_FEE_PER_WAY = 250_000;
 
 const DELIVERY_DIRECTION_OPTIONS: Array<{ value: DeliveryDirection; label: string }> = [
@@ -2079,6 +2080,16 @@ function StandardBookingWidget({
     const requestId = externalOpenRequest?.id ?? 0;
     const requestKey = `${externalOpenRequest?.vehicleId || ''}:${requestId}`;
     if (!requestId || externalOpenRequest?.vehicleId !== vehicleId || handledExternalOpenRequestRef.current === requestKey) return;
+    if (externalOpenRequest?.action === 'quote' && externalOpenRequest.rentalSchedule) {
+      handledExternalOpenRequestRef.current = requestKey;
+      const schedule = externalOpenRequest.rentalSchedule;
+      setPickupDate(schedule.pickupDate);
+      setReturnDate(schedule.returnDate);
+      setPickupHour(schedule.pickupHour);
+      setReturnHour(schedule.returnHour);
+      setHasSelectedSchedule(true);
+      return;
+    }
     if (externalOpenRequest?.action === 'calendar') {
       handledExternalOpenRequestRef.current = requestKey;
       openCalendar(true);
@@ -2129,6 +2140,7 @@ function StandardBookingWidget({
     externalOpenRequest?.id,
     externalOpenRequest?.customerNote,
     externalOpenRequest?.pickupDate,
+    externalOpenRequest?.rentalSchedule,
     externalOpenRequest?.source,
     externalOpenRequest?.vehicleId,
     hardConflicts.length,
