@@ -2,6 +2,8 @@ import { createHash } from 'node:crypto';
 import { mkdir, stat } from 'node:fs/promises';
 import path from 'node:path';
 import sharp from 'sharp';
+import { applyBlogCover } from '../server/blog/cover-art.js';
+import { blogArtworkImage } from '../server/blog/cover-presentation.js';
 
 const COVER_WIDTH = 1200;
 const COVER_HEIGHT = 630;
@@ -107,12 +109,13 @@ function findVehicleBackground(item, vehicles = [], allowGeneric = true) {
 
   const exact = candidates.find((vehicle) => haystack.includes(vehicle.key));
   if (exact) return exact.imageUrl;
+  if (!allowGeneric) return '';
 
   const normalized = normalizeSearchText(`${item.slug || item.path || ''} ${item.title || ''}`);
   if (/xe 7 cho/.test(normalized)) return candidates.find((vehicle) => Number(vehicle.seats) === 7)?.imageUrl || '';
   if (/xe 5 cho/.test(normalized)) return candidates.find((vehicle) => Number(vehicle.seats) === 5)?.imageUrl || '';
   if (/xe dien|vinfast/.test(normalized)) return candidates.find((vehicle) => /dien|electric/.test(normalizeSearchText(vehicle.fuelType)))?.imageUrl || '';
-  if (allowGeneric && /thue xe|danh sach xe|doi xe/.test(normalized)) return candidates[0]?.imageUrl || '';
+  if (/thue xe|danh sach xe|doi xe/.test(normalized)) return candidates[0]?.imageUrl || '';
   return '';
 }
 
@@ -172,7 +175,7 @@ function overlaySvg({ title, eyebrow, palette, hasPhoto }) {
 }
 
 async function generateCover(item, options) {
-  const { distDir, siteUrl, route, vehicles = [], destinations = [], sourceImageUrl = '' } = options;
+  const { distDir, siteUrl, route, vehicles = [], destinations = [], sourceImageUrl = '', allowGenericVehicle = true } = options;
   const slug = safeFileName(item.slug || item.path || item.title);
   const palette = palettes[stableIndex(slug, palettes.length)];
   const outputDir = path.join(distDir, route.replace(/^\/+/, ''));
@@ -180,9 +183,9 @@ async function generateCover(item, options) {
   const publicUrl = `${siteUrl}${route}/${slug}.jpg`;
   await mkdir(outputDir, { recursive: true });
 
-  const preferredBackground = findVehicleBackground(item, vehicles)
-    || findDestinationBackground(item, destinations)
-    || sourceImageUrl;
+  const preferredBackground = allowGenericVehicle
+    ? findVehicleBackground(item, vehicles) || findDestinationBackground(item, destinations) || sourceImageUrl
+    : findDestinationBackground(item, destinations) || findVehicleBackground(item, vehicles, false);
   const backgroundPath = await localAssetPath(preferredBackground, distDir, siteUrl);
   const overlay = overlaySvg({
     title: item.title,
@@ -203,33 +206,31 @@ async function generateCover(item, options) {
   return publicUrl;
 }
 
-async function generateMobileThumbnails(post, original, options) {
-  const { distDir, siteUrl, vehicles = [], destinations = [] } = options;
+async function generateMobileThumbnails(post, options) {
+  const { distDir, siteUrl } = options;
   const item = { ...post, slug: post.slug?.current || post.slug };
   const slug = safeFileName(item.slug || item.title);
-  const fleet = vehicles.filter(({ imageUrl }) => imageUrl);
-  const fallback = fleet.length ? fleet[stableIndex(slug, fleet.length)].imageUrl : '';
-  const choices = [
-    findVehicleBackground(item, vehicles, false),
-    findDestinationBackground(item, destinations),
-    original === options.brandSocialImage ? '' : original,
-    fallback,
-    post.mainImageUrl,
-  ];
-  for (const choice of choices) {
-    const photo = await localAssetPath(choice, distDir, siteUrl);
-    if (!photo) continue;
-    return Promise.all(BLOG_THUMBNAIL_WIDTHS.map(async (width) => {
-      const url = `${BLOG_THUMBNAIL_ROUTE}/${slug}-${width}.webp`;
-      await sharp(photo)
-        .rotate()
-        .resize(width, width * 3 / 4, { fit: 'cover', position: 'attention' })
-        .webp({ quality: 72 })
-        .toFile(path.join(distDir, url.slice(1)));
-      return { url, width };
-    }));
-  }
-  return [];
+  const photo = await localAssetPath(post.mainImageUrl, distDir, siteUrl);
+  if (!photo) return [];
+  return Promise.all(BLOG_THUMBNAIL_WIDTHS.map(async (width) => {
+    const url = `${BLOG_THUMBNAIL_ROUTE}/${slug}-${width}.webp`;
+    await sharp(photo)
+      .rotate()
+      .resize(width, width * 3 / 4, { fit: 'cover', position: 'attention' })
+      .webp({ quality: 72 })
+      .toFile(path.join(distDir, url.slice(1)));
+    return { url, width };
+  }));
+}
+
+async function generateEditorialSizes(post, { distDir, siteUrl }) {
+  const { file } = post.editorialCover;
+  const photo = await localAssetPath(post.mainImageUrl, distDir, siteUrl);
+  if (!photo) throw new Error(`Missing editorial artwork for ${post.slug.current}`);
+  await Promise.all([192, 384, 480, 768].map((width) => sharp(photo)
+    .resize({ width })
+    .webp({ quality: 76 })
+    .toFile(path.join(distDir, blogArtworkImage(file, width).slice(1)))));
 }
 
 export async function assignUniqueBlogCovers(posts = [], options = {}) {
@@ -241,10 +242,19 @@ export async function assignUniqueBlogCovers(posts = [], options = {}) {
 
   let generated = 0;
   let preserved = 0;
+  let curated = 0;
   const output = [];
   await mkdir(path.join(options.distDir, BLOG_THUMBNAIL_ROUTE.slice(1)), { recursive: true });
 
   for (const post of posts) {
+    const editorialPost = applyBlogCover(post, options.siteUrl);
+    if (editorialPost.editorialCover) {
+      await generateEditorialSizes(editorialPost, options);
+      output.push(editorialPost);
+      curated += 1;
+      continue;
+    }
+
     const source = post.mainImageUrl || '';
     const isGeneric = !source || source === options.brandSocialImage;
     const isRepeated = (sourceCounts.get(source) || 0) > 1;
@@ -252,18 +262,18 @@ export async function assignUniqueBlogCovers(posts = [], options = {}) {
     if (isGeneric || isRepeated) {
       mainImageUrl = await generateCover(
         { ...post, slug: post.slug?.current || post.slug },
-        { ...options, route: BLOG_COVER_ROUTE, sourceImageUrl: isGeneric ? '' : source },
+        { ...options, route: BLOG_COVER_ROUTE, allowGenericVehicle: false },
       );
       generated += 1;
     } else {
       preserved += 1;
     }
     const coveredPost = { ...post, mainImageUrl };
-    const mobileImages = await generateMobileThumbnails(coveredPost, source, options);
+    const mobileImages = await generateMobileThumbnails(coveredPost, options);
     output.push({ ...coveredPost, mobileImages });
   }
 
-  console.log(`[blog-cover-assets] Blog covers: ${generated} unique generated, ${preserved} original preserved`);
+  console.log(`[blog-cover-assets] Blog covers: ${curated} editorial, ${generated} fallback generated, ${preserved} original preserved`);
   return output;
 }
 

@@ -7,6 +7,8 @@ import sharp from 'sharp';
 
 import { deTemplateDirectAnswer } from '../server/blog/content-normalize.js';
 import { assignUniqueBlogCovers } from '../scripts/blog-cover-assets.mjs';
+import { applyBlogCover } from '../server/blog/cover-art.js';
+import { renderBlogCoverFigure } from '../server/blog/cover-presentation.js';
 
 test('direct answer normalization removes the repeated AI label and preserves paragraph classes', () => {
   const html = deTemplateDirectAnswer('<p class="lead"><strong>Câu trả lời ngắn:</strong> Nội dung hữu ích.</p>');
@@ -35,4 +37,20 @@ test('duplicate source images become unique 1200x630 editorial covers', async ()
     assert.equal(metadata.width, 1200);
     assert.equal(metadata.height, 630);
   }
+});
+
+test('curated pickup artwork replaces the generic indoor article photo and credits its source', () => {
+  const post = applyBlogCover({
+    slug: { current: 'giao-xe-vinhomes-ocean-park-hen-o-dau' },
+    mainImageUrl: 'https://www.carmatch.vn/old-cover.jpg',
+    bodyHtml: '<p>Chọn điểm hẹn.</p><figure><img alt="Ảnh thực tế Hyundai Creta trong danh mục Car Match" src="/old.webp"></figure><figure><img alt="Sơ đồ điểm hẹn" src="/diagram.webp"></figure>',
+  }, 'https://www.carmatch.vn');
+  assert.match(post.mainImageUrl, /\/generated\/blog-artwork\/giao-xe-vinhomes-ocean-park-hen-o-dau-\w+\.webp$/);
+  assert.deepEqual(post.mobileImages.map(({ width }) => width), [192, 384]);
+  assert.match(post.bodyHtml, /Chọn điểm hẹn.*Sơ đồ điểm hẹn/s);
+  assert.doesNotMatch(post.bodyHtml, /old\.webp/);
+  const figure = renderBlogCoverFigure(post.editorialCover);
+  assert.match(figure, /alt="Cầu Đông Tây tại khu đô thị Vinhomes Ocean Park"/);
+  assert.match(figure, /commons\.wikimedia\.org\/wiki\/File:/);
+  assert.match(figure, /creativecommons\.org/);
 });

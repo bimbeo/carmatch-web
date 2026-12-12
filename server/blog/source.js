@@ -1,6 +1,7 @@
 import { createClient as createSupabaseClient } from '@supabase/supabase-js';
 import { sanitizeBlogHtml } from './sanitize.js';
 import { refreshPriorityGuide } from './priority-guides.js';
+import { applyBlogCover } from './cover-art.js';
 
 const supabaseUrl = process.env.VITE_SUPABASE_URL || process.env.SUPABASE_URL || '';
 const supabaseKey = process.env.VITE_SUPABASE_ANON_KEY || process.env.SUPABASE_ANON_KEY || '';
@@ -70,7 +71,7 @@ function mapSupabasePostSummary(row) {
 }
 
 function mapSupabasePost(row) {
-  return refreshPriorityGuide({
+  const post = refreshPriorityGuide({
     ...mapSupabasePostSummary(row),
     updatedAt: row.updated_at || row.published_at || row.created_at,
     body: [],
@@ -89,6 +90,7 @@ function mapSupabasePost(row) {
     relatedVehicleLinks: normalizeRelatedVehicleLinks(row.related_vehicle_links),
     relatedPostSlugs: row.related_post_slugs || [],
   });
+  return applyBlogCover(post, 'https://www.carmatch.vn');
 }
 
 export async function fetchPostSummaries() {
@@ -101,7 +103,10 @@ export async function fetchPostSummaries() {
     .order('updated_at', { ascending: false });
 
   if (error) throw new Error(`Supabase blog fetch failed: ${error.message}`);
-  return (data || []).map(mapSupabasePostSummary);
+  return (data || []).map((row) => {
+    const { editorialCover, ...post } = applyBlogCover(mapSupabasePostSummary(row), 'https://www.carmatch.vn');
+    return editorialCover ? { ...post, editorialCover: { file: editorialCover.file } } : post;
+  });
 }
 
 async function fetchSupabasePosts() {

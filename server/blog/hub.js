@@ -1,3 +1,4 @@
+import { blogArtworkImage, blogArtworkSrcSet } from './cover-presentation.js';
 export const blogHubTitle = 'Kinh nghiệm thuê xe tự lái Hà Nội | Blog Car Match';
 export const blogHubDescription = 'Cẩm nang thuê xe tự lái Hà Nội: giấy tờ, đặt cọc, giá thuê, so sánh xe và chi phí đi tỉnh. Xem giá và lịch xe theo ngày nhận, trả.';
 
@@ -72,6 +73,7 @@ function isPublicImage(url) {
 function renderCardCover(post, imageUrl, imageSrcSet) {
   const cover = post.mainImageUrl;
   if (!isPublicImage(cover)) return '';
+  const editorialFile = post.editorialCover?.file;
 
   const mobileSrcSet = (post.mobileImages || [])
     .filter(({ url, width }) => isPublicImage(url) && Number.isInteger(width) && width > 0)
@@ -81,8 +83,9 @@ function renderCardCover(post, imageUrl, imageSrcSet) {
   const desktopSizes = '(min-width: 1240px) 380px, (min-width: 901px) 31vw, 48vw';
   const sizes = mobileSrcSet ? desktopSizes : `${mobileSizes}, ${desktopSizes}`;
   return `<picture class="cm-blog-thumb">
-    ${mobileSrcSet ? `<source media="(max-width: 580px)" type="image/webp" srcset="${escapeHtml(mobileSrcSet)}" sizes="${mobileSizes}" width="192" height="144">` : ''}
-    <img src="${escapeHtml(imageUrl(cover))}" srcset="${escapeHtml(imageSrcSet(cover))}" sizes="${sizes}" alt="" loading="lazy" decoding="async" width="720" height="405">
+    ${mobileSrcSet ? `<source media="(max-width: 580px)" type="image/webp" srcset="${escapeHtml(mobileSrcSet)}" sizes="${mobileSizes}" width="192" height="${editorialFile ? 108 : 144}">` : ''}
+    <img src="${escapeHtml(editorialFile ? blogArtworkImage(editorialFile, 480) : imageUrl(cover))}"
+      srcset="${escapeHtml(editorialFile ? blogArtworkSrcSet(editorialFile) : imageSrcSet(cover))}" sizes="${sizes}" alt="" loading="lazy" decoding="async" width="720" height="405">
   </picture>`;
 }
 

@@ -1,3 +1,4 @@
+import { blogArtworkSize, renderBlogCoverFigure } from './cover-presentation.js';
 import { blogHubTitle, blogHubDescription, blogHubFaqItems, renderBlogHub } from './hub.js';
 import { renderArticleBody, visibleArticleExcerpt } from './article-presentation.js';
 import { sanitizeBlogHtml } from './sanitize.js';
@@ -606,6 +607,8 @@ export function renderBlogPage(post) {
   const faqItems = extractFaqItems(bodyHtml);
   const hasInlineImages = /<img\b/i.test(bodyHtml);
   const modifiedAt = post.updatedAt || post.publishedAt;
+  const imageAlt = post.editorialCover?.alt || post.title;
+  const imageSize = post.editorialCover ? blogArtworkSize : post.mainImageUrl ? null : { width: 1200, height: 630, type: 'image/png' };
 
   return `<!doctype html>
 <html lang="vi">
@@ -627,13 +630,13 @@ export function renderBlogPage(post) {
     ${modifiedAt ? `<meta property="article:modified_time" content="${escapeHtml(modifiedAt)}" />` : ''}
     <meta property="article:publisher" content="https://www.facebook.com/carmatchvn" />
     <meta property="og:image" content="${escapeHtml(post.mainImageUrl || brandSocialImage)}" />
-    ${post.mainImageUrl ? '' : '<meta property="og:image:width" content="1200" /><meta property="og:image:height" content="630" /><meta property="og:image:type" content="image/png" />'}
-    <meta property="og:image:alt" content="${escapeHtml(post.title)}" />
+    ${imageSize ? `<meta property="og:image:width" content="${imageSize.width}" /><meta property="og:image:height" content="${imageSize.height}" /><meta property="og:image:type" content="${imageSize.type}" />` : ''}
+    <meta property="og:image:alt" content="${escapeHtml(imageAlt)}" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="${escapeHtml(title)}" />
     <meta name="twitter:description" content="${escapeHtml(description)}" />
     <meta name="twitter:image" content="${escapeHtml(post.mainImageUrl || brandSocialImage)}" />
-    <meta name="twitter:image:alt" content="${escapeHtml(post.title)}" />
+    <meta name="twitter:image:alt" content="${escapeHtml(imageAlt)}" />
     <script type="application/ld+json">${normalizeBrandText(JSON.stringify(structuredData(post, faqItems)))}</script>
     ${sharedStyles()}
     <style>
@@ -676,7 +679,7 @@ export function renderBlogPage(post) {
         <p class="meta">${escapeHtml(post.author || 'Car Match')}${post.publishedAt ? ` · ${escapeHtml(formatDate(post.publishedAt))}` : ''}${modifiedAt && modifiedAt !== post.publishedAt ? ` · Cập nhật ${escapeHtml(formatDate(modifiedAt))}` : ''}</p>
         ${excerpt ? `<p class="excerpt">${escapeHtml(excerpt)}</p>` : ''}
         ${renderToc(headings)}
-        ${post.mainImageUrl && !hasInlineImages ? `<img class="hero" src="${escapeHtml(image)}" srcset="${escapeHtml(optimizeImageSrcSet(post.mainImageUrl, [720, 960, 1200, 1600], 68))}" sizes="(min-width: 1024px) 760px, 100vw" alt="${escapeHtml(post.title)}" loading="eager" decoding="async" fetchpriority="high" width="1200" height="675" />` : ''}
+        ${renderBlogCoverFigure(post.editorialCover) || (post.mainImageUrl && !hasInlineImages ? `<img class="hero" src="${escapeHtml(image)}" srcset="${escapeHtml(optimizeImageSrcSet(post.mainImageUrl, [720, 960, 1200, 1600], 68))}" sizes="(min-width: 1024px) 760px, 100vw" alt="${escapeHtml(post.title)}" loading="eager" decoding="async" fetchpriority="high" width="1200" height="675" />` : '')}
         ${renderArticleBody(post, normalizeCustomerText(bodyHtml))}
         ${renderRelated(post)}
         ${renderCta(post)}
