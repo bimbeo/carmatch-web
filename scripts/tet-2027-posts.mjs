@@ -1,49 +1,19 @@
-function renderList(items) {
-  return `<ul>${items.map((item) => `<li>${item}</li>`).join('')}</ul>`;
-}
-
 function createTetPost(item, { siteUrl, brandSocialImage }) {
   const owner = item.audience === 'owner';
   const landingPath = owner ? '/hop-tac-chu-xe-cho-thue-tet' : '/thue-xe-tu-lai-tet-ha-noi';
-  const landingLabel = owner ? 'trang hợp tác chủ xe dịp Tết' : 'trang thuê xe tự lái Tết tại Hà Nội';
-  const process = owner
-    ? ['Gửi thông tin xe, hồ sơ cơ bản, khu vực đỗ và lịch rảnh.', 'Chờ Car Match kiểm tra điều kiện xe và nhu cầu phù hợp.', 'Đối chiếu phương án vận hành, giao nhận, chi phí và đối soát.', 'Chỉ ký và bàn giao khi các trách nhiệm đã được ghi bằng văn bản.']
-    : ['Gửi ngày nhận–trả, số người, hành lý, tuyến đi và khu vực nhận xe.', 'So sánh xe theo không gian thực tế, quãng đường và thói quen lái.', 'Nhận báo giá cùng điều kiện cho đúng xe và đúng khoảng ngày.', 'Kiểm tra giấy tờ, chụp tình trạng xe và giữ xác nhận khi giao nhận.'];
-
-  const bodyHtml = `<p><strong>Câu trả lời ngắn:</strong> ${item.answer}</p>
-    <p>Nội dung này giúp bạn ra quyết định cho mùa Tết 2027 nhưng không thay thế báo giá, hợp đồng hoặc xác nhận của một booking cụ thể. Nguồn xe, nhu cầu, giá và điều kiện có thể thay đổi theo mẫu xe, lịch thực tế và phương án hai bên thống nhất. Hãy dùng <a href="${landingPath}">${landingLabel}</a> làm trang bắt đầu và xác nhận lại bằng văn bản trước khi chuyển cọc hoặc bàn giao xe.</p>
-    <h2>Nên quyết định thế nào?</h2>
-    <p>${item.decision}</p>
-    <p>Một quyết định tốt phải trả lời được ba câu hỏi: lịch có đủ rõ để thực hiện không, tổng chi phí hoặc lợi ích có được tính trên cùng một cơ sở không, và ai chịu trách nhiệm nếu tình huống khác kế hoạch. Nếu một trong ba câu hỏi còn mơ hồ, nên bổ sung thông tin trước khi chốt.</p>
-    <h2>Checklist cần chuẩn bị</h2>
-    ${renderList(item.checklist)}
-    <p>Nên gửi các thông tin này trong cùng một cuộc trao đổi để tránh nhầm xe, nhầm ngày hoặc bỏ sót điều kiện. Ảnh chụp và tin nhắn cần giữ nguyên bản cho tới khi chuyến đi hoặc kỳ đối soát kết thúc.</p>
-    <h2>Quy trình đề xuất</h2>
-    ${renderList(process)}
-    <p>Car Match không coi việc gửi thông tin là cam kết xe chắc chắn được nhận khai thác hoặc chắc chắn còn trống. Trạng thái chỉ nên được xem là đã xác nhận khi có phản hồi gắn với đúng xe, đúng người, đúng khoảng thời gian và các điều kiện liên quan.</p>
-    <h2>Những rủi ro cần kiểm tra trước</h2>
-    ${renderList(item.risks)}
-    <p>Đặc biệt trong dịp cao điểm, không nên suy ra điều kiện từ một chuyến trước hoặc từ giá tham khảo trên bài viết. Nếu có thay đổi lịch, tuyến, người lái, điểm giao nhận hoặc thời gian trả, hãy báo sớm và chờ xác nhận mới.</p>
-    <h2>Cách Car Match hỗ trợ</h2>
-    <p>${owner
-      ? 'Car Match tiếp nhận hồ sơ xe và lịch rảnh, đánh giá khả năng phù hợp với nhu cầu, rồi trao đổi phương án vận hành và đối soát. Mức doanh thu chỉ có thể ước tính sau khi biết mẫu xe, tình trạng, lịch và điều kiện hợp tác; không có một mức cam kết chung cho mọi chủ xe.'
-      : 'Car Match tiếp nhận lịch trình, số người, hành lý và khu vực nhận xe để gợi ý nhóm xe phù hợp. Giá, tiền cọc, giới hạn km, giao nhận và điều kiện thay đổi lịch được xác nhận theo từng booking.'}</p>
-    <p>Khi cần kiểm tra trường hợp cụ thể, nhắn Zalo hoặc hotline 0971 163 290 và gửi đủ thông tin ngay từ đầu. Bạn cũng có thể xem <a href="/chinh-sach">chính sách thuê xe</a>, <a href="/faq">câu hỏi thường gặp</a> và <a href="/xe">danh sách xe</a> để đối chiếu trước.</p>
-    <h2>Câu hỏi thường gặp</h2>
-    ${item.faq.map(({ question, answer }) => `<h3>${question}</h3><p>${answer}</p>`).join('')}`;
 
   return {
     _id: `static-tet-2027-${item.slug}`,
     title: item.title,
     slug: { current: item.slug },
     publishedAt: item.publishedAt,
-    updatedAt: item.publishedAt,
+    updatedAt: '2026-12-12T00:00:00+07:00',
     excerpt: item.excerpt,
     mainImageUrl: brandSocialImage,
     categories: [owner ? 'Hợp tác chủ xe' : 'Thuê xe Tết'],
     author: 'Car Match',
     body: [],
-    bodyHtml,
+    bodyHtml: item.bodyHtml,
     seoTitle: item.seoTitle || item.title,
     seoDescription: item.excerpt,
     canonicalUrl: `${siteUrl}/blog/${item.slug}`,
@@ -66,101 +36,148 @@ const ownerPosts = [
   {
     title: 'Xe nhàn rỗi dịp Tết có nên cho thuê không?', slug: 'xe-nhan-roi-dip-tet-co-nen-cho-thue-khong', publishedAt: '2026-11-10T20:00:00+07:00',
     excerpt: 'Cách chủ xe đánh giá lịch rảnh, chi phí, rủi ro và hợp đồng trước khi quyết định cho thuê xe dịp Tết 2027.',
-    answer: 'Có thể cân nhắc nếu xe thực sự rảnh, hồ sơ đầy đủ, tình trạng tốt và bạn chấp nhận quy trình giao nhận, kiểm tra khách, theo dõi xe và đối soát. Không nên cho thuê chỉ vì thấy nhu cầu cao nếu lịch gia đình chưa chắc chắn hoặc trách nhiệm khi phát sinh chưa được ghi rõ.',
-    decision: 'Hãy so sánh lợi ích dự kiến với chi phí cơ hội khi không có xe sử dụng, công sức chuẩn bị và rủi ro vận hành. Chỉ tiếp tục khi lịch bàn giao–nhận lại có khoảng đệm, xe đủ điều kiện và hợp đồng mô tả được cách xử lý các tình huống thường gặp.',
-    checklist: ['Ngày xe rảnh và thời điểm phải nhận lại.', 'Đăng kiểm, bảo hiểm, giấy tờ và lịch bảo dưỡng.', 'Ảnh/video hiện trạng, km, nhiên liệu hoặc pin.', 'Điều kiện về tuyến, người lái, VETC và phụ kiện.'],
-    risks: ['Lịch gia đình thay đổi sau khi đã xác nhận khách.', 'Không có bằng chứng hiện trạng trước giao xe.', 'Chỉ nhìn doanh thu gộp mà bỏ qua chi phí và thời gian.', 'Điều khoản chậm trả, hư hỏng hoặc phạt nguội chưa rõ.'],
-    faq: [{ question: 'Xe chỉ rảnh vài ngày có hợp tác được không?', answer: 'Có thể gửi lịch để thẩm định, nhưng khả năng phù hợp phụ thuộc khoảng ngày, nhu cầu và điều kiện giao nhận.' }, { question: 'Car Match có cam kết thu nhập không?', answer: 'Không. Chỉ có thể ước tính sau khi thẩm định xe, lịch và phương án cụ thể.' }],
+    bodyHtml: `<p>Có thể cân nhắc cho thuê xe dịp Tết khi gia đình có <strong>một khoảng rảnh liền mạch</strong> và còn thời gian kiểm tra sau khi nhận lại. Hãy xác định ngày cần xe trước, rồi mới tính số ngày có thể mở lịch.</p>
+      <h2>Đánh dấu ngày phải giữ xe cho gia đình</h2>
+      <p>Trên <a href="/hop-tac-chu-xe-cho-thue-tet">trang hợp tác dịp Tết của Car Match</a>, bạn có thể đánh dấu ngày cho thuê, ngày giữ xe và ngày chưa quyết định. Ví dụ, nếu cần xe trọn mùng 1–3, hãy chọn mùng 4 làm ngày bắt đầu cân nhắc và ghi giờ sớm nhất có thể bàn giao. Nếu phải dùng xe sáng hôm sau, thống nhất giờ nhận lại đủ sớm để kiểm tra hiện trạng.</p>
+      <h2>So lợi ích dự kiến với việc giữ xe để dùng</h2>
+      <ul>
+        <li><strong>Thời gian:</strong> xe rảnh 5 ngày nhưng bạn chỉ có thể giao từ chiều ngày đầu và phải lấy lại sáng ngày cuối? Hãy báo cả hai giờ để Car Match kiểm tra khoảng sử dụng thực tế.</li>
+        <li><strong>Chi phí:</strong> so phần chủ xe có thể nhận với phí chuẩn bị, vệ sinh, việc đưa xe đến điểm hẹn và chi phí đi lại thay thế của gia đình.</li>
+        <li><strong>Điều kiện:</strong> thống nhất người giao nhận, cách ghi hiện trạng, thời hạn trả xe và xử lý nếu lịch thay đổi.</li>
+      </ul>
+      <p>Car Match xem mẫu xe, tình trạng, hồ sơ và khoảng ngày trước khi trao đổi phương án. Nếu lịch gia đình còn thay đổi, giữ những ngày chưa chắc trong lịch riêng và chỉ đề xuất khoảng đã chốt.</p>`,
     related: ['hop-tac-chu-xe-cho-thue-tet-can-gi', 'doanh-thu-xe-nhan-roi-dip-tet-tinh-the-nao'], audience: 'owner',
   },
   {
     title: 'Hợp tác chủ xe cho thuê Tết cần gì?', slug: 'hop-tac-chu-xe-cho-thue-tet-can-gi', publishedAt: '2026-11-10T19:50:00+07:00',
     excerpt: 'Checklist thông tin xe, hồ sơ, lịch rảnh và điều kiện chủ xe cần chuẩn bị khi gửi hợp tác cho thuê dịp Tết.',
-    answer: 'Tối thiểu cần thông tin chủ xe, mẫu xe và năm sản xuất, tình trạng hiện tại, hồ sơ xe, khu vực đỗ và lịch rảnh cụ thể. Sau bước kiểm tra sơ bộ, hai bên mới trao đổi phương án vận hành, giao nhận và đối soát.',
-    decision: 'Chuẩn bị thông tin đầy đủ ngay từ đầu giúp Car Match đánh giá đúng khả năng khai thác và tránh báo một phương án không phù hợp. Không che giấu lỗi xe, lịch bảo dưỡng hoặc ràng buộc giấy tờ vì chúng ảnh hưởng trực tiếp tới an toàn và hợp đồng.',
-    checklist: ['CCCD/thông tin liên hệ của chủ xe.', 'Đăng ký, đăng kiểm và bảo hiểm đang có.', 'Ảnh ngoại thất, nội thất, lốp và đồng hồ.', 'Lịch rảnh, khu vực đỗ và cách bàn giao chìa khóa.'],
-    risks: ['Hồ sơ hết hạn trong thời gian dự kiến khai thác.', 'Xe có cảnh báo kỹ thuật chưa được xử lý.', 'Lịch rảnh chỉ nói chung chung, không có giờ cụ thể.', 'Người ký hợp đồng không đủ quyền quyết định với xe.'],
-    faq: [{ question: 'Có cần mang xe đến ngay không?', answer: 'Nên gửi thông tin và ảnh để kiểm tra sơ bộ trước; lịch kiểm tra thực tế sẽ được thống nhất sau.' }, { question: 'Xe đang trả góp có gửi hợp tác được không?', answer: 'Cần kiểm tra quyền sử dụng, giấy tờ và các ràng buộc liên quan trước khi kết luận.' }],
+    bodyHtml: `<p>Để Car Match xem sơ bộ xe có phù hợp cho thuê Tết, hãy gửi <strong>mẫu xe, năm sản xuất, khu vực đang đỗ, tình trạng và khoảng ngày rảnh</strong>. Hồ sơ chính thức và lịch kiểm tra xe được trao đổi sau bước đầu.</p>
+      <h2>Thông tin cần gửi khi đăng ký</h2>
+      <ol>
+        <li>Ghi mẫu xe, phiên bản nếu biết, năm sản xuất, số chỗ và nhiên liệu. Thêm ảnh xe, khoang lái và ảnh đồng hồ km. Báo các lỗi hoặc cảnh báo đang có.</li>
+        <li>Chuẩn bị thông tin đăng ký xe, đăng kiểm và giấy tờ liên quan đến quyền giao xe. Nếu xe đứng tên người khác hoặc có ràng buộc, nêu rõ để Car Match hướng dẫn đối chiếu.</li>
+        <li>Trên <a href="/hop-tac-chu-xe-cho-thue-tet">trang đăng ký hợp tác Tết</a>, đánh dấu các khoảng rảnh thực tế và ghi giờ có thể giao. Nếu gia đình cần xe lại vào mùng 4, nhập giờ chậm nhất có thể nhận lại.</li>
+      </ol>
+      <h2>Sau khi gửi, chuẩn bị cho bước kiểm tra thực tế</h2>
+      <p>Đội ngũ xem hồ sơ, lịch và tình trạng trước khi trao đổi hình thức giao nhận, khoản chủ xe nhận và kỳ thanh toán. Ghi riêng lịch bảo dưỡng hoặc giấy tờ sắp đến hạn để hai bên xem chúng có trùng kỳ dự kiến cho thuê không.</p>
+      <p>Nếu có nhiều xe, gửi riêng thông tin và lịch của từng chiếc. Chỉ gửi ảnh giấy tờ theo hướng dẫn qua kênh đã xác nhận. Khi đã hẹn giao, chuẩn bị <a href="/blog/chu-xe-can-chuan-bi-gi-khi-ban-giao-xe-tet">biên bản hiện trạng và danh sách phụ kiện</a>.</p>`,
     related: ['xe-nhan-roi-dip-tet-co-nen-cho-thue-khong', 'chuan-bi-xe-truoc-khi-cho-thue-tet'], audience: 'owner',
   },
   {
     title: 'Cho thuê xe cá nhân ngày Tết có an toàn không?', slug: 'cho-thue-xe-ca-nhan-ngay-tet-co-an-toan-khong', publishedAt: '2026-11-10T19:40:00+07:00',
     excerpt: 'Các lớp kiểm soát giúp giảm rủi ro khi chủ xe cá nhân hợp tác cho thuê xe ngày Tết.',
-    answer: 'Không có phương án nào loại bỏ hoàn toàn rủi ro. Mức an toàn phụ thuộc vào việc xác minh người thuê, hợp đồng, đặt cọc, giới hạn sử dụng, biên bản hiện trạng, thiết bị theo dõi hợp pháp và quy trình hỗ trợ khi có sự cố.',
-    decision: 'Chỉ giao xe khi biết rõ ai nhận, ai được phép lái, xe đi trong phạm vi nào và bằng chứng nào dùng để đối soát. Nếu quy trình dựa chủ yếu vào trao đổi miệng hoặc không có biên bản hiện trạng, chủ xe nên dừng để hoàn thiện trước.',
-    checklist: ['Xác minh người thuê và người lái thực tế.', 'Hợp đồng gắn với đúng biển số và thời gian.', 'Biên bản, ảnh/video có mốc thời gian.', 'Đầu mối liên hệ khi có va chạm hoặc xe không vận hành.'],
-    risks: ['Giao xe cho người không có tên trong hồ sơ.', 'Tự thỏa thuận ngoài quy trình đã thống nhất.', 'Không quy định tuyến, km hoặc thời gian trả.', 'Sửa chữa phát sinh nhưng không giữ hóa đơn và bằng chứng.'],
-    faq: [{ question: 'Có GPS thì đã đủ an toàn chưa?', answer: 'Không. GPS chỉ là một công cụ; vẫn cần xác minh, hợp đồng, bàn giao và quy trình xử lý sự cố.' }, { question: 'Ảnh xe qua tin nhắn có đủ không?', answer: 'Nên có ảnh/video rõ từng khu vực và biên bản ghi nhận km, nhiên liệu/pin, phụ kiện, lỗi có sẵn.' }],
+    bodyHtml: `<p>Trước khi cho thuê xe cá nhân ngày Tết, hãy kiểm tra xem phương án có trả lời được ba vấn đề: <strong>ai được lái, hai bên chứng minh hiện trạng thế nào, ai xử lý nếu xe trả trễ hoặc có sự cố</strong>.</p>
+      <h2>Kiểm tra quy trình ở ba thời điểm</h2>
+      <ul>
+        <li><strong>Trước chuyến:</strong> thống nhất đầu mối xác minh người thuê, người lái, giới hạn sử dụng và nơi bàn giao. Hỏi rõ khoản nào là giữ lịch, khoản nào dùng để đối soát theo hợp đồng.</li>
+        <li><strong>Lúc giao:</strong> đối chiếu ảnh quanh xe, số km, pin hoặc xăng, vật dụng giao kèm. Chủ xe giữ một bản xác nhận có thời gian và đầu mối giao nhận.</li>
+        <li><strong>Khi có phát sinh:</strong> chốt ai nhận thông tin đầu tiên, ai trao đổi với khách, khi nào cần chủ xe duyệt và chứng từ nào dùng để đối chiếu.</li>
+      </ul>
+      <h2>Thử hỏi về một tình huống cụ thể</h2>
+      <p>Nếu phải lấy lại xe chiều mùng 5 để đưa gia đình đi, hãy hỏi trước phương án khi người thuê báo kẹt đường hoặc xe cần kiểm tra thêm. Chốt giờ phải nhận lại và bên có quyền đồng ý gia hạn. Car Match thảo luận phương án vận hành theo hồ sơ và lịch từng xe, nên đem yêu cầu này vào buổi tư vấn trước khi mở lịch.</p>
+      <p>Đọc <a href="/blog/hop-dong-hop-tac-cho-thue-xe-can-dieu-khoan-gi">các mục cần có trong thỏa thuận</a> khi so sánh tự cho thuê với nhờ Car Match hỗ trợ giao nhận và đối soát.</p>`,
     related: ['hop-dong-hop-tac-cho-thue-xe-can-dieu-khoan-gi', 'phat-nguoi-vetc-hu-hong-xe-hop-tac-xu-ly-the-nao'], audience: 'owner',
   },
   {
     title: 'Hợp đồng hợp tác cho thuê xe cần điều khoản gì?', slug: 'hop-dong-hop-tac-cho-thue-xe-can-dieu-khoan-gi', publishedAt: '2026-11-10T19:30:00+07:00',
     excerpt: 'Danh sách điều khoản chủ xe nên kiểm tra: lịch, giá, giao nhận, hư hỏng, phạt nguội, VETC và đối soát.',
-    answer: 'Hợp đồng cần xác định đúng chủ thể, xe, thời hạn, quyền sử dụng, cách tính doanh thu và chi phí, quy trình giao nhận, trách nhiệm với vi phạm–hư hỏng, chậm trả, bảo mật dữ liệu và chấm dứt hợp tác.',
-    decision: 'Đọc hợp đồng theo các tình huống xấu có thể xảy ra thay vì chỉ nhìn tỷ lệ doanh thu. Mỗi điều khoản quan trọng cần nêu bằng chứng dùng để xác định sự việc, thời hạn thông báo và cách hai bên đối soát.',
-    checklist: ['Thông tin xe, phụ kiện và tình trạng ban đầu.', 'Lịch khai thác, quyền từ chối và cách thay đổi lịch.', 'Doanh thu gộp, khoản khấu trừ và kỳ thanh toán.', 'Tai nạn, hư hỏng, phạt nguội, VETC và chậm trả.'],
-    risks: ['Dùng từ chung chung như “mọi chi phí” không có phạm vi.', 'Không có thời hạn xử lý phạt nguội phát sinh muộn.', 'Không nêu ai được phép ký biên bản nhận–trả.', 'Phụ lục xe và hiện trạng không đi kèm hợp đồng.'],
-    faq: [{ question: 'Có nên ký khi còn chỗ trống trong hợp đồng?', answer: 'Không. Các trường thông tin và phụ lục cần hoàn thiện, được đọc lại và mỗi bên giữ bản có giá trị đối chiếu.' }, { question: 'Tin nhắn có thay hợp đồng không?', answer: 'Tin nhắn có thể ghi nhận thay đổi cụ thể, nhưng không nên mặc định thay toàn bộ điều khoản đã ký.' }],
+    bodyHtml: `<p>Thỏa thuận hợp tác dịp Tết cần ghi theo <strong>đúng xe, thời điểm bàn giao và các khoản chủ xe sẽ đối soát</strong>. Hãy yêu cầu ghi bằng văn bản những điểm ảnh hưởng trực tiếp đến thời gian nhận lại xe và số tiền nhận được.</p>
+      <h2>Bốn nội dung nên đối chiếu trước khi ký</h2>
+      <div class="table-wrap"><table><thead><tr><th scope="col">Nội dung</th><th scope="col">Điểm cần chốt</th></tr></thead><tbody>
+      <tr><th scope="row">Lịch và quyền thay đổi</th><td>Biển số xe, giờ giao và nhận lại, ngày giữ cho gia đình, bên được xác nhận kéo dài lịch.</td></tr>
+      <tr><th scope="row">Phần chủ xe nhận</th><td>Cơ sở tính, khoản được khấu trừ, chứng từ kèm theo và ngày thanh toán.</td></tr>
+      <tr><th scope="row">Vận hành</th><td>Ai giao nhận, kiểm tra xe, giữ chìa khóa và liên hệ người thuê khi có vấn đề.</td></tr>
+      <tr><th scope="row">Sự cố và đối soát</th><td>Ai báo cho chủ xe, bằng chứng cần có, cách duyệt sửa chữa và cách xử lý khoản phát sinh.</td></tr>
+      </tbody></table></div>
+      <h2>Đưa lịch Tết đã chọn vào thỏa thuận</h2>
+      <p>Nếu lịch trên công cụ Car Match hiển thị hai khoảng rảnh cách nhau, ghi từng khoảng và giờ giao nhận thay vì gom thành một kỳ. Kèm biên bản để sau này đối chiếu ảnh, số km và phụ kiện của đúng xe. Nếu có nhiều xe, đối chiếu riêng mức thu, ngày rảnh và trách nhiệm của từng chiếc.</p>
+      <p>Về ETC, phạt nguội và hư hỏng, dùng <a href="/blog/phat-nguoi-vetc-hu-hong-xe-hop-tac-xu-ly-the-nao">mẫu đối chiếu theo chứng từ</a> để hỏi người phụ trách trước khi ký.</p>`,
     related: ['cho-thue-xe-ca-nhan-ngay-tet-co-an-toan-khong', 'phat-nguoi-vetc-hu-hong-xe-hop-tac-xu-ly-the-nao'], audience: 'owner',
   },
   {
     title: 'Doanh thu xe nhàn rỗi dịp Tết tính thế nào?', slug: 'doanh-thu-xe-nhan-roi-dip-tet-tinh-the-nao', publishedAt: '2026-11-10T19:20:00+07:00',
     excerpt: 'Công thức tính doanh thu ròng cho xe nhàn rỗi dịp Tết mà không dựa vào cam kết thu nhập chung.',
-    answer: 'Nên tính từ doanh thu của các ngày thực sự được xác nhận, trừ các khoản đã thỏa thuận như vận hành, giao nhận, vệ sinh, gửi xe hoặc chi phí khác. Không lấy giá một ngày nhân toàn bộ kỳ nghỉ nếu chưa có booking và lịch bàn giao cụ thể.',
-    decision: 'Lập ba kịch bản thận trọng, cơ sở và thuận lợi; mỗi kịch bản ghi số ngày có khách, giá áp dụng, khoản khấu trừ và thời điểm tiền được đối soát. Chỉ so sánh các phương án khi cùng dùng doanh thu ròng.',
-    checklist: ['Số ngày xe sẵn sàng và số ngày đã xác nhận.', 'Giá của từng booking, không chỉ giá niêm yết.', 'Danh mục chi phí và bên chịu từng khoản.', 'Kỳ đối soát, chứng từ và điều kiện giữ lại khoản chờ xử lý.'],
-    risks: ['Nhầm doanh thu gộp thành số tiền chủ xe nhận.', 'Không dự phòng ngày trống giữa hai chuyến.', 'Bỏ qua vệ sinh, giao nhận hoặc thời gian chuẩn bị.', 'Coi ước tính là cam kết thanh toán.'],
-    faq: [{ question: 'Có bảng giá chung cho mọi xe không?', answer: 'Không. Mẫu xe, tình trạng, lịch và nhu cầu thực tế khác nhau nên cần thẩm định riêng.' }, { question: 'Khi nào biết con số chính xác?', answer: 'Khi đã có điều kiện hợp tác và booking cụ thể; trước đó chỉ nên coi là kịch bản ước tính.' }],
+    bodyHtml: `<p>Khi tính tiền từ xe nhàn rỗi dịp Tết, hãy tách <strong>số ngày mở lịch</strong>, <strong>số ngày giả định có khách</strong> và <strong>số tiền chủ xe thực nhận sau đối soát</strong>. Đây là ba con số khác nhau.</p>
+      <h2>Một phép tính để đọc kết quả mô phỏng</h2>
+      <p>Công cụ trên <a href="/hop-tac-chu-xe-cho-thue-tet">trang hợp tác chủ xe</a> cho nhập giá ngày, số ngày dự kiến có khách và tỷ lệ chủ xe nhận. Ví dụ giả định: mở lịch 8 ngày, có khách 5 ngày, đơn giá 1.000.000đ/ngày và phần chủ xe 70%. Doanh thu gộp là 5.000.000đ, phần chủ xe trước chi phí là 3.500.000đ. Các số đầu vào dùng để minh họa phép tính và có thể tự đổi trên công cụ.</p>
+      <h2>Kiểm tra cả trường hợp ít ngày có khách</h2>
+      <p>Giữ nguyên đơn giá và tỷ lệ giả định rồi thử 3 ngày có khách. Phần chủ xe trước chi phí còn 2.100.000đ. So hai kết quả với phí chuẩn bị xe, giao nhận và chi phí riêng của bạn để biết khoảng nào đáng cân nhắc.</p>
+      <p>Khi Car Match xem hồ sơ xe và lịch rảnh, hỏi rõ căn cứ tính phần chủ xe, khoản nào được trừ, kỳ thanh toán và cách đối chiếu khi khách đổi lịch. Dùng số đã xác nhận trong hợp đồng cho quyết định cuối cùng.</p>`,
     related: ['xe-nhan-roi-dip-tet-co-nen-cho-thue-khong', 'uy-thac-xe-theo-ngay-hay-cho-thue-theo-thang'], audience: 'owner',
   },
   {
     title: 'Ủy thác xe theo ngày hay cho thuê theo tháng?', slug: 'uy-thac-xe-theo-ngay-hay-cho-thue-theo-thang', publishedAt: '2026-11-10T19:10:00+07:00',
     excerpt: 'So sánh ủy thác theo ngày và hợp tác theo thời hạn để chủ xe chọn theo nhu cầu sử dụng thực tế.',
-    answer: 'Ủy thác theo ngày phù hợp khi chủ xe vẫn cần dùng xe và có thể cập nhật lịch rảnh; hợp tác theo thời hạn phù hợp khi xe dư trong một khoảng liên tục và chủ xe muốn giảm việc tham gia vận hành. Phương án tốt nhất phụ thuộc lịch, không chỉ doanh thu dự kiến.',
-    decision: 'Nếu lịch gia đình biến động, ưu tiên phương án linh hoạt và chỉ mở những ngày chắc chắn. Nếu xe không dùng trong thời gian dài, so sánh phương án theo kỳ dựa trên quyền lấy lại xe, giới hạn km và trách nhiệm bảo dưỡng.',
-    checklist: ['Tần suất chủ xe cần lấy xe đột xuất.', 'Khả năng hỗ trợ giao nhận theo từng chuyến.', 'Khoảng thời gian xe có thể bàn giao liên tục.', 'Cách đối soát, quyền thay đổi lịch và chấm dứt.'],
-    risks: ['Mở lịch rồi hủy sát ngày khách nhận.', 'Cho thuê dài hạn nhưng không rõ quyền lấy lại xe.', 'So sánh tỷ lệ mà không so công việc phải làm.', 'Không quy định bảo dưỡng khi km tăng theo thời gian.'],
-    faq: [{ question: 'Có thể đổi hình thức sau Tết không?', answer: 'Có thể đề xuất, nhưng cần thẩm định và lập xác nhận hoặc hợp đồng phù hợp cho giai đoạn mới.' }, { question: 'Hình thức nào chắc chắn nhiều tiền hơn?', answer: 'Không có câu trả lời chung; cần tính theo xe, lịch, booking và chi phí thực tế.' }],
+    bodyHtml: `<p>Nếu gia đình cần lấy lại xe giữa các đợt nghỉ, hãy hỏi phương án mở theo <strong>từng khoảng ngày</strong>. Khi có thể bàn giao xe liên tục qua cả Tết và sau Tết, có thể xin báo giá theo tháng để so kỳ thanh toán, chi phí và thời gian xa xe.</p>
+      <h2>So theo hai lịch sử dụng thực tế</h2>
+      <div class="table-wrap"><table><thead><tr><th scope="col">Nếu xe chỉ rảnh từng đợt</th><th scope="col">Nếu xe rảnh liên tục</th></tr></thead><tbody>
+      <tr><td>Ghi giờ có thể giao và giờ cần nhận lại cho từng đợt. Kiểm tra thời gian chuẩn bị giữa hai lần bàn giao.</td><td>Ghi ngày lấy lại xe muộn nhất cho cả kỳ. Hỏi lịch kiểm tra, bảo dưỡng và cách xử lý khi cần lấy xe sớm.</td></tr>
+      <tr><td>Ước tính theo số ngày có chuyến, rồi tính thời gian giao nhận và vệ sinh từng lượt.</td><td>So khoản nhận theo kỳ với chi phí cố định, giới hạn sử dụng và các chi phí được phân bổ theo thỏa thuận.</td></tr>
+      </tbody></table></div>
+      <h2>Cách hỏi Car Match để nhận hai phương án dễ so</h2>
+      <p>Ví dụ, bạn cần giữ xe mùng 1–3 nhưng rảnh sau đó. Đánh dấu các ngày giữ xe trên lịch Tết. Sau đó gửi ngày có thể bàn giao theo tháng nếu cũng linh hoạt từ mùng 4. Hỏi tổng khoản chủ xe dự kiến nhận, khoản chi thuộc bên nào và thời điểm trả xe ở mỗi phương án.</p>
+      <p>Công cụ Tết phù hợp để thử số ngày có khách. Khi so với phương án thuê tháng, dùng lịch và điều kiện thực tế Car Match trao đổi cho đúng mẫu xe. Xem <a href="/blog/doanh-thu-xe-nhan-roi-dip-tet-tinh-the-nao">cách đọc doanh thu gộp và phần chủ xe</a> trước khi so.</p>`,
     related: ['doanh-thu-xe-nhan-roi-dip-tet-tinh-the-nao', 'hop-tac-chu-xe-cho-thue-tet-can-gi'], audience: 'owner',
   },
   {
     title: 'Xe nào phù hợp khai thác dịp Tết?', slug: 'xe-nao-phu-hop-khai-thac-dip-tet', publishedAt: '2026-11-10T19:00:00+07:00',
     excerpt: 'Tiêu chí đánh giá xe 5 chỗ, 7 chỗ và xe điện trước khi đưa vào phương án khai thác dịp Tết.',
-    answer: 'Xe phù hợp là xe hồ sơ hợp lệ, vận hành ổn định, lịch bảo dưỡng đảm bảo, nội ngoại thất đủ tốt và có nhóm nhu cầu phù hợp. Số chỗ hoặc thương hiệu không tự quyết định khả năng được nhận hợp tác.',
-    decision: 'Đánh giá xe theo an toàn, độ tin cậy, không gian, chi phí vận hành và khả năng hỗ trợ trên tuyến khách thường đi. Một mẫu xe hấp dẫn nhưng sắp đến kỳ bảo dưỡng hoặc lốp kém không nên đưa vào lịch cao điểm.',
-    checklist: ['Đăng kiểm, bảo hiểm và lịch bảo dưỡng.', 'Lốp, phanh, ắc quy/pin và đèn cảnh báo.', 'Điều hòa, khóa, camera và phụ kiện bàn giao.', 'Không gian ghế–cốp so với nhu cầu dự kiến.'],
-    risks: ['Chỉ kiểm tra vẻ ngoài mà bỏ qua kỹ thuật.', 'Không có chìa khóa dự phòng hoặc đầu mối cứu hộ.', 'Xe điện không có kế hoạch sạc giữa các chuyến.', 'Lịch bảo dưỡng trùng thời gian đã mở xe.'],
-    faq: [{ question: 'Xe cũ có thể hợp tác không?', answer: 'Cần thẩm định tình trạng và hồ sơ thực tế; đời xe không phải tiêu chí duy nhất.' }, { question: 'Xe điện có khó khai thác dịp Tết?', answer: 'Cần tính quãng đường, thời gian sạc và tuyến; phù hợp hay không phụ thuộc phương án cụ thể.' }],
+    bodyHtml: `<p>Car Match xem xe có phù hợp dịp Tết theo <strong>nhu cầu, tình trạng, hồ sơ và khoảng ngày rảnh</strong>. Hai xe cùng mẫu vẫn có thể phù hợp khác nhau nếu một xe rảnh xuyên Tết, xe còn lại chỉ giao được một khoảng ngắn.</p>
+      <h2>Mô tả chiếc xe để đội ngũ đánh giá đúng</h2>
+      <ul>
+        <li><strong>Xe 4–5 chỗ:</strong> ghi số chỗ thực tế, nhiên liệu, khu vực đỗ, ảnh cốp và nội thất. Đây là những thông tin dùng để so với nhu cầu đi phố hoặc nhóm nhỏ đi tỉnh.</li>
+        <li><strong>Xe 7 chỗ:</strong> bổ sung ảnh hàng ghế cuối và khoang hành lý khi ghế dựng. Xe phục vụ gia đình cần xem cả chỗ ngồi lẫn đồ mang theo.</li>
+        <li><strong>Xe điện:</strong> gửi tình trạng cổng sạc, phụ kiện đi kèm và cách bàn giao pin. Ghi các giới hạn hoặc cảnh báo gần đây để đội ngũ kiểm tra.</li>
+      </ul>
+      <h2>Đối chiếu lịch xe với đợt cao điểm</h2>
+      <p>Trang đối tác Tết của Car Match ưu tiên xem xe rảnh liên tục trong giai đoạn 04–10/02/2027. Nếu xe chỉ rảnh trước Tết, sau mùng 3 hoặc cần giữ một số ngày cho gia đình, chọn đúng khoảng còn lại. Việc đánh dấu lịch giúp đội ngũ xem xét phương án trước khi hẹn kiểm tra xe.</p>
+      <p>Nếu xe sắp bảo dưỡng hoặc giấy tờ đến hạn, nêu mốc cụ thể trong đăng ký. Xem <a href="/blog/chuan-bi-xe-truoc-khi-cho-thue-tet">các điểm cần kiểm tra trước khi mở lịch</a>.</p>`,
     related: ['chuan-bi-xe-truoc-khi-cho-thue-tet', 'xe-nhan-roi-dip-tet-co-nen-cho-thue-khong'], audience: 'owner',
   },
   {
     title: 'Chuẩn bị xe trước khi cho thuê Tết', slug: 'chuan-bi-xe-truoc-khi-cho-thue-tet', publishedAt: '2026-11-10T18:50:00+07:00',
     excerpt: 'Checklist kỹ thuật, vệ sinh, hồ sơ, phụ kiện và bằng chứng chủ xe cần chuẩn bị trước khi bàn giao xe dịp Tết.',
-    answer: 'Nên hoàn tất kiểm tra kỹ thuật, vệ sinh, hồ sơ, phụ kiện và biên bản hiện trạng trước ngày giao. Không chờ đến sát giờ mới xử lý lốp, phanh, ắc quy, pin, đèn cảnh báo hoặc giấy tờ sắp hết hạn.',
-    decision: 'Chốt một mốc kiểm tra trước chuyến và để khoảng đệm cho sửa chữa. Mọi lỗi đang tồn tại phải được xử lý hoặc ghi rõ; không nên giao xe với cảnh báo mà người thuê không hiểu.',
-    checklist: ['Áp suất và độ mòn lốp, lốp dự phòng/bộ vá.', 'Dầu, nước làm mát, phanh, đèn và gạt mưa.', 'Đăng ký, đăng kiểm, bảo hiểm và hướng dẫn xe.', 'Ảnh/video, km, nhiên liệu/pin, phụ kiện.'],
-    risks: ['Rửa xe che mất vết xước chưa chụp trước đó.', 'Thiếu cáp sạc, thẻ ETC hoặc dụng cụ đi kèm.', 'Không ghi lỗi nhỏ dẫn tới tranh cãi khi trả.', 'Bảo dưỡng quá sát giờ nhưng chưa chạy kiểm tra.'],
-    faq: [{ question: 'Có cần quay video không?', answer: 'Nên quay toàn cảnh và chụp chi tiết các vị trí dễ tranh cãi, kèm biên bản hiện trạng.' }, { question: 'Nên để bao nhiêu nhiên liệu hoặc pin?', answer: 'Theo mức hai bên thống nhất và ghi lại rõ khi giao để đối chiếu khi trả.' }],
+    bodyHtml: `<p>Trước khi mở lịch cho thuê Tết, hãy rà tình trạng vận hành, các mốc bảo dưỡng và phụ kiện trên xe. Dành thời gian xử lý vấn đề đã biết trước ngày hẹn với Car Match.</p>
+      <h2>Việc nên làm trước ngày kiểm tra xe</h2>
+      <ol>
+        <li>Đối chiếu lịch bảo dưỡng, đăng kiểm và hồ sơ còn áp dụng trong kỳ dự kiến. Báo trước nếu có mốc rơi giữa các ngày cho thuê.</li>
+        <li>Kiểm tra đèn báo, lốp, đèn chiếu sáng, gạt mưa và điều hòa. Nếu có cảnh báo, tiếng động lạ hoặc dấu hiệu rò rỉ, đưa xe đi kiểm tra chuyên môn rồi cập nhật tình trạng cho Car Match.</li>
+        <li>Lấy đồ riêng khỏi xe, sắp chìa khóa, giấy tờ xe và phụ kiện thực tế sẽ giao. Với xe điện, ghi rõ cáp hoặc thiết bị đi kèm.</li>
+      </ol>
+      <h2>Gửi các mốc thời gian cùng hồ sơ xe</h2>
+      <p>Nếu vừa đặt lịch kiểm tra xe tại xưởng, để lại khoảng đệm trước giờ bàn giao. Khi gửi hồ sơ hợp tác Tết, ghi khu vực đỗ, mốc hoàn thành bảo dưỡng và bất kỳ lưu ý nào ảnh hưởng đến việc sử dụng. Đội ngũ sẽ đối chiếu lịch và tình trạng trước khi trao đổi phương án nhận xe.</p>
+      <p>Sau khi xe sẵn sàng, chuyển sang <a href="/blog/chu-xe-can-chuan-bi-gi-khi-ban-giao-xe-tet">checklist chụp ảnh và ghi biên bản bàn giao</a>. Giữ hồ sơ sửa chữa có liên quan để đối chiếu nếu cần.</p>`,
     related: ['chu-xe-can-chuan-bi-gi-khi-ban-giao-xe-tet', 'xe-nao-phu-hop-khai-thac-dip-tet'], audience: 'owner',
   },
   {
     title: 'Phạt nguội, VETC, hư hỏng xe hợp tác xử lý thế nào?', slug: 'phat-nguoi-vetc-hu-hong-xe-hop-tac-xu-ly-the-nao', publishedAt: '2026-11-10T18:40:00+07:00',
     excerpt: 'Nguyên tắc bằng chứng và đối soát phạt nguội, VETC, hư hỏng khi xe được đưa vào hợp tác cho thuê.',
-    answer: 'Cần xử lý theo hợp đồng, dữ liệu thời gian sử dụng, biên bản giao nhận, ảnh/video và chứng từ thực tế. Không nên quy trách nhiệm chỉ dựa trên thời điểm thông báo vì phạt nguội có thể xuất hiện sau khi chuyến đã kết thúc.',
-    decision: 'Hợp đồng nên có thời hạn thông báo, cách giữ liên hệ với người thuê và quy trình xác minh cho từng loại chi phí. Với hư hỏng, cần so sánh hiện trạng trước–sau và chỉ sửa theo quy trình đã thống nhất, trừ trường hợp khẩn cấp bảo vệ người và tài sản.',
-    checklist: ['Mốc giờ nhận–trả và người lái đã xác nhận.', 'Ảnh/video trước–sau, km và dữ liệu hành trình hợp pháp.', 'Sao kê VETC, thông báo vi phạm hoặc hóa đơn sửa chữa.', 'Tin nhắn về sự cố và hướng dẫn đã được chấp thuận.'],
-    risks: ['Đối soát VETC chỉ bằng số dư đầu–cuối.', 'Sửa xe trước khi các bên ghi nhận tình trạng.', 'Không giữ liên hệ đủ lâu để xử lý phạt nguội.', 'Gộp hao mòn tự nhiên với hư hỏng do sự kiện cụ thể.'],
-    faq: [{ question: 'Phạt nguội đến muộn thì sao?', answer: 'Áp dụng quy trình và thời hạn đã thỏa thuận, đối chiếu thời gian vi phạm với lịch người thuê sử dụng xe.' }, { question: 'Ai quyết định nơi sửa xe?', answer: 'Phải theo hợp đồng và xác nhận của các bên; trường hợp khẩn cấp cần ưu tiên an toàn và giữ chứng từ.' }],
+    bodyHtml: `<p>Chủ xe nên thống nhất cách đối soát <strong>phí qua trạm, thông báo phạt nguội và hư hỏng</strong> trước khi giao xe Tết. Mỗi khoản cần chứng từ riêng và phải gắn với đúng chiếc xe, đúng chuyến và đúng mốc thời gian.</p>
+      <h2>Giữ bằng chứng nào cho từng khoản?</h2>
+      <div class="table-wrap"><table><thead><tr><th scope="col">Khoản cần đối soát</th><th scope="col">Thông tin để đối chiếu</th></tr></thead><tbody>
+      <tr><th scope="row">Phí qua trạm VETC</th><td>Lịch sử giao dịch, biển số và giờ qua trạm. So với khoảng thời gian xe được bàn giao.</td></tr>
+      <tr><th scope="row">Phạt nguội</th><td>Thông tin vi phạm, biển số, giờ và địa điểm trong thông báo. Giữ xác nhận giờ giao và trả vì thông báo có thể đến sau khi đã nhận lại xe.</td></tr>
+      <tr><th scope="row">Hư hỏng</th><td>Ảnh trước và sau ở cùng vị trí, biên bản, thông tin sự cố và báo giá sửa chữa nếu có.</td></tr>
+      </tbody></table></div>
+      <h2>Đặt đầu mối và mốc thông báo</h2>
+      <p>Trong buổi trao đổi hợp tác, hỏi Car Match ai tập hợp chứng từ, ai liên hệ người thuê, khi nào chủ xe cần xác nhận phương án và khoản nào sang kỳ đối soát tiếp theo. Khi có thông báo, lưu dữ liệu gốc và gửi cho đầu mối đã ghi trong hợp đồng. Nếu nhiều chuyến liền nhau, đối chiếu giờ và tình trạng xe của từng chuyến riêng.</p>
+      <p>Dùng <a href="/blog/hop-dong-hop-tac-cho-thue-xe-can-dieu-khoan-gi">danh sách điều khoản hợp tác</a> để ghi lại người phụ trách và cách chốt chi phí.</p>`,
     related: ['hop-dong-hop-tac-cho-thue-xe-can-dieu-khoan-gi', 'cho-thue-xe-ca-nhan-ngay-tet-co-an-toan-khong'], audience: 'owner',
   },
   {
     title: 'Chủ xe cần chuẩn bị gì khi bàn giao xe Tết?', slug: 'chu-xe-can-chuan-bi-gi-khi-ban-giao-xe-tet', publishedAt: '2026-11-10T18:30:00+07:00',
     excerpt: 'Quy trình bàn giao xe Tết: người nhận, giấy tờ, hiện trạng, phụ kiện, hướng dẫn và xác nhận cuối cùng.',
-    answer: 'Chủ xe cần chuẩn bị xe đúng tình trạng đã thống nhất, hồ sơ và phụ kiện đầy đủ, biên bản hiện trạng, ảnh/video và hướng dẫn các điểm đặc thù của xe. Chỉ giao chìa khóa cho đúng người đã được xác nhận.',
-    decision: 'Dành đủ thời gian để đối chiếu thay vì giao vội. Nếu người nhận, lịch hoặc tuyến khác thông tin đã duyệt, dừng bàn giao và yêu cầu xác nhận mới trước khi xe rời điểm giao.',
-    checklist: ['Đối chiếu người nhận và người được phép lái.', 'Ghi km, nhiên liệu/pin, VETC và cảnh báo.', 'Kiểm đủ chìa khóa, giấy tờ, cáp sạc, dụng cụ.', 'Ký/xác nhận biên bản và đầu mối hỗ trợ.'],
-    risks: ['Giao cho người đến thay nhưng chưa được khai báo.', 'Không thử khóa, camera hoặc các tính năng chính.', 'Bỏ qua vết xước nhỏ vì nghĩ không đáng kể.', 'Không thống nhất cách liên hệ khi xe có cảnh báo.'],
-    faq: [{ question: 'Bàn giao ở sảnh có cần biên bản không?', answer: 'Có. Địa điểm thuận tiện không làm giảm nhu cầu ghi nhận người nhận và hiện trạng.' }, { question: 'Có nên giữ bản chụp giấy tờ người thuê?', answer: 'Việc thu thập và lưu trữ phải theo quy trình hợp pháp, đúng mục đích và phạm vi cần thiết.' }],
+    bodyHtml: `<p>Chủ xe nên bàn giao cùng <strong>biên bản hiện trạng, ảnh có thể đối chiếu và danh mục phụ kiện</strong>. Đây là mốc đối chiếu khi nhận xe về, nhất là khi kỳ Tết có nhiều lượt giao nhận.</p>
+      <h2>Ghi theo đúng thứ tự tại điểm giao</h2>
+      <ol>
+        <li>Đối chiếu biển số, người trực tiếp nhận, ngày giờ, điểm bàn giao và giờ cần lấy lại xe.</li>
+        <li>Chụp bốn góc và nội thất. Ghi rõ vị trí vết xước đã có, tình trạng mâm lốp và các lưu ý đã báo khi thẩm định.</li>
+        <li>Chụp đồng hồ để lưu số km và mức nhiên liệu hoặc pin. Đếm chìa khóa, giấy tờ, cáp sạc và phụ kiện. Ghi ai giữ những gì.</li>
+        <li>Hai bên xác nhận biên bản và thống nhất cách cập nhật nếu thay đổi người nhận hoặc điểm trả.</li>
+      </ol>
+      <h2>Khi nhận lại xe, so theo biên bản lúc giao</h2>
+      <p>Hẹn điểm đủ sáng và có chỗ dừng để so ảnh, kiểm tra đồng hồ và đếm phụ kiện. Nếu có điểm khác, ghi nhận ngay trong buổi trả, kèm ảnh và người đã tiếp nhận thông tin. Chốt cách đối chiếu trong cùng cuộc trao đổi để tránh nhầm lịch của các chuyến khác.</p>
+      <p>Car Match và chủ xe thống nhất đầu mối giao nhận trước hợp tác. Nếu bạn có nhiều xe, lập bộ ảnh và biên bản riêng theo từng biển số.</p>`,
     related: ['chuan-bi-xe-truoc-khi-cho-thue-tet', 'hop-tac-chu-xe-cho-thue-tet-can-gi'], audience: 'owner',
   },
 ];
@@ -169,81 +186,115 @@ const customerPosts = [
   {
     title: 'Thuê xe tự lái Tết 2027 nên đặt trước bao lâu?', slug: 'thue-xe-tu-lai-tet-2027-nen-dat-truoc-bao-lau', publishedAt: '2026-11-10T18:20:00+07:00',
     excerpt: 'Mốc chuẩn bị thuê xe Tết 2027 theo độ chắc chắn của lịch, loại xe, số người và hành lý.',
-    answer: 'Nên bắt đầu tìm xe ngay khi ngày đi, số người và tuyến đã tương đối chắc chắn; xe 7 chỗ, xe có cốp lớn hoặc lịch dài nên kiểm tra sớm hơn. Không có một số ngày cố định bảo đảm còn xe, vì khả dụng phụ thuộc từng mẫu và khoảng thuê.',
-    decision: 'Đừng chỉ hỏi “còn xe không”. Hãy gửi đủ lịch, số người, hành lý và tuyến để nhận phương án đúng; sau đó đọc điều kiện đổi/hủy trước khi đặt cọc. Nếu lịch chưa chắc, hỏi rõ mức linh hoạt thay vì chốt một booking khó thay đổi.',
-    checklist: ['Ngày và giờ nhận–trả dự kiến.', 'Số người lớn, trẻ em và người lái.', 'Số vali lớn, xe đẩy hoặc đồ cồng kềnh.', 'Điểm đến, quãng đường và khu vực nhận xe.'],
-    risks: ['Chờ đủ mọi chi tiết mới bắt đầu kiểm tra xe.', 'Chọn xe theo ảnh mà không đối chiếu hành lý.', 'Chuyển cọc khi chưa có điều kiện đổi/hủy.', 'Mặc định giá ngày thường áp dụng cho cao điểm.'],
-    faq: [{ question: 'Đặt sớm có chắc chắn rẻ hơn không?', answer: 'Không nên mặc định. Lợi ích chính của việc kiểm tra sớm là có thêm lựa chọn và thời gian đọc điều kiện.' }, { question: 'Lịch chưa chốt có nên hỏi xe?', answer: 'Có thể hỏi phương án, nhưng cần nói rõ mức độ linh hoạt và chỉ đặt khi hiểu điều kiện thay đổi.' }],
+    bodyHtml: `<p>Hãy hỏi lịch xe Tết 2027 khi đã có khoảng ngày đi, số người và tuyến dự kiến. Với xe 7 chỗ, nhiều hành lý hoặc thuê xuyên Tết, nên hỏi ngay khi biết khung ngày để còn thời gian so phương án.</p>
+      <h2>Gửi lịch chính và lịch có thể đổi</h2>
+      <p>Nhập lịch âm hoặc dương trên trang thuê xe Tết. Nếu chưa chắc ngày về, ghi ngày trả sớm nhất và muộn nhất có thể. Nếu nhận ở Nội Bài, gửi nhà ga và giờ bay. Với khách về quê, kèm tuyến dự kiến, số vali và người lái để Car Match kiểm tra xe phù hợp.</p>
+      <h2>Chuyển cọc sau khi biết điều kiện của lịch</h2>
+      <p>Đối chiếu mẫu xe, giờ nhận trả, phí giao nhận và tổng giá. Nếu có thể phải đổi ngày, hỏi phần nào của lịch được điều chỉnh và khoản nào có thể phát sinh. Xem <a href="/blog/goi-thue-xe-tet-7-ngay-hay-10-ngay">cách so hai kỳ thuê</a> nếu còn cân nhắc thời lượng.</p>
+      <p>Khi nhận xác nhận lịch và chuẩn bị bàn giao, xem <a href="/blog/nhan-tra-xe-tu-lai-dip-tet-can-luu-y-gi">checklist ảnh, km và nhiên liệu khi nhận trả xe</a>.</p>`,
     related: ['goi-thue-xe-tet-7-ngay-hay-10-ngay', 'thue-xe-tet-ha-noi-di-tinh-can-bao-truoc-gi'], audience: 'customer',
   },
   {
     title: 'Gói thuê xe Tết 7 ngày hay 10 ngày?', slug: 'goi-thue-xe-tet-7-ngay-hay-10-ngay', publishedAt: '2026-11-10T18:10:00+07:00',
     excerpt: 'Cách so sánh kỳ thuê 7 ngày và 10 ngày theo lịch thực tế, giờ nhận trả, tổng km và điều kiện thay đổi.',
-    answer: 'Chọn theo khoảng thời gian thực sự cần xe và khoảng đệm hợp lý, không chọn chỉ vì tên gói. So sánh tổng tiền, giờ nhận–trả, km, phí trả muộn và khả năng gia hạn của đúng báo giá.',
-    decision: 'Lập lịch theo ngày giờ: đi, về, thăm họ hàng và ngày dự phòng. Nếu 7 ngày khiến giờ trả quá sát hoặc có nguy cơ gia hạn đắt và không còn xe, phương án dài hơn có thể dễ vận hành; nếu xe nằm im nhiều ngày, kỳ ngắn hơn hợp lý hơn.',
-    checklist: ['Ngày giờ xe bắt đầu thực sự cần dùng.', 'Ngày giờ có thể trả an toàn sau hành trình.', 'Tổng km và số ngày xe ít sử dụng.', 'Giá tổng, điều kiện gia hạn và trả sớm.'],
-    risks: ['So sánh đơn giá/ngày nhưng bỏ qua tổng tiền.', 'Không tính thời gian kẹt xe ngày về.', 'Mặc định có thể gia hạn sát giờ.', 'Thuê dài hơn nhưng không hỏi giới hạn km tổng.'],
-    faq: [{ question: 'Trả sớm có được hoàn tiền không?', answer: 'Phụ thuộc điều kiện booking; cần hỏi và nhận xác nhận trước khi đặt.' }, { question: 'Gia hạn một ngày có dễ không?', answer: 'Không chắc, vì xe có thể đã có lịch tiếp theo. Hãy báo sớm và chờ xác nhận.' }],
+    bodyHtml: `<p>Chọn 7 hay 10 ngày theo <strong>lịch cần dùng xe và giờ trả được</strong>. Nếu lịch về đã chắc, hỏi phương án kết thúc sớm hơn. Nếu còn chặng thăm họ hàng và giờ về khó đoán, hãy xin thêm báo giá cho phương án dài hơn để so tổng tiền.</p>
+      <h2>Dùng mốc âm lịch để gửi hai phương án</h2>
+      <p>Lịch chọn xe Tết của Car Match hiển thị cả âm lẫn dương. Mùng 1 Tết 2027 là 06/02. Ví dụ, cùng nhận lúc 8 giờ ngày 04/02 (28 Chạp), bạn có thể hỏi báo giá trả lúc 20 giờ ngày 10/02 (mùng 5) và một phương án trả muộn thêm ba ngày. Nhãn “7 ngày” hoặc “10 ngày” chỉ để so nhu cầu. Số ngày tính tiền và việc nhận lịch cần xác nhận theo giờ cụ thể.</p>
+      <h2>Đọc hai báo giá trên cùng cơ sở</h2>
+      <ol>
+        <li>Giữ cùng mẫu xe và điểm nhận trả ở cả hai phương án. So <strong>tổng giá</strong> bên cạnh đơn giá, cọc giữ lịch và phần còn lại.</li>
+        <li>Hỏi tổng km bao gồm, đơn giá vượt và phí từng chiều giao nhận.</li>
+        <li>Kiểm tra điều kiện gia hạn và trả sớm trước khi đặt. Nếu xe có lịch sau, Car Match cần kiểm tra trước khi chấp thuận kéo dài.</li>
+      </ol>
+      <p>Nếu chỉ cần thêm vài giờ do đường đông, hỏi cụ thể giờ trả và khoản tính thêm theo xác nhận. Dùng <a href="/thue-xe-tu-lai-tet-ha-noi">lịch Tết của Car Match</a> để gửi cả hai ngày trả trước khi chốt.</p>`,
     related: ['thue-xe-tu-lai-tet-2027-nen-dat-truoc-bao-lau', 'nhan-tra-xe-tu-lai-dip-tet-can-luu-y-gi'], audience: 'customer',
   },
   {
     title: 'Thuê xe về quê ăn Tết nên chọn xe nào?', slug: 'thue-xe-ve-que-an-tet-nen-chon-xe-nao', publishedAt: '2026-11-10T18:00:00+07:00',
     excerpt: 'Chọn xe về quê ăn Tết theo số người, hành lý, quãng đường, loại đường và kinh nghiệm người lái.',
-    answer: 'Chọn xe theo số người cộng với hành lý và tuyến thực tế. Xe 5 chỗ phù hợp nhóm nhỏ, hành lý gọn; xe 7 chỗ phù hợp nhóm đông hơn nhưng phải kiểm tra cốp khi dùng đủ hàng ghế. Người lái nên ưu tiên mẫu xe quen điều khiển.',
-    decision: 'Lập danh sách người và hành lý trước, sau đó kiểm tra không gian cốp, ghế trẻ em, quãng đường và loại đường. Không nâng hạng chỉ vì “xe to tốt hơn” nếu người lái không quen kích thước hoặc điểm đỗ ở quê hạn chế.',
-    checklist: ['Số người ngồi thực tế ở từng chặng.', 'Vali, quà Tết, xe đẩy và ghế trẻ em.', 'Đường cao tốc, quốc lộ, đèo hoặc đường làng.', 'Nhiên liệu/sạc, điểm dừng và người lái thay.'],
-    risks: ['Dùng đủ 7 ghế rồi mới phát hiện cốp không đủ.', 'Xếp hành lý che kính hoặc không cố định.', 'Chọn xe điện nhưng không kiểm tra điểm sạc.', 'Chọn xe quá lớn so với kỹ năng và chỗ đỗ.'],
-    faq: [{ question: '5 người có nên thuê xe 7 chỗ?', answer: 'Có thể hợp lý khi nhiều hành lý, nhưng cần kiểm tra cấu hình ghế–cốp và tổng chi phí.' }, { question: 'Đi đường đèo cần ưu tiên gì?', answer: 'Ưu tiên tình trạng xe tốt, người lái quen, lốp/phanh đảm bảo và lịch dừng nghỉ hợp lý.' }],
+    bodyHtml: `<p>Hãy chọn xe về quê theo <strong>đoạn đường khó nhất và chỗ đỗ nhỏ nhất</strong> trong chuyến đi. Sau đó kiểm tra số ghế, số vali và người trong nhà sẽ lái mẫu xe đó.</p>
+      <h2>Ưu tiên gì theo đường về quê?</h2>
+      <ul>
+        <li><strong>Chủ yếu cao tốc, về tới nhà có đường vào hẹp:</strong> gửi ảnh ngõ và khoảng trống để quay đầu. Với 4–5 người, so <a href="/xe/mazda-3-2018">Mazda 3</a> và <a href="/xe/hyundai-creta-2025">Hyundai Creta</a> theo hành lý, đường tiếp cận và mẫu xe người lái đã quen.</li>
+        <li><strong>Chuyến dài cùng cả gia đình:</strong> xem các mẫu 7 chỗ, kiểm tra hàng ghế cuối và chọn điểm nghỉ cho hành khách. Đọc <a href="/blog/thue-xe-tet-cho-gia-dinh-5-7-nguoi">cách bố trí ghế cho 5–7 người</a> nếu có người lớn tuổi hoặc ghế trẻ em.</li>
+        <li><strong>Đi xe điện và ở lại qua đêm:</strong> đối chiếu chỗ sạc trong lượt về. Chọn xe sau khi biết bạn có thể dừng sạc vào lúc nào.</li>
+      </ul>
+      <h2>Từ phương án xe đến lịch nhận</h2>
+      <p>Trên <a href="/thue-xe-tu-lai-tet-ha-noi">trang chọn xe Tết</a>, nhập giờ nhận và trả rồi chọn khu vực nhận. Nếu lấy xe sau khi xuống máy bay, gửi nhà ga và giờ bay để hẹn phương án Nội Bài. Nếu nhận tại nhà, gửi điểm dừng dễ kiểm tra xe và khu vực sẽ trả, nhất là khi hai nơi khác nhau.</p>
+      <p>Khi có hai mẫu phù hợp, xin hai báo giá theo <strong>cùng khung giờ và nơi giao nhận</strong>. Lúc đó mới dễ đối chiếu tổng tiền, giới hạn km và chi phí thay đổi nếu chuyến về kéo dài.</p>`,
     related: ['thue-xe-tet-cho-gia-dinh-5-7-nguoi', 'thue-xe-tet-co-nhieu-hanh-ly-chon-xe-nao'], audience: 'customer',
   },
   {
     title: 'Thuê xe Tết cho gia đình 5–7 người', slug: 'thue-xe-tet-cho-gia-dinh-5-7-nguoi', publishedAt: '2026-11-10T17:50:00+07:00',
     excerpt: 'Cách chọn xe 7 chỗ dịp Tết cho gia đình 5–7 người dựa trên ghế, cốp, trẻ em và hành trình.',
-    answer: 'Gia đình 5–7 người thường nên so sánh xe 7 chỗ, nhưng cần xem không gian khi dùng hàng ghế ba và số vali thực tế. Với 7 người cùng nhiều hành lý, số ghế trên giấy chưa đủ để kết luận xe phù hợp.',
-    decision: 'Yêu cầu ảnh hoặc thông tin cấu hình ghế–cốp của đúng mẫu xe. Tính cả ghế trẻ em, người lớn tuổi và nhu cầu lên xuống; một xe rộng hơn có thể giảm mệt mỏi trên chuyến dài nhưng phải phù hợp người lái.',
-    checklist: ['Tuổi và thể trạng của từng hành khách.', 'Số ghế trẻ em hoặc người cần hỗ trợ.', 'Vali lớn, túi mềm và quà mang theo.', 'Số chặng dài, người lái và chỗ đỗ.'],
-    risks: ['Để người lớn ngồi hàng ba quá lâu mà không dừng.', 'Không thử cách xếp hành lý trước chuyến.', 'Chỉ nhìn “7 chỗ” mà bỏ qua tải và cốp.', 'Không hỏi phụ kiện ghế trẻ em có sẵn hay không.'],
-    faq: [{ question: 'Xe 7 chỗ nào cũng chở 7 người và vali như nhau?', answer: 'Không. Kích thước hàng ghế ba và cốp khác nhau đáng kể giữa các mẫu.' }, { question: 'Có nên gập một ghế để tăng cốp?', answer: 'Chỉ khi vẫn đủ chỗ ngồi hợp pháp, an toàn cho toàn bộ hành khách.' }],
+    bodyHtml: `<p>Khi thuê xe Tết cho gia đình 5–7 người, hãy đếm cả người lái, trẻ em và số vị trí cần gắn ghế trẻ em. Với 6–7 người, ưu tiên xem xe 7 chỗ và hỏi trước hai điểm: <strong>ai sẽ ngồi hàng cuối</strong> và <strong>còn chỗ cho hành lý sau khi dựng đủ ghế hay không</strong>.</p>
+      <h2>Chọn cấu hình ghế theo người đi</h2>
+      <div class="table-wrap"><table><thead><tr><th scope="col">Nhóm đi</th><th scope="col">Việc cần xác nhận trước khi đặt</th></tr></thead><tbody>
+      <tr><th scope="row">5 người, đồ gọn</th><td>So xe 5 chỗ và 7 chỗ. Nếu có ghế trẻ em, kiểm tra chỗ ngồi của người lớn còn lại ở hàng sau.</td></tr>
+      <tr><th scope="row">6 người, có người lớn tuổi</th><td>Chọn vị trí dễ lên xuống và kiểm tra lối vào hàng cuối khi ghế trẻ em đã gắn.</td></tr>
+      <tr><th scope="row">7 người, nhiều vali</th><td>Yêu cầu ảnh sau hàng ghế cuối khi dựng đủ. Cân nhắc đổi phương án nếu vali vượt chỗ chứa.</td></tr>
+      </tbody></table></div>
+      <h2>So xe 7 chỗ đang có trên Car Match</h2>
+      <p>Trang thuê Tết cho phép lọc xe 7 chỗ và chọn hai mẫu để so sánh. Có thể bắt đầu với <a href="/xe/mitsubishi-xpander-2023">Xpander</a>, <a href="/xe/vinfast-limo-green-2025">Limo Green</a> hoặc <a href="/xe/kia-carnival">Carnival</a>, rồi gửi sơ đồ chỗ ngồi và số đồ cho đội tư vấn kiểm tra. Nếu cần ghế trẻ em, xác nhận khả năng lắp và phương án chuẩn bị trước ngày giao xe.</p>
+      <p>Với gia đình có cả trẻ nhỏ và người lớn tuổi, nhờ đội giao xe chỉ cách ra vào hàng cuối khi bàn giao. Dùng <a href="/blog/thue-xe-tet-co-nhieu-hanh-ly-chon-xe-nao">hướng dẫn đo hành lý</a> nếu chưa biết khoang đồ có đủ.</p>`,
     related: ['thue-xe-ve-que-an-tet-nen-chon-xe-nao', 'thue-xe-tet-co-nhieu-hanh-ly-chon-xe-nao'], audience: 'customer',
   },
   {
     title: 'Thuê xe Tết có nhiều hành lý chọn xe nào?', slug: 'thue-xe-tet-co-nhieu-hanh-ly-chon-xe-nao', publishedAt: '2026-11-10T17:40:00+07:00',
     excerpt: 'Chọn xe Tết khi có nhiều vali và quà: đo hành lý, kiểm tra cốp, ghế và cách xếp an toàn.',
-    answer: 'Hãy đếm và ước lượng kích thước hành lý trước khi chọn xe. Nhóm ít người nhưng nhiều vali có thể cần xe cốp lớn; nhóm 7 người không nên mặc định một xe 7 chỗ vẫn đủ chỗ cho toàn bộ hành lý.',
-    decision: 'Gửi số vali lớn, túi xách, xe đẩy và đồ cồng kềnh cho Car Match. Ưu tiên xếp hành lý trong cốp, dưới tấm che và được cố định; không để đồ nặng tự do trong khoang hành khách.',
-    checklist: ['Số vali theo cỡ cabin/lớn.', 'Túi mềm, thùng quà và đồ dễ vỡ.', 'Ghế trẻ em, xe đẩy hoặc thiết bị y tế.', 'Khả năng gập ghế mà vẫn đủ chỗ ngồi.'],
-    risks: ['Xếp đồ cao che kính sau.', 'Đặt vật nặng trên ghế không cố định.', 'Đến giờ nhận mới mang thêm hành lý.', 'Gập ghế làm thiếu vị trí ngồi an toàn.'],
-    faq: [{ question: 'Có thể buộc đồ trên nóc xe không?', answer: 'Không tự ý. Cần đúng giá nóc, giới hạn tải, cách cố định và được xác nhận cho đúng xe.' }, { question: 'Túi mềm có giúp tiết kiệm chỗ không?', answer: 'Thường linh hoạt hơn vali cứng, nhưng vẫn phải xếp chắc chắn và không che tầm nhìn.' }],
+    bodyHtml: `<p>Để chọn xe Tết chở nhiều đồ, hãy đo món lớn nhất rồi kiểm tra cốp ở <strong>cấu hình ghế sẽ dùng</strong>. Số ghế của xe chỉ cho biết chỗ ngồi. Miệng cốp, chiều sâu khi dựng hàng ghế và hình dáng đồ mới quyết định cách xếp.</p>
+      <h2>Gửi danh sách hành lý như thế nào?</h2>
+      <p>Gửi cho Car Match số người, số vali cứng, túi mềm, thùng quà và kích thước xe đẩy khi gấp. Đo dài × rộng × cao của vật lớn, kể cả bánh và tay nắm. Ví dụ, một nhóm 5 người mang hai vali lớn và một xe đẩy nên gửi cả ảnh xe đẩy đã gấp để đội ngũ đối chiếu với vị trí ghế cần giữ.</p>
+      <h2>So hai xe bằng cùng một danh sách đồ</h2>
+      <ul>
+        <li><strong>Đi 4–5 người:</strong> thử xem cốp của <a href="/xe/vinfast-vf5-2024">VinFast VF5</a> hoặc <a href="/xe/hyundai-creta-2025">Hyundai Creta</a>. Hỏi kích thước miệng và chiều sâu cốp khi đủ người ngồi.</li>
+        <li><strong>Đi 6–7 người:</strong> nhờ kiểm tra <a href="/xe/vinfast-limo-green-2025">Limo Green</a> và <a href="/xe/kia-carnival">Carnival</a> với hàng ghế cuối dựng. Có thể tham khảo <a href="/blog/limo-green-cho-duoc-bao-nhieu-vali">cách đo vali cho Limo Green</a> trước khi gửi danh sách.</li>
+      </ul>
+      <p>Khi nhận xe, thử xếp món cồng kềnh trước. Giữ đủ ghế và dây an toàn, đặt đồ nặng thấp và cố định để hạn chế xô lệch. Nếu cửa cốp khó đóng, đổi sang túi mềm cho đồ nhẹ hoặc cân nhắc chia đồ theo xe thứ hai khi vẫn có nhiều hành khách.</p>`,
     related: ['thue-xe-tet-cho-gia-dinh-5-7-nguoi', 'thue-xe-ve-que-an-tet-nen-chon-xe-nao'], audience: 'customer',
   },
   {
     title: 'Thuê xe điện đi Tết có phù hợp không?', slug: 'thue-xe-dien-di-tet-co-phu-hop-khong', publishedAt: '2026-11-10T17:30:00+07:00',
     excerpt: 'Cách quyết định thuê xe điện đi Tết theo quãng đường, điểm sạc, thời gian dừng và phương án dự phòng.',
-    answer: 'Phù hợp khi quãng đường, điểm sạc và thời gian dừng được lên kế hoạch, người lái hiểu cách sử dụng xe và có phương án dự phòng. Không nên chọn chỉ dựa trên tầm hoạt động quảng cáo hoặc giả định mọi trạm sạc đều trống.',
-    decision: 'Tính phạm vi theo xe thực tế, tải, tốc độ, thời tiết và điều hòa; lập điểm sạc chính và dự phòng. Với lịch di chuyển dày hoặc tuyến xa nơi sạc, xe xăng có thể đơn giản hơn dù chi phí năng lượng khác.',
-    checklist: ['Dung lượng/tầm hoạt động hiển thị khi nhận.', 'Ứng dụng, cổng sạc và cáp đi kèm.', 'Điểm sạc chính, dự phòng và thời gian chờ.', 'Kế hoạch nếu trạm lỗi, đông hoặc tuyến thay đổi.'],
-    risks: ['Dựa vào con số quảng cáo thay vì xe thực tế.', 'Đến trạm với mức pin quá thấp và không có dự phòng.', 'Không tính thời gian chờ trong lịch Tết.', 'Trả xe sai mức pin đã thỏa thuận.'],
-    faq: [{ question: 'Đi tỉnh bằng xe điện có được không?', answer: 'Có thể nếu đúng xe được chấp thuận cho tuyến và kế hoạch sạc khả thi.' }, { question: 'Ai trả phí sạc?', answer: 'Theo điều kiện booking; cần xác nhận cách ghi nhận và mức pin khi nhận–trả.' }],
+    bodyHtml: `<p>Xe điện phù hợp cho chuyến Tết khi bạn chốt được <strong>nơi sạc trước lúc về và một trạm dự phòng</strong>. Với lịch có nhiều chặng nối tiếp hoặc không thể chừa thời gian sạc, hãy so thêm xe xăng trong danh sách Car Match.</p>
+      <h2>Lập kế hoạch sạc theo từng chặng</h2>
+      <ol>
+        <li>Tính quãng đường lượt đi, lượt về và những chặng thăm nhà người thân. Dùng <a href="/lap-ke-hoach-chuyen-di">công cụ lập chuyến đi</a> để lên mốc dừng.</li>
+        <li>Kiểm tra trạm hợp với đúng xe trên ứng dụng của mạng sạc. Xem lối vào và khung giờ có thể sử dụng. Đặt một điểm dự phòng mà bạn có thể đến trước khi pin xuống thấp.</li>
+        <li>Giữ khoảng nghỉ đủ linh hoạt nếu trạm chính đông hoặc đổi tuyến. Kiểm tra lại trạm trước ngày đi và trước khi rời điểm dừng dài.</li>
+      </ol>
+      <h2>Hỏi Car Match gì trước khi nhận xe điện?</h2>
+      <p>Trong đội xe có <a href="/xe/vinfast-vf3-2025">VF3 4 chỗ</a>, <a href="/xe/vinfast-vf5-2024">VF5 5 chỗ</a> và <a href="/xe/vinfast-limo-green-2025">Limo Green 7 chỗ</a>. Hãy gửi số người, hành lý và tuyến để chọn đúng xe. Khi bàn giao, chụp phần trăm pin lúc nhận. Nhờ hướng dẫn cổng sạc, ứng dụng, cách ghi nhận chi phí sạc và mức pin cần trả theo điều kiện thuê. Hỏi cụ thể nếu muốn sạc ở điểm lưu trú.</p>
+      <p>Ví dụ, với lịch Hà Nội–Hạ Long và có thêm chuyến đi trong thành phố, hãy lập phương án sạc cho chặng về ngay khi ở nơi lưu trú. Xem <a href="/blog/xe-dien-vinfast-di-ha-long-co-du-pin-khong">cách dự trù pin cho tuyến Hà Nội–Hạ Long</a> rồi xác nhận lại với đúng xe sẽ nhận.</p>`,
     related: ['thue-xe-tet-ha-noi-di-tinh-can-bao-truoc-gi', 'nhan-tra-xe-tu-lai-dip-tet-can-luu-y-gi'], audience: 'customer',
   },
   {
     title: 'Nhận trả xe tự lái dịp Tết cần lưu ý gì?', slug: 'nhan-tra-xe-tu-lai-dip-tet-can-luu-y-gi', publishedAt: '2026-11-10T17:20:00+07:00',
     excerpt: 'Checklist nhận trả xe Tết: người lái, ảnh hiện trạng, km, nhiên liệu/pin, VETC, giờ và xác nhận bàn giao.',
-    answer: 'Dành đủ thời gian đối chiếu người lái, giấy tờ, hiện trạng, km, nhiên liệu/pin, VETC và phụ kiện. Khi trả, chụp lại cùng các góc và giữ xác nhận thời điểm, địa điểm, tình trạng đã bàn giao.',
-    decision: 'Không nhận xe vội vì đông hoặc muộn. Nếu xe khác thông tin, có cảnh báo hoặc vết xước chưa ghi, báo ngay trước khi rời điểm giao. Khi trả, đến sớm để tránh tranh cãi về giờ và có thời gian kiểm tra chung.',
-    checklist: ['Ảnh bốn góc, cản, kính, mâm/lốp và nội thất.', 'Đồng hồ km, nhiên liệu/pin và đèn cảnh báo.', 'Chìa khóa, giấy tờ, VETC, cáp sạc, dụng cụ.', 'Tin nhắn/biên bản xác nhận nhận và trả.'],
-    risks: ['Chụp ảnh tối hoặc thiếu chi tiết.', 'Không lái thử ngắn trước khi đi xa.', 'Trả xe không có người/không có xác nhận.', 'Xóa ảnh trước khi hoàn tất đối soát.'],
-    faq: [{ question: 'Nhận xe ban đêm có được không?', answer: 'Phụ thuộc xác nhận booking; cần nơi đủ sáng để kiểm tra và ghi nhận tình trạng.' }, { question: 'Có cần chụp cả nội thất?', answer: 'Có, gồm ghế, taplo, trần, khoang hành lý và phụ kiện có thể đối soát.' }],
+    bodyHtml: `<p>Hãy dành thời gian kiểm tra xe cùng nhân viên Car Match khi nhận và trả. Hai mốc dễ đối chiếu nhất là <strong>ảnh hiện trạng cùng góc chụp</strong> và <strong>số km, mức xăng hoặc pin</strong> ghi tại mỗi lần bàn giao.</p>
+      <h2>Tại điểm nhận, ghi gì vào biên bản?</h2>
+      <ul>
+        <li><strong>Xe và người nhận:</strong> đối chiếu biển số, người đứng tên, người lái đã xác nhận và giấy tờ. Đọc trước <a href="/blog/thue-xe-tu-lai-can-giay-to-va-coc-bao-nhieu">giấy tờ và các khoản cọc</a>.</li>
+        <li><strong>Ảnh hiện trạng:</strong> chụp bốn góc, kính, cản, mâm, lốp và nội thất. Vết đã có cần một ảnh toàn cảnh để xác định vị trí và một ảnh cận để thấy kích thước.</li>
+        <li><strong>Đồng hồ và phụ kiện:</strong> ghi số km, mức xăng hoặc pin, đèn cảnh báo, số chìa khóa, giấy tờ xe và cáp sạc nếu được giao. Đối chiếu thiết bị và cách tính phí VETC theo chuyến.</li>
+      </ul>
+      <p>Nếu hẹn nhận tại sảnh hoặc Nội Bài, xác nhận điểm dừng với người bàn giao. Khi nơi hẹn thiếu sáng hoặc khó dừng, thống nhất điểm gần đó đủ thời gian kiểm tra. Ghi các điểm khác với xác nhận đặt xe trước khi đi.</p>
+      <h2>Khi trả xe, đối chiếu theo ảnh lúc nhận</h2>
+      <p>Chụp lại các góc cũ và đồng hồ, kiểm tra phụ kiện đã trả và giữ xác nhận giờ nhận lại. Nếu có phát sinh, đề nghị chỉ rõ khoản nào là vượt km, xăng hoặc pin, VETC hay thay đổi giờ trả. Nếu đường về đông và có thể trễ, nhắn giờ đến dự kiến để Car Match kiểm tra lịch và hướng dẫn điểm trả.</p>
+      <p>Hỏi rõ mốc đối soát và hoàn tài sản bảo đảm ghi trên biên nhận. Giữ ảnh và biên bản đến khi hai bên chốt các khoản của chuyến thuê.</p>`,
     related: ['goi-thue-xe-tet-7-ngay-hay-10-ngay', 'thue-xe-tet-ha-noi-di-tinh-can-bao-truoc-gi'], audience: 'customer',
   },
   {
     title: 'Thuê xe Tết Hà Nội đi tỉnh cần báo trước gì?', slug: 'thue-xe-tet-ha-noi-di-tinh-can-bao-truoc-gi', publishedAt: '2026-11-10T17:10:00+07:00',
     excerpt: 'Thông tin tuyến, km, người lái, VETC, sạc/nhiên liệu và cứu hộ cần báo khi thuê xe Tết từ Hà Nội đi tỉnh.',
-    answer: 'Cần báo điểm đến, tuyến chính, ngày giờ, tổng km dự kiến, số người lái và các đoạn đèo, phà hoặc đường đặc biệt. Chỉ đi khi đúng xe và phạm vi sử dụng đã được xác nhận.',
-    decision: 'Gửi lịch trình đủ cụ thể để kiểm tra giới hạn km, bảo dưỡng, VETC, nhiên liệu/sạc và hỗ trợ khi xa Hà Nội. Nếu đổi tuyến đáng kể trong chuyến, báo lại trước thay vì chờ tới lúc trả xe.',
-    checklist: ['Tỉnh/thành, điểm dừng và tuyến dự kiến.', 'Tổng km, số ngày và người lái thay.', 'Đèo, phà, đường xấu hoặc khu vực hạn chế.', 'Điểm sạc/nạp, VETC và đầu mối hỗ trợ.'],
-    risks: ['Chỉ nói “đi tỉnh” mà không nêu điểm đến.', 'Tự đổi tuyến dài hơn hoặc khó hơn.', 'Không hỏi phạm vi cứu hộ và xử lý lốp.', 'Không dự phòng giờ về khi đường đông.'],
-    faq: [{ question: 'Tuyến phổ biến có cần báo không?', answer: 'Có. Mỗi xe và booking có điều kiện riêng, nên vẫn phải xác nhận đúng tuyến.' }, { question: 'Có thể thêm điểm đến giữa chuyến?', answer: 'Nên cập nhật và chờ chấp thuận nếu làm thay đổi đáng kể km, thời gian hoặc loại đường.' }],
+    bodyHtml: `<p>Khi thuê xe Tết từ Hà Nội đi tỉnh, hãy gửi cho Car Match <strong>điểm đến, giờ đi và về, tổng km dự kiến, số người lái và những đoạn đường đặc biệt</strong>. Nếu hành trình có phà, đèo hoặc đường vào nhà khó quay đầu, nói rõ để đội ngũ kiểm tra phương án trước khi báo giá.</p>
+      <h2>Mẫu tin nhắn hỏi xe đi tỉnh</h2>
+      <blockquote>Nhà mình 5 người, nhận xe sáng 05/02 tại Times City, trả chiều 09/02. Đi Ninh Bình, có ghé thêm một điểm trên đường về và có hai người thay nhau lái. Nhờ Car Match xác nhận xe nào phù hợp, km bao gồm, phí đi quá km và chỗ nhận trả.</blockquote>
+      <p>Thêm kích thước vali, giờ phải có mặt và số km dự kiến cho <strong>cả hành trình</strong>. Có thể dùng <a href="/lap-ke-hoach-chuyen-di">công cụ lập chuyến đi</a> để tính quãng đường, rồi cộng các chặng ngắn trong tỉnh và đường vòng có thể phát sinh.</p>
+      <h2>Đối chiếu km và chi phí theo mẫu xe</h2>
+      <p>Trang <a href="/xe/mitsubishi-xpander-2023">Mitsubishi Xpander 2023</a> hiện niêm yết 300 km/ngày và 3.000đ/km vượt. <a href="/xe/kia-carnival">Kia Carnival</a> niêm yết 250 km/ngày và 5.000đ/km vượt. Đây là ví dụ đọc mục giới hạn và phụ phí. Với lịch Tết, hãy xin xác nhận <strong>tổng km được bao gồm cho cả kỳ</strong> và hỏi cách ghi nhận VETC, xăng hoặc pin trong báo giá của đúng xe.</p>
+      <h2>Nếu đổi tuyến trong chuyến</h2>
+      <p>Khi thêm tỉnh, chuyển sang tuyến có phà hoặc dự kiến trả muộn, gọi hoặc nhắn Car Match trước khi đổi kế hoạch. Gửi lại điểm đến, thời gian về và tình trạng xe để đội ngũ kiểm tra điều kiện sử dụng, chi phí phát sinh và lịch giao kế tiếp. Lưu đầu mối hỗ trợ trong xác nhận thuê để dùng khi cần.</p>`,
     related: ['thue-xe-dien-di-tet-co-phu-hop-khong', 'thue-xe-tu-lai-tet-2027-nen-dat-truoc-bao-lau'], audience: 'customer',
   },
 ];

@@ -22,7 +22,6 @@ const postTitleOverrides = {
 
 const postDescriptionOverrides = {
   'phat-nguoi-thue-xe-tu-lai-ai-tra': 'Phạt nguội phát sinh trong thời gian thuê do ai chịu, cách đối chiếu thời gian vi phạm, thông báo và xử lý theo hợp đồng.',
-  'thue-xe-tu-lai-can-giay-to-va-coc-bao-nhieu': 'Thuê xe tự lái cần CCCD, GPLX hạng B và khoản cọc theo mẫu xe. Xem checklist giấy tờ, hoàn cọc và bàn giao.',
   'moi-co-bang-lai-co-thue-xe-tu-lai-duoc-khong': 'Mới có bằng vẫn có thể hỏi thuê xe tự lái. Xem giấy tờ, cách chọn xe, lịch trình và điều kiện cần xác nhận trước khi đặt.',
 };
 
