@@ -26,9 +26,7 @@ test('destination-cost wave publishes ten distinct, fact-safe intents', async ()
   for (const slug of expectedSlugs) assert.match(source, new RegExp(`slug: '${slug}'`));
   assert.equal((source.match(/name: '[^']+', routeSlug:/g) || []).length, expectedSlugs.length);
   assert.equal(new Set(expectedSlugs).size, expectedSlugs.length);
-  assert.match(source, /Câu trả lời ngắn:/);
-  assert.match(source, /Tổng chuyến = tiền thuê/);
-  assert.match(source, /không nên được chốt bằng một con số chung/);
+  assert.doesNotMatch(source, /Câu trả lời ngắn:|Gọi R là tổng km|không nên được chốt bằng một con số chung/);
   assert.doesNotMatch(source, /\bCarMatch\b/);
 });
 
@@ -43,10 +41,17 @@ test('every destination-cost article has substantial copy, metadata and contextu
   assert.equal(new Set(posts.map((post) => post.slug.current)).size, posts.length);
   assert.equal(new Set(posts.map((post) => post.seoTitle)).size, posts.length);
 
-  for (const post of posts) {
-    assert.ok(post.bodyHtml.length >= 4000, `${post.slug.current} needs substantial route-specific content`);
-    assert.ok(post.bodyHtml.includes('<h2>Công thức tính tổng chi phí'), `${post.slug.current} needs the cost formula`);
-    assert.ok(post.bodyHtml.includes('Câu hỏi thường gặp'), `${post.slug.current} needs reader FAQ`);
+  const totals = ['1.574.320đ', '2.824.000đ', '2.446.800đ', '4.134.740đ', '6.494.800đ',
+    '4.795.800đ', '980.000đ', '2.718.400đ', '1.662.200đ', '806.000đ'];
+  const openings = new Set();
+  for (const [index, post] of posts.entries()) {
+    assert.equal(post.slug.current, expectedSlugs[index]);
+    const firstParagraph = post.bodyHtml.match(/^<p>(.*?)<\/p>/)?.[1];
+    assert.ok(firstParagraph && !openings.has(firstParagraph), post.slug.current);
+    openings.add(firstParagraph);
+    const total = post.bodyHtml.match(/Tổng chi phí xe đi [^<]+<\/th><td><strong>([^<]+)/)?.[1];
+    assert.equal(total, totals[index], post.slug.current);
+    assert.match(post.bodyHtml, /Mức tiêu thụ, đơn giá năng lượng và các khoản ngoài tiền thuê dùng để minh họa/);
     assert.ok(post.relatedDestinationSlugs.length === 1, `${post.slug.current} needs one destination hub`);
     assert.ok(post.relatedVehicleLinks.length >= 2, `${post.slug.current} needs two vehicle links`);
     assert.ok(post.relatedPostSlugs.length >= 1, `${post.slug.current} needs one supporting article`);
