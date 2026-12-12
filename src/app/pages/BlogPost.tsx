@@ -12,6 +12,7 @@ import { useSEO } from '@/hooks/useSEO';
 import { trackEvent } from '@/lib/analytics';
 import { optimizedImageSrcSet, optimizedImageUrl } from '@/lib/imageUrl';
 import { rentalArticleAction, rentalArticleActionOffset, visibleArticleExcerpt } from '../../../server/blog/article-presentation.js';
+import { blogArtworkSize, renderBlogCoverFigure, type BlogEditorialCover } from '../../../server/blog/cover-presentation.js';
 
 interface Post {
   _id: string;
@@ -20,6 +21,7 @@ interface Post {
   publishedAt: string;
   excerpt: string;
   mainImageUrl: string | null;
+  editorialCover?: BlogEditorialCover;
   categories: string[];
   author: string;
   body: TypedObject[];
@@ -365,6 +367,8 @@ export default function BlogPost() {
     description: post?.seoDescription ?? post?.excerpt ?? 'Đọc bài viết mới nhất từ Car Match về thuê xe tự lái Hà Nội.',
     canonical: post ? (post.canonicalUrl || `https://www.carmatch.vn/blog/${post.slug.current}`) : undefined,
     ogImage: post?.mainImageUrl ?? undefined,
+    ogImageAlt: post?.editorialCover?.alt,
+    ogImageSize: post?.editorialCover ? blogArtworkSize : undefined,
   });
 
   useEffect(() => {
@@ -521,7 +525,9 @@ export default function BlogPost() {
               )}
 
               {/* Main Image */}
-              {post.mainImageUrl && !hasInlineBodyImages && (
+              {post.editorialCover ? (
+                <div dangerouslySetInnerHTML={{ __html: renderBlogCoverFigure(post.editorialCover) }} />
+              ) : post.mainImageUrl && !hasInlineBodyImages && (
                 <div className="mb-10">
                   <img
                     src={optimizedImageUrl(post.mainImageUrl, 1200, 68)}

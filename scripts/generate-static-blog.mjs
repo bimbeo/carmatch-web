@@ -3,6 +3,7 @@ import { AIRPORT_PATH } from '../src/data/airportTransfer.mjs';
 import { blogHubTitle, blogHubDescription, blogHubFaqItems, renderBlogHub } from '../server/blog/hub.js';
 import { refreshPriorityGuide } from '../server/blog/priority-guides.js';
 import { renderArticleBody, visibleArticleExcerpt } from '../server/blog/article-presentation.js';
+import { blogArtworkSize, renderBlogCoverFigure } from '../server/blog/cover-presentation.js';
 import { createClient as createSupabaseClient } from '@supabase/supabase-js';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -3236,6 +3237,7 @@ function blogCardForClient(post) {
     excerpt: post.excerpt || '',
     mainImageUrl: post.mainImageUrl || null,
     mobileImages: post.mobileImages || [],
+    editorialCover: post.editorialCover ? { file: post.editorialCover.file } : undefined,
     categories: post.categories || [],
     author: post.author || 'Car Match',
   };
@@ -3244,6 +3246,7 @@ function blogCardForClient(post) {
 function prunePostForClient(post) {
   return {
     ...blogCardForClient(post),
+    editorialCover: post.editorialCover,
     body: post.body || [],
     bodyHtml: deTemplateDirectAnswer(post.bodyHtml || ''),
     seoTitle: post.seoTitle || undefined,
@@ -5436,12 +5439,16 @@ function renderPortableText(blocks = []) {
   return html.join('\n');
 }
 
-function layout({ title, description, canonical, image, type = 'article', body, structuredData, publishedAt, modifiedAt, blogHub = false }) {
+function layout({ title, description, canonical, image, imageAlt, imageSize, type = 'article', body, structuredData, publishedAt, modifiedAt, blogHub = false }) {
   const ogImage = image || brandSocialImage;
   const hasKnownSocialImageSize = ogImage === brandSocialImage || /\/(?:blog|seo)\/covers\//.test(ogImage);
-  const socialImageMeta = hasKnownSocialImageSize
-    ? '<meta property="og:image:width" content="1200" />\n    <meta property="og:image:height" content="630" />\n    <meta property="og:image:type" content="image/png" />'
+  const socialImageSize = imageSize || (hasKnownSocialImageSize
+    ? { width: 1200, height: 630, type: ogImage === brandSocialImage ? 'image/png' : 'image/jpeg' }
+    : null);
+  const socialImageMeta = socialImageSize
+    ? `<meta property="og:image:width" content="${socialImageSize.width}" />\n    <meta property="og:image:height" content="${socialImageSize.height}" />\n    <meta property="og:image:type" content="${socialImageSize.type}" />`
     : '';
+  const socialImageAlt = imageAlt || (type === 'website' ? 'Car Match - thuê xe tự lái Hà Nội, giao xe tận sảnh chung cư' : title);
   const articleMeta = type === 'article' && publishedAt
     ? `<meta property="article:published_time" content="${escapeHtml(publishedAt)}" />
     <meta property="article:modified_time" content="${escapeHtml(modifiedAt || publishedAt)}" />
@@ -5469,13 +5476,13 @@ function layout({ title, description, canonical, image, type = 'article', body, 
     <meta property="og:locale" content="vi_VN" />
     ${articleMeta}
     <meta property="og:image" content="${escapeHtml(ogImage)}" />
-    <meta property="og:image:alt" content="${escapeHtml(type === 'website' ? 'Car Match - thuê xe tự lái Hà Nội, giao xe tận sảnh chung cư' : title)}" />
+    <meta property="og:image:alt" content="${escapeHtml(socialImageAlt)}" />
     ${socialImageMeta}
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="${escapeHtml(title)}" />
     <meta name="twitter:description" content="${escapeHtml(description)}" />
     <meta name="twitter:image" content="${escapeHtml(ogImage)}" />
-    <meta name="twitter:image:alt" content="${escapeHtml(type === 'website' ? 'Car Match - thuê xe tự lái Hà Nội, giao xe tận sảnh chung cư' : title)}" />
+    <meta name="twitter:image:alt" content="${escapeHtml(socialImageAlt)}" />
     <link rel="icon" href="/favicon.ico" sizes="any" />
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
     <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png" />
@@ -5790,6 +5797,8 @@ function renderPost(post, contentIndex) {
     description,
     canonical,
     image,
+    imageAlt: post.editorialCover?.alt,
+    imageSize: post.editorialCover ? blogArtworkSize : undefined,
     publishedAt: post.publishedAt,
     modifiedAt,
     body: `<main>
@@ -5798,7 +5807,7 @@ function renderPost(post, contentIndex) {
         <h1>${escapeHtml(post.title)}</h1>
         <p class="meta">${escapeHtml(postAuthor(post))}${post.publishedAt ? ` · ${escapeHtml(formatDate(post.publishedAt))}` : ''}${modifiedAt && modifiedAt !== post.publishedAt ? ` · Cập nhật ${escapeHtml(formatDate(modifiedAt))}` : ''}</p>
         ${excerpt ? `<p>${escapeHtml(excerpt)}</p>` : ''}
-        ${post.mainImageUrl && !hasInlineBodyImages ? `<img class="hero" src="${escapeHtml(optimizedStaticImageUrl(post.mainImageUrl, 1200, 68))}" srcset="${escapeHtml(optimizedStaticImageSrcSet(post.mainImageUrl, [720, 960, 1200, 1600], 68))}" sizes="(min-width: 1024px) 760px, 100vw" alt="${escapeHtml(post.title)}" loading="eager" decoding="async" fetchpriority="high" width="1200" height="675" />` : ''}
+        ${renderBlogCoverFigure(post.editorialCover) || (post.mainImageUrl && !hasInlineBodyImages ? `<img class="hero" src="${escapeHtml(optimizedStaticImageUrl(post.mainImageUrl, 1200, 68))}" srcset="${escapeHtml(optimizedStaticImageSrcSet(post.mainImageUrl, [720, 960, 1200, 1600], 68))}" sizes="(min-width: 1024px) 760px, 100vw" alt="${escapeHtml(post.title)}" loading="eager" decoding="async" fetchpriority="high" width="1200" height="675" />` : '')}
         ${renderArticleBody(post, articleBody)}
         ${renderInternalLinks(post, contentIndex)}
         ${renderPostCta(post)}
