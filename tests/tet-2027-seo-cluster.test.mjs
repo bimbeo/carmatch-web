@@ -54,12 +54,20 @@ test('Tet 2027 cluster publishes ten owner and eight customer intents', async ()
   assert.equal(posts.filter((post) => post.categories.includes('Hợp tác chủ xe')).length, 10);
   assert.equal(posts.filter((post) => post.categories.includes('Thuê xe Tết')).length, 8);
 
+  const paragraphs = new Set();
   for (const post of posts) {
-    assert.ok(post.bodyHtml.length >= 3300, `${post.slug.current} needs a substantial answer`);
-    assert.match(post.bodyHtml, /<strong>Câu trả lời ngắn:<\/strong>/);
-    assert.match(post.bodyHtml, /Nên quyết định thế nào\?/);
-    assert.match(post.bodyHtml, /Những rủi ro cần kiểm tra trước/);
-    assert.match(post.bodyHtml, /\/chinh-sach/);
+    assert.match(post.bodyHtml, /^<p>[^<]/);
+    assert.match(post.bodyHtml, /<h2>[^<]+<\/h2>/);
+    assert.doesNotMatch(post.bodyHtml, /Câu trả lời ngắn:|Nên quyết định thế nào\?|được nhận khai thác hoặc chắc chắn còn trống/);
+    for (const [, paragraph] of post.bodyHtml.matchAll(/<p>([\s\S]*?)<\/p>/g)) {
+      const normalized = paragraph.replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();
+      assert.ok(!paragraphs.has(normalized), `Repeated paragraph in ${post.slug.current}`);
+      paragraphs.add(normalized);
+    }
+    const landing = post.categories.includes('Hợp tác chủ xe')
+      ? '/hop-tac-chu-xe-cho-thue-tet'
+      : '/thue-xe-tu-lai-tet-ha-noi';
+    assert.equal(post.ctaPrimaryUrl, landing);
     assert.ok(post.relatedPostSlugs.length >= 2);
     assert.equal(post.canonicalUrl, `https://www.carmatch.vn/blog/${post.slug.current}`);
     assert.ok(post.seoDescription.length >= 50 && post.seoDescription.length <= 165);

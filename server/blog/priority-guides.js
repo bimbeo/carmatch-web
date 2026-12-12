@@ -1,26 +1,36 @@
 const revisedAt = '2026-12-02T22:15:00+07:00';
 
+export const paperworkGuide = {
+  title: 'Thuê xe tự lái cần giấy tờ gì, cọc bao nhiêu?',
+  seoTitle: 'Thuê xe tự lái cần giấy tờ gì, cọc bao nhiêu?',
+  seoDescription: 'Thuê xe tự lái tại Car Match cần căn cước và bằng lái hạng B còn hiệu lực. Xem ví dụ cọc giữ lịch, tài sản bảo đảm và số tiền trả khi nhận xe.',
+  excerpt: 'Giấy tờ cần mang khi nhận xe, cách đọc cọc giữ lịch và mức tài sản bảo đảm trên từng xe Car Match.',
+  ctaPrimaryUrl: '/xe',
+  ctaPrimaryLabel: 'Xem giá và điều kiện từng xe',
+  updatedAt: '2026-12-12T00:00:00+07:00',
+  bodyHtml: `<p>Khi nhận xe tại Car Match, chuẩn bị <strong>căn cước bản gốc và giấy phép lái xe hạng B còn hiệu lực</strong> để đối chiếu. Số tiền cần chuẩn bị gồm <strong>cọc giữ lịch</strong> theo báo giá và <strong>tài sản bảo đảm</strong> theo điều kiện của chiếc xe bạn chọn.</p>
+    <h2>Ai cần mang giấy tờ khi nhận xe?</h2>
+    <p>Hãy báo rõ ai đứng tên thuê, ai đến nhận và ai trực tiếp lái. Nếu người đặt hộ hoặc có người lái thay, gửi thông tin của từng người lái để Car Match đối chiếu giấy phép phù hợp và xác nhận người được lái trước khi bàn giao. Hỏi trước nếu giấy tờ sắp hết hạn hoặc bạn cần dùng giấy tờ khác.</p>
+    <p>Lúc hỏi lịch, gửi tên người nhận, số điện thoại, ngày giờ thuê và điểm hẹn. Chỉ gửi ảnh giấy tờ khi Car Match hướng dẫn qua kênh chính thức. Chuẩn bị bản gốc để đối chiếu tại buổi nhận xe.</p>
+    <h2>Cọc giữ lịch và tài sản bảo đảm tính thế nào?</h2>
+    <div class="table-wrap"><table><thead><tr><th scope="col">Khoản</th><th scope="col">Thời điểm</th><th scope="col">Cách đối chiếu</th></tr></thead><tbody>
+      <tr><th scope="row">Cọc giữ lịch</th><td>Sau khi Car Match xác nhận xe, lịch và gửi hướng dẫn chuyển khoản.</td><td>Xem số tiền giữ lịch và dòng còn lại khi nhận xe trên báo giá.</td></tr>
+      <tr><th scope="row">Tài sản bảo đảm</th><td>Khi nhận xe, theo điều kiện của mẫu xe và hợp đồng.</td><td>Chốt mức tiền hoặc tài sản chấp nhận, biên nhận và điều kiện hoàn trả.</td></tr>
+    </tbody></table></div>
+    <p>Ví dụ để đọc báo giá: tổng tiền thuê 1.500.000đ, cọc giữ lịch được cấn trừ 450.000đ thì tiền thuê còn lại là 1.050.000đ. Nếu xe yêu cầu tài sản bảo đảm, chuẩn bị riêng khoản này theo xác nhận bàn giao.</p>
+    <h2>Xem mức bảo đảm trên trang xe nào?</h2>
+    <p>Khi rà ngày 12/12/2026, mục <strong>Điều kiện thuê</strong> trên <a href="/xe/vinfast-vf3-2025">VinFast VF3 2025</a> niêm yết mức tiền bảo đảm từ 15 triệu đồng, <a href="/xe/mitsubishi-xpander-2023">Mitsubishi Xpander 2023</a> từ 25 triệu đồng và <a href="/xe/kia-carnival">Kia Carnival</a> từ 30 triệu đồng. Cả ba trang có phương án xe máy tương đương. Hãy hỏi Car Match xác nhận phương án áp dụng cho đúng xe và ngày thuê của bạn.</p>
+    <h2>Chốt gì trước khi chuyển tiền?</h2>
+    <ol>
+      <li>Chọn mẫu xe, giờ nhận và trả. Nếu giao tận nơi hoặc tại Nội Bài, chốt điểm và phí cho từng chiều cần giao nhận.</li>
+      <li>Đối chiếu tổng chi phí dự kiến, cọc giữ lịch, phần còn lại, tài sản bảo đảm và điều kiện đổi hoặc hủy. Chỉ chuyển tiền theo hướng dẫn của Car Match sau khi nhận xác nhận.</li>
+      <li>Khi bàn giao, chụp ảnh hiện trạng, ghi số km, mức xăng hoặc pin, chìa khóa và phụ kiện. Giữ biên bản cùng biên nhận tài sản nếu có.</li>
+    </ol>
+    <p>Điều kiện hoàn cọc giữ lịch khi hủy và hoàn tài sản bảo đảm sau khi trả xe phụ thuộc xác nhận của chuyến thuê. Xem <a href="/chinh-sach">chính sách thuê xe</a> để biết các khoản thường cần đối soát. Với lịch Tết, <a href="/thue-xe-tu-lai-tet-ha-noi">kiểm tra xe và yêu cầu báo giá theo ngày</a> trước khi chuyển tiền.</p>`,
+};
+
 const guides = {
-  'thue-xe-tu-lai-can-giay-to-va-coc-bao-nhieu': {
-    title: 'Thuê xe tự lái cần giấy tờ gì, cọc bao nhiêu?',
-    seoTitle: 'Thuê Xe Tự Lái Cần Giấy Tờ Gì, Cọc Bao Nhiêu?',
-    seoDescription: 'Cần căn cước, bằng lái hạng B còn hiệu lực và điều kiện cọc theo xe. Xem checklist và phân biệt cọc giữ lịch với tài sản bảo đảm.',
-    excerpt: 'Checklist giấy tờ và cách phân biệt cọc giữ lịch với tài sản bảo đảm khi nhận xe.',
-    ctaPrimaryUrl: '/xe',
-    ctaPrimaryLabel: 'Xem xe theo ngày thuê',
-    bodyHtml: `<p>Chuẩn bị căn cước và giấy phép lái xe hạng B còn hiệu lực để đối chiếu. Khi chọn xe và ngày thuê, hãy kiểm tra hai khoản riêng: <strong>cọc giữ lịch</strong> và <strong>tài sản bảo đảm khi nhận xe</strong>. Điều kiện cụ thể hiển thị trên trang từng xe.</p>
-      <h2>Checklist trước khi đặt xe</h2>
-      <ul><li>Căn cước và bằng lái của người sẽ lái xe.</li><li>Ngày giờ nhận, trả xe và điểm giao nhận.</li><li>Tuyến đi dự kiến, số người và hành lý để chọn xe.</li><li>Báo giá và xác nhận điều kiện đổi lịch, hủy hoặc hoàn cọc.</li></ul>
-      <h2>Cọc giữ lịch và tài sản bảo đảm khác nhau thế nào?</h2>
-      <div class="table-wrap"><table><thead><tr><th>Khoản</th><th>Khi nào cần</th><th>Cần đối chiếu</th></tr></thead><tbody>
-        <tr><th scope="row">Cọc giữ lịch</th><td>Sau khi chọn xe và lịch thuê, theo hướng dẫn đặt cọc.</td><td>Xem số tiền dự kiến và phần còn lại phải trả khi nhận xe.</td></tr>
-        <tr><th scope="row">Tài sản bảo đảm</th><td>Khi nhận xe, theo điều kiện của mẫu xe đã chọn.</td><td>Xác nhận tài sản được chấp nhận, giá trị và điều kiện hoàn trả.</td></tr>
-      </tbody></table></div>
-      <p>Trước khi chuyển khoản, đối chiếu người nhận tiền, số tiền và nội dung chuyển khoản với hướng dẫn của Car Match. Điều kiện hoàn cọc phụ thuộc xe, thời điểm hủy và thỏa thuận của chuyến thuê. Xem <a href="/chinh-sach">chính sách thuê xe</a>.</p>
-      <h2>Khi nhận xe, cần ghi lại gì?</h2>
-      <p>Chụp quanh xe, ghi vết xước có sẵn, mức nhiên liệu hoặc pin, số km và phụ kiện đi kèm. Giữ biên bản bàn giao để đối chiếu khi trả xe.</p>
-      <p>Nếu là lần đầu thuê, xem thêm <a href="/blog/moi-co-bang-lai-co-thue-xe-tu-lai-duoc-khong">cách chuẩn bị khi mới có bằng</a> và <a href="/blog/chi-phi-thue-xe-tu-lai-3-ngay-2-dem">cách dự trù chi phí chuyến đi</a>.</p>`,
-  },
+  'thue-xe-tu-lai-can-giay-to-va-coc-bao-nhieu': paperworkGuide,
   'moi-co-bang-lai-co-thue-xe-tu-lai-duoc-khong': {
     title: 'Mới có bằng lái có thuê xe tự lái được không?',
     excerpt: 'Cách chuẩn bị giấy tờ, mô tả tuyến đi và chọn xe cho chuyến tự lái đầu tiên.',
@@ -84,8 +94,10 @@ const guides = {
 
 export function refreshPriorityGuide(post) {
   const guide = Object.hasOwn(guides, post.slug.current) ? guides[post.slug.current] : null;
-  if (!guide || Date.parse(post.updatedAt || post.publishedAt) > Date.parse(revisedAt)) return post;
-  return { ...post, ...guide, updatedAt: revisedAt };
+  if (!guide) return post;
+  const updatedAt = guide.updatedAt || revisedAt;
+  if (Date.parse(post.updatedAt || post.publishedAt) > Date.parse(updatedAt)) return post;
+  return { ...post, ...guide, updatedAt };
 }
 
 export function withGuideAction(post, bodyHtml) {

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
+import { carnivalSeo } from '../src/data/carnivalSeo.mjs';
 
 const HOME_PATH = new URL('../src/app/pages/Home.tsx', import.meta.url);
 const DETAIL_PATH = new URL('../src/app/pages/CarDetail.tsx', import.meta.url);
@@ -21,13 +22,15 @@ test('GSC priority pages use exact commercial intent in titles and internal link
   assert.match(home, /Thuê Xe Tự Lái Hà Nội Từ 600K\/Ngày/);
   assert.match(home, /href: '\/xe\/vinfast-vf5'/);
   assert.match(home, /href: '\/xe\/vinfast-vf6'/);
-  assert.match(detail, /Thuê Kia Carnival Tự Lái Hà Nội \| Giá & Lịch Xe/);
+  assert.match(detail, /carnivalSeo\(\{/);
   assert.match(detail, /`Thuê \$\{car\.name\} tự lái tại Hà Nội`/);
   assert.match(monthly, /Thuê Xe Tự Lái Theo Tháng Hà Nội Cho Công Ty & Cá Nhân/);
   assert.match(generator, /Thuê Xe Tự Lái Hà Nội Từ 600K\/Ngày \| Car Match/);
   assert.match(generator, /Thuê Xe Tự Lái Theo Tháng Hà Nội Cho Công Ty & Cá Nhân/);
   assert.match(generator, /function vehicleSeoTitle/);
-  assert.match(generator, /Thuê Kia Carnival Tự Lái Hà Nội \| Giá & Lịch Xe/);
+  assert.match(generator, /carnivalSeo\(\{/);
+  const carnival = carnivalSeo({ slug: 'kia-carnival', name: 'Kia Carnival', seats: 7, dailyPrice: 2000000 });
+  assert.equal(carnival.title, 'Thuê Kia Carnival tự lái Hà Nội | Từ 2.000.000đ/ngày');
 });
 
 test('blog renderer removes repeated AI labels and adds a contextual service link', async () => {
@@ -61,4 +64,31 @@ test('public conversion copy derives fleet size and avoids an unverified respons
 
   assert.match(reengagement, /`\$\{cars\.length\} mẫu xe`/);
   assert.doesNotMatch(publicCopy, /20\+ mẫu xe|phản hồi[^\n<]*30 phút|xác nhận[^\n<]*30 phút/iu);
+});
+
+test('paperwork guide retains the canonical and preserves newer CMS content and photos', async () => {
+  const { paperworkGuide, refreshPriorityGuide } = await import('../server/blog/priority-guides.js');
+  const { renderBlogPage } = await import('../server/blog/renderer.js');
+  const slug = 'thue-xe-tu-lai-can-giay-to-va-coc-bao-nhieu';
+  const canonicalUrl = 'https://www.carmatch.vn/blog/' + slug;
+  const fallback = refreshPriorityGuide({
+    slug: { current: slug },
+    canonicalUrl,
+    publishedAt: '2026-06-21T02:40:00Z',
+    bodyHtml: '<p>Old article.</p>',
+  });
+
+  assert.equal(fallback.canonicalUrl, canonicalUrl);
+  assert.match(fallback.bodyHtml, /Cọc giữ lịch và tài sản bảo đảm tính thế nào/);
+  assert.match(fallback.bodyHtml, /1\.050\.000đ/);
+
+  const cmsPost = {
+    ...fallback,
+    updatedAt: '2026-12-12T09:00:00Z',
+    bodyHtml: paperworkGuide.bodyHtml + '<figure><img src="/photo.webp" alt="Tài liệu bàn giao"><figcaption>Tài liệu bàn giao</figcaption></figure>',
+  };
+  assert.equal(refreshPriorityGuide(cmsPost), cmsPost);
+  const html = renderBlogPage(cmsPost);
+  assert.ok(html.includes('name="description" content="' + paperworkGuide.seoDescription + '"'));
+  assert.match(html, /src="\/photo\.webp"/);
 });
