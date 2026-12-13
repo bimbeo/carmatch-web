@@ -1,0 +1,151 @@
+[
+  {
+    "key": "cost",
+    "path": "/cong-cu/tinh-chi-phi-thue-xe-tu-lai",
+    "label": "Tính chi phí",
+    "title": "Tính chi phí thuê xe tự lái theo lịch và số km | Car Match",
+    "description": "So hai xe cùng lịch thuê tại Hà Nội. Tính tiền xe, phí giao nhận, cọc giữ lịch, km vượt và dự trù xăng hoặc sạc cho cả chuyến.",
+    "heading": "Tính chi phí thuê xe tự lái",
+    "lead": "Chọn hai xe cùng lịch để so tổng tiền. Nhập quãng đường và chi phí xăng hoặc sạc để dự trù cả chuyến đi.",
+    "section": "Từ giá thuê đến ngân sách cả chuyến",
+    "tips": [
+      ["Tiền thuê", "Giá theo giờ nhận và trả có thể khác số đêm lưu trú. Thử đổi giờ trả từ buổi sáng sang buổi tối để xem phần chênh lệch."],
+      ["Chi phí trên đường", "Tính cả hai chiều, đoạn đón người và những chặng đi thêm. Ví dụ, xe tiêu thụ 7 lít/100 km với giá giả định 22.000đ/lít sẽ tốn khoảng 1.540đ/km."],
+      ["Tiền cần chuẩn bị", "Cọc giữ lịch được trừ vào tiền thuê. Tài sản bảo đảm khi nhận xe là khoản riêng, cần xác nhận theo xe. Hãy dự trù thêm phí đường và gửi xe."]
+    ],
+    "faq": [
+      ["Cọc giữ lịch có cộng thêm vào tổng tiền không?", "Không. Với tổng thuê 1.000.000đ, cọc giữ lịch dự kiến 300.000đ và phần còn lại là 700.000đ. Khoản cọc thực tế theo xác nhận đặt xe."],
+      ["Làm sao ước tính chi phí sạc xe điện?", "Nhân số kWh tiêu thụ cho 100 km với giá mỗi kWh rồi chia 100. Nhập kết quả vào ô chi phí mỗi km. Nếu được hỗ trợ sạc, kiểm tra trạm và thời gian áp dụng."],
+      ["Vì sao giá cuối cùng có thể thay đổi?", "Mã ưu đãi, địa chỉ giao thực tế và thay đổi giờ trả có thể làm tổng tiền khác dự toán. Đối chiếu lại trên trang xe trước khi gửi yêu cầu."]
+    ],
+    "links": [["/blog/thue-xe-tu-lai-ha-noi-gia-bao-nhieu", "Bảng giá thuê xe Hà Nội"], ["/blog/chi-phi-thue-xe-tu-lai-2-ngay-tai-ha-noi", "Ví dụ chuyến đi 2 ngày"], ["/thue-xe-tu-lai-theo-tuan-ha-noi", "Tính giá thuê 7 ngày"], ["/blog/thue-xe-tu-lai-duoc-di-bao-nhieu-km-moi-ngay#tinh-phi-vuot-km", "Tính phí từ số ODO"]]
+  },
+  {
+    "key": "week",
+    "path": "/thue-xe-tu-lai-theo-tuan-ha-noi",
+    "label": "Thuê theo tuần",
+    "title": "Thuê xe tự lái theo tuần Hà Nội – Giá 7 ngày | Car Match",
+    "description": "Xem giá thuê ô tô 7 ngày tại Hà Nội theo từng mẫu xe, hạn mức km và phí giao nhận. Đổi ngày, giờ trả để so tổng tiền và chọn xe.",
+    "heading": "Thuê xe tự lái theo tuần tại Hà Nội",
+    "lead": "Lịch gợi ý từ 8h ngày đầu đến 20h ngày thứ bảy. Giá tính theo lịch từng xe, chưa áp dụng ưu đãi tuần riêng.",
+    "section": "Thuê từ thứ Hai đến Chủ nhật tính thế nào?",
+    "tips": [
+      ["7 ngày thuê", "Nhận 8h thứ Hai, trả 20h Chủ nhật tính 7 ngày. Nếu trả lúc 11h Chủ nhật, thời lượng tính tiền còn 6,5 ngày. Hãy so hai lịch trước khi chọn."],
+      ["Một tuần đi được bao xa?", "Với định mức 250 km/ngày, 7 ngày tương ứng 1.750 km. Xe có mức 300 km/ngày tương ứng 2.100 km. Hỏi cách đối soát km cả kỳ trước khi đi tỉnh."],
+      ["Tính cả hai đầu chuyến", "Nếu tự đến nhận nhưng bận ngày trả, chọn dịch vụ nhận lại xe một chiều. Phí giao nhận tính theo số lượt, không nhân với số ngày thuê."]
+    ],
+    "faq": [
+      ["Thuê 7 ngày có tự động được giảm giá không?", "Bảng tính dùng giá ngày của xe và giờ nhận trả. Chỉ tính ưu đãi khi có chương trình đủ điều kiện được xác nhận trên đơn."],
+      ["Nếu cần xe thêm vài ngày thì sao?", "Báo ngày giờ trả mới trước khi hết hạn. Car Match cần kiểm tra lịch kế tiếp và báo phần chênh lệch trước khi bạn giữ xe lâu hơn."],
+      ["Khi nào nên hỏi giá thuê tháng?", "Nếu phải gia hạn nhiều lần, hãy so tổng thuê theo ngày với báo giá tháng cho cùng mẫu xe, cùng quãng đường và cùng điều kiện giao trả."]
+    ],
+    "links": [["/thue-xe-thang", "So với giá thuê tháng"], ["/thue-xe-thay-the-khi-sua-oto-ha-noi", "Cần xe khi ô tô đang sửa"], ["/blog/thue-xe-tu-lai-nua-ngay-ha-noi", "Cách tính nửa ngày"], ["/thue-xe-tu-lai-le-30-4-1-5-ha-noi", "Lịch thuê lễ 30/4 – 1/5"]]
+  },
+  {
+    "key": "four",
+    "path": "/thue-xe-4-cho-tu-lai-ha-noi",
+    "label": "Xe 4 chỗ",
+    "title": "Thuê xe 4 chỗ tự lái Hà Nội | So giá theo lịch | Car Match",
+    "description": "Thuê xe 4 chỗ tự lái tại Hà Nội. So giá VF 3 theo ngày giờ, cọc dự kiến, phí giao xe và km vượt. Chọn xe đi phố theo số người và hành lý.",
+    "heading": "Thuê xe 4 chỗ tự lái tại Hà Nội",
+    "lead": "Đi phố một hoặc hai người, bạn có thể chọn VF 3 để dễ tìm chỗ đỗ. Đi đủ bốn người, hãy kiểm tra chỗ để đồ khi dựng cả hai ghế sau.",
+    "section": "Xe 4 chỗ có hợp với chuyến đi của bạn?",
+    "tips": [
+      ["Hai người đi phố", "VF 3 dài khoảng 3,19 m. Nếu gửi xe ở chung cư, hỏi trước chỗ đỗ cho khách và quy định với xe điện. Gửi tên tòa và điểm dừng được phép nếu cần giao xe tận nơi."],
+      ["Bốn người có hành lý", "Bốn chỗ đã tính cả người lái. VF 3 có hai cửa bên, người ngồi sau cần lối vào qua cửa trước. Nếu thường xuyên lên xuống hoặc có vali lớn, so thêm xe 5 chỗ bốn cửa bên."],
+      ["Cùng giá ngày, khác phí km", "Ví dụ đi 280 km trong một ngày với định mức 250 km. Vượt 30 km sẽ tốn thêm 90.000đ ở mức 3.000đ/km hoặc 120.000đ ở mức 4.000đ/km. Đối chiếu đơn giá trên từng xe."]
+    ],
+    "faq": [
+      ["Thuê VF 3 trong một ngày cần cọc bao nhiêu?", "Ví dụ tự nhận và trả từ 8h đến 20h, nếu tiền thuê là 600.000đ thì cọc giữ lịch dự kiến 200.000đ, còn 400.000đ tiền thuê. Chờ xác nhận trước khi chuyển cọc. Tài sản bảo đảm khi nhận xe là khoản riêng."],
+      ["Không có trụ sạc ở nhà thì thuê xe điện được không?", "Hỏi mức pin lúc nhận và mức cần trả, rồi tìm điểm sạc phù hợp gần nơi đi hoặc nơi trả xe. Cộng thời gian đi vòng và chờ sạc vào giờ trả."],
+      ["Có thể nhận ở Times City và trả tại nhà không?", "Chọn Giao nhận, Tận nơi tại Hà Nội, rồi Chỉ nhận lại xe. Chọn Times City làm nơi tự nhận, gửi địa chỉ trả trên trang xe để Car Match xác nhận phí và giờ hẹn."],
+      ["Khi trả xe cần đối chiếu gì?", "Đối chiếu giờ trả, số km, mức pin và tình trạng xe với biên bản khi nhận. Hỏi cách xử lý phí cầu đường và thời điểm hoàn tài sản bảo đảm theo hợp đồng."]
+    ],
+    "links": [["/blog/chon-xe-tu-lai-de-do-ham-chung-cu", "Tính khoảng trống trong ô đỗ"], ["/thue-xe-5-cho-tu-lai-ha-noi", "So với xe 5 chỗ"], ["/blog/thue-xe-dien-tra-xe-can-bao-nhieu-pin", "Kiểm tra mức pin khi trả"], ["/blog/thue-xe-tu-lai-trong-ngay-ha-noi", "Thuê trong ngày theo giờ"]]
+  },
+  {
+    "key": "five",
+    "path": "/thue-xe-5-cho-tu-lai-ha-noi",
+    "label": "Xe 5 chỗ",
+    "title": "Thuê xe 5 chỗ tự lái Hà Nội – So giá theo lịch | Car Match",
+    "description": "Chọn xe 5 chỗ đi phố hoặc đi tỉnh tại Hà Nội. So giá theo ngày giờ thuê, nhiên liệu và số km, kiểm tra lịch và gửi yêu cầu đặt xe.",
+    "heading": "Thuê xe 5 chỗ tự lái tại Hà Nội",
+    "lead": "Bốn người có vali nên kiểm tra cốp trước khi chọn. So xe xăng và xe điện theo cùng lịch, số km và điểm nhận.",
+    "section": "Bốn người và hai vali nên đi xe nào?",
+    "tips": [
+      ["Sedan · Mazda 3", "Nếu mang vali cứng, kiểm tra chiều cao miệng cốp và kích thước vali lớn nhất. Khi ngồi đủ 5 người, bạn sẽ cần giữ nguyên hàng ghế sau."],
+      ["Gầm cao · Raize, VF 7", "Cửa hậu mở lên thuận tiện khi xếp xe đẩy hoặc đồ cao. Hỏi ảnh cốp lúc ghế sau đang dựng và kiểm tra chiều cao hầm tại nơi gửi xe."],
+      ["Xe điện · VF5, VF6", "Xác định chỗ sạc ở điểm đến và mức pin khi nhận, trả. Nếu phải chạy vòng để sạc, tính thêm cả thời gian và số km đó vào lịch."]
+    ],
+    "faq": [
+      ["Xe 5 chỗ chở được 5 khách và tài xế không?", "Năm chỗ đã gồm người lái. Nếu đi 5 khách cùng một người lái, hãy xem xe 7 chỗ và kiểm tra thêm chỗ để hành lý."],
+      ["Giá ngày bằng nhau thì chọn xe theo tiêu chí nào?", "So hạn mức km, phí mỗi km vượt, chi phí nhiên liệu và điểm giao nhận. Chuyến đi dài có thể rẻ hơn trên chiếc xe có định mức km cao hơn."],
+      ["Cần hỏi gì khi mang ghế trẻ em?", "Gửi loại ghế và kích thước để kiểm tra chỗ lắp trên đúng xe. Xác nhận khoảng trống còn lại cho người ngồi phía sau và hành lý trước khi đặt."]
+    ],
+    "links": [["/thue-xe-4-cho-tu-lai-ha-noi", "So với xe 4 chỗ"], ["/blog/thue-xe-gam-cao-tu-lai-di-tinh", "So xe gầm cao đi tỉnh"], ["/blog/chon-xe-5-cho-di-pho-hay-di-tinh", "Chọn xe đi phố hay đi tỉnh"], ["/thue-xe-7-cho-tu-lai-ha-noi", "So với xe 7 chỗ"], ["/thue-xe-dien-ha-noi", "Chọn xe điện và lên lịch sạc"]]
+  },
+  {
+    "key": "delivery",
+    "path": "/giao-nhan-xe-tu-lai-ha-noi",
+    "label": "Giao nhận xe",
+    "title": "Giao nhận xe tự lái Hà Nội – Phí từng chiều | Car Match",
+    "description": "So phí giao xe tận nơi, nhận ô tô tại Nội Bài hoặc tự đến điểm hẹn. Chọn chiều cần giao, xem tổng giá theo lịch và đặt xe tự lái.",
+    "heading": "Giao nhận xe tự lái tại Hà Nội",
+    "lead": "Bạn có thể nhận xe tận nơi rồi tự trả ở điểm hẹn, hoặc tự đến lấy và nhờ Car Match nhận lại. Chọn chiều cần dùng để xem phí.",
+    "section": "Hẹn giao xe ở đâu để đỡ phải chờ?",
+    "tips": [
+      ["Sảnh chung cư", "Gửi tên khu, tòa, cổng xe vào và điểm dừng được phép. Nếu sảnh chỉ cho dừng nhanh, thống nhất chỗ đỗ gần đó để kiểm tra xe."],
+      ["Sân bay Nội Bài", "Cung cấp số hiệu chuyến bay, nhà ga và giờ dự kiến lấy xong hành lý. Chờ xác nhận điểm bàn giao cụ thể trước khi di chuyển."],
+      ["Tự nhận hoặc trả", "Chọn một trong các điểm hẹn bên dưới. Car Match xác nhận vị trí, xe và giờ phù hợp trước khi bạn đến. Chụp lại đồng hồ km và mức nhiên liệu hoặc pin khi bàn giao."]
+    ],
+    "faq": [
+      ["Chỉ cần giao xe thì tôi trả ở đâu?", "Chọn “Chỉ giao xe”, sau đó chọn điểm bạn tự trả. Đối chiếu lại cả hai nơi trên trang xe trước khi gửi yêu cầu."],
+      ["Phí giao tại nhà có áp dụng cho mọi địa chỉ không?", "Phí trên web là tạm tính. Car Match kiểm tra địa chỉ, giờ hẹn và khả năng dừng đỗ trước khi xác nhận. Hãy hỏi riêng về phí gửi xe nếu vào hầm."],
+      ["Có thể nhận tại Nội Bài rồi nhờ lấy xe ở khách sạn không?", "Hai chiều này thuộc hai loại dịch vụ khác nhau. Gửi địa chỉ khách sạn và giờ trả để Car Match báo phí riêng cho từng lượt trước khi đặt."]
+    ],
+    "links": [["/blog/nhan-xe-tu-lai-noi-bai-tra-trong-ha-noi", "Nhận ở Nội Bài, tự trả trong Hà Nội"], ["/blog/giao-xe-tu-lai-tan-noi-ha-noi", "Quy trình giao tận sảnh"], ["/thue-xe-tu-lai-dong-anh-noi-bai", "Thuê xe ở Đông Anh và Nội Bài"]]
+  },
+  {
+    "key": "replacement",
+    "path": "/thue-xe-thay-the-khi-sua-oto-ha-noi",
+    "label": "Xe thay thế",
+    "title": "Thuê xe thay thế khi sửa ô tô tại Hà Nội | Car Match",
+    "description": "Ô tô đang ở gara? So chi phí thuê xe tạm 7 ngày và phương án thuê tháng. Chọn lịch, hỏi giao xe tại gara và kiểm tra điều kiện gia hạn.",
+    "heading": "Thuê xe thay thế khi ô tô đang sửa",
+    "lead": "Cần xe đi làm, đưa đón con ở Hà Nội? Chọn khoảng thời gian chắc chắn cần xe. Nếu gara chưa hẹn ngày xong, hãy hỏi cả chi phí gia hạn.",
+    "section": "Gara chưa hẹn ngày trả xe thì đặt bao lâu?",
+    "tips": [
+      ["Đã hẹn xong trong tuần", "Chọn ngày nhận khi gửi xe vào gara và giờ trả sau buổi nghiệm thu. Nếu phải lấy xe cũ trong giờ làm, tính thêm thời gian di chuyển giữa hai nơi."],
+      ["Đang chờ phụ tùng", "Chốt mốc cần xe trước mắt. Khi gara báo chậm, gửi mã đơn và giờ trả mới để kiểm tra gia hạn. Chuẩn bị phương án đổi xe nếu đã có khách kế tiếp."],
+      ["Có thể kéo dài 30 ngày", "Hỏi báo giá tháng cho cùng mẫu xe, hạn mức km và điều kiện trả trước hạn. So báo giá này với tổng thuê từng ngày, nhất là khi lịch sửa chưa chắc chắn."]
+    ],
+    "faq": [
+      ["Có thể nhận xe thuê ngay tại gara không?", "Chọn giao tận nơi rồi nhập địa chỉ gara trên trang xe. Hỏi gara về vị trí dừng đỗ và chờ Car Match xác nhận giờ giao cùng mức phí."],
+      ["Gara sửa xong sớm thì có được hoàn phần còn lại?", "Điều kiện đổi lịch và trả sớm phụ thuộc thỏa thuận thuê. Hãy hỏi cách tính lại tiền và khoản cọc trước khi chốt thời hạn."],
+      ["Đây có phải xe miễn phí do bảo hiểm cấp không?", "Đây là dịch vụ thuê xe tự lái có phí. Nếu cần bên khác thanh toán, hãy xác nhận trước với họ về chứng từ và chi phí được chấp nhận."]
+    ],
+    "links": [["/thue-xe-tu-lai-theo-tuan-ha-noi", "Tính chi phí thuê một tuần"], ["/thue-xe-thang", "Hỏi báo giá theo tháng"], ["/giao-nhan-xe-tu-lai-ha-noi", "Phí giao xe tại gara"]]
+  },
+  {
+    "key": "spring",
+    "path": "/thue-xe-tu-lai-le-30-4-1-5-ha-noi",
+    "label": "Thuê xe lễ 30/4 – 1/5",
+    "title": "Thuê xe tự lái lễ 30/4 – 1/5 tại Hà Nội | Car Match",
+    "description": "So giá thuê ô tô tự lái 5 và 7 chỗ dịp 30/4 – 1/5 tại Hà Nội. Thử lịch nhận xe tối 29/4 hoặc sáng 30/4, xem hạn mức km và hỏi giá lễ theo chuyến.",
+    "heading": "Thuê xe tự lái lễ 30/4 – 1/5 tại Hà Nội",
+    "lead": "Nhận xe tối 29/4 hay sáng 30/4? Chọn lịch để so tiền thuê, số km và phí giao xe. Bạn có thể đổi ngày, giờ theo kế hoạch riêng.",
+    "section": "Đi biển dịp 30/4 nên thuê xe mấy ngày?",
+    "tips": [
+      ["Một đêm ở Hạ Long", "Thử nhận 8h ngày 30/4, trả 20h ngày 1/5. Với 2 ngày thuê, xe có định mức 250 km/ngày được 500 km nếu hợp đồng cho cộng dồn. Nhớ cộng cả đoạn vòng đón người và các chặng đi chơi tại Hạ Long."],
+      ["Xuất phát trước 7h sáng", "Thử nhận xe lúc 20h ngày 29/4 để xếp đồ từ tối hôm trước. So tổng với lịch nhận sáng 30/4 có cùng giờ trả. Hỏi thêm phí giao tối và tính cả tiền gửi xe qua đêm tại nhà."],
+      ["Đi 6 người, về ngày 2/5", "Chọn xe 7 chỗ, báo số vali và hỏi ảnh hàng ghế cuối khi dựng đủ ghế. Nếu dự định trả sớm ngày 2/5, thử đổi riêng giờ trả từ 20h về 11h. Kiểm tra điều kiện thuê theo gói trước khi rút ngắn lịch."]
+    ],
+    "faq": [
+      ["Giá thuê xe lễ 30/4 và 1/5 có bằng giá ngày thường không?", "Tùy xe và thời gian thuê. Nếu chưa có điều chỉnh giá lễ trên lịch, dùng mức cơ bản để so xe. Trước khi đặt cọc, yêu cầu Car Match xác nhận tổng tiền, phí giao nhận và các khoản tính riêng."],
+      ["Có bắt buộc thuê trọn gói từ 30/4 đến 2/5 không?", "Các lịch gợi ý chỉ là ví dụ chuyến đi. Nếu xe áp dụng gói lễ, hãy đối chiếu khung nhận trả và số ngày tối thiểu được báo cho xe đó."],
+      ["Cần gửi gì để hỏi giá xe 7 chỗ đi biển?", "Gửi ngày giờ nhận và trả, điểm giao xe ở Hà Nội, nơi đến, số người gồm cả tài xế và số vali. Nếu đi nhiều điểm, gửi cả số km dự kiến để so hạn mức."],
+      ["Nếu về Hà Nội muộn sau kỳ nghỉ thì sao?", "Liên hệ đầu mối bàn giao trước giờ trả, báo giờ về dự kiến và hỏi xe có thể gia hạn không. Xin xác nhận mức phí và địa điểm trả mới trước khi đổi lịch."]
+    ],
+    "links": [["/thue-xe-7-cho-tu-lai-ha-noi", "So xe 7 chỗ"], ["/blog/chi-phi-thue-xe-tu-lai-di-ha-long", "Dự trù chuyến Hạ Long"], ["/blog/gia-thue-xe-le-tet-tinh-the-nao", "Cách tính giá lễ"], ["/blog/thue-xe-tu-lai-doi-gio-doi-ngay", "Đổi giờ nhận, trả"]]
+  }
+]

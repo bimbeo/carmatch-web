@@ -1,10 +1,147 @@
 .rental-price-guide {
+  display: block;
+  scroll-margin-top: 88px;
   margin: 24px 0;
   padding: clamp(14px, 3vw, 24px);
   border: 1px solid #dce1ee;
   border-radius: 16px;
   background: #f5f6fb;
   color: #11163e;
+}
+
+.airport-blog-guide :is(p, h3, .full, details, .airport-fields) { grid-column: 1 / -1; margin: 0; }
+.airport-blog-guide #lich-san-bay { scroll-margin-top: 150px; }
+.airport-blog-guide .airport-schedule > summary {
+  font-size: 16px; font-weight: 700; line-height: 1.5; color: #161e54;
+}
+.airport-blog-guide .airport-schedule[open] > summary { margin-bottom: 8px; }
+.airport-blog-guide [data-next] { scroll-margin-block: 100px; }
+.airport-blog-guide .airport-fields, .airport-arrivals {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px;
+}
+.airport-blog-guide :is(input, select) { appearance: auto; align-self: end; }
+.airport-blog-guide :is(input[type="date"], input[type="time"]) { appearance: none; }
+.airport-blog-guide summary { cursor: pointer; padding: 10px 0; font-size: 14px; }
+.airport-blog-guide a[data-next] {
+  background: #11163e; color: white; border-radius: 10px; justify-content: center; text-decoration: none; padding: 4px 12px;
+}
+.airport-blog-guide .minutes label { align-content: space-between; }
+@media (max-width: 539px) {
+  .airport-blog-guide [data-schedule] > label:has(select[name="area"]),
+  .airport-blog-guide [data-schedule] > label:has(select[name="terminal"]) { grid-column: 1 / -1; }
+}
+@media (max-width: 349px) {
+  .airport-blog-guide [data-schedule] > label:has(input[type="date"]),
+  .airport-blog-guide [data-schedule] > label:has(input[type="time"]) { grid-column: 1 / -1; }
+}
+.airport-arrivals > div { border-radius: 14px; padding: 16px; background: #f2f5fb; }
+.airport-arrivals h3 { margin-top: 0; }
+@media (min-width: 350px) {
+  .airport-blog-guide .minutes { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 579px) {
+  .airport-arrivals { grid-template-columns: minmax(0, 1fr); }
+}
+.month-guide :is(.wide, p) { grid-column: 1 / -1; margin: 0; }
+.rental-price-guide.month-guide output {
+  display: grid; gap: 6px; color: #475569; font-size: 14px; font-weight: 500; font-variant-numeric: tabular-nums;
+}
+.month-guide output span { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 0 6px; }
+.month-guide output b { margin-left: auto; color: #11163e; white-space: nowrap; }
+.month-guide output .month-total { border-block: 1px solid #dce1ee; padding-block: 6px; font-weight: 700; }
+.month-guide output .month-total b { color: #00644e; }
+.month-guide input[type=date] { padding-inline: 4px; }
+.month-guide input[type=date]::-webkit-date-and-time-value { text-align: left; }
+.month-guide input { appearance: none; }
+.month-guide input[readonly] { background-color: #eaeef4; }
+.month-guide [hidden] { display: none !important; }
+.month-guide input, .month-guide select { align-self: end; }
+.month-guide button { scroll-margin-bottom: 120px; }
+.month-guide a[data-rfq]:not([href]) { display: none; }
+@media (max-width: 379px) {
+  .month-guide label:has(input[type=date]), .month-guide label:has(select[name=months]) { grid-column: 1 / -1; }
+}
+.driver-guide :is(.day, h3, p) { grid-column: 1 / -1; margin: 6px 0; }
+.driver-guide input { align-self: end; appearance: none; }
+.driver-guide [hidden], .airport-blog-guide [hidden], .duration-guide [hidden], .family-guide [hidden] { display: none !important; }
+cm-trip-guide.family-guide form { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); }
+.family-guide input[type="date"] { appearance: none; }
+.family-guide :is(fieldset, details, .family-book, .hotel-option, [data-compare]) { grid-column: 1 / -1; }
+.family-guide fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+.family-guide legend { font-size: 13px; font-weight: 700; padding: 4px 0; }
+.family-guide label.family-car {
+  display: grid; grid-template-columns: 18px 1fr auto; gap: 8px; align-items: center;
+  min-height: 46px; padding: 6px 10px; margin: 5px 0;
+  border: 1px solid #dce1ee; border-radius: 10px; background: white; cursor: pointer;
+}
+.family-guide label.family-car:has(:checked) { border-color: #484fa8; color: #11163e; background: #eaedff; }
+.family-guide .family-car input { width: 17px; height: 17px; min-height: 0; margin: 0; accent-color: #242962; }
+.family-car small { font-size: 12px; font-weight: 500; color: #525e76; }
+.family-car strong { font-size: 14px; font-variant-numeric: tabular-nums; }
+.family-photo { margin: 20px auto; max-width: 540px; }
+.family-photo img { display: block; width: 100%; border-radius: 12px; }
+.family-photo figcaption { margin-top: 8px; font-size: 14px; line-height: 1.55; color: #475569; text-align: left; }
+.family-guide #tinh-thu { scroll-margin-top: 144px; }
+.family-guide [data-ev] label.ev-check {
+  display: flex; align-items: center; gap: 10px; min-height: 44px; cursor: pointer;
+}
+.family-guide .ev-check input {
+  flex: none; width: 18px; height: 18px; min-height: 0; accent-color: #242962; margin: 0;
+}
+.family-guide #tinh-thu > label:not(.ev-check) { margin-top: 8px; }
+.family-guide [data-example] { min-width: 0; border-block: 1px solid #dce1ee; }
+.family-guide [data-example] .bay-size { grid-template-columns: repeat(auto-fit, minmax(min(116px, 100%), 1fr)); align-items: end; }
+.family-guide .bag-layout { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 12px; }
+.family-guide .bag-layout span { display: grid; grid-template-rows: 70px auto; align-items: center; justify-items: center; gap: 6px; font-size: 13px; }
+.family-guide .bag-layout i { display: flex; gap: 2px; width: min(95%, var(--size)); aspect-ratio: var(--ratio); }
+.family-guide .bag-layout i::before, .family-guide .bag-layout i::after {
+  content: ''; flex: 1; border-radius: 4px;
+  background: repeating-linear-gradient(var(--stripes, 90deg), #1a8083 0 6px, #2e9695 6px 9px);
+  box-shadow: inset 0 0 0 2px #175763;
+}
+.family-guide .bag-layout span + span i { --stripes: 0deg; }
+.family-guide [data-result] { color: #11163e; font-weight: 600; }
+.family-guide label.family-car:has(:disabled) { background: #f1f5f9; color: #526079; border-color: #dce1ee; cursor: default; }
+.family-guide .bay-size { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+.family-guide summary { font-size: 14px; font-weight: 700; cursor: pointer; padding: 10px 0; }
+.family-guide a.family-book {
+  display: flex; justify-content: center; border-radius: 10px; padding: 8px 10px;
+  background: #11163e; color: white; text-decoration: none; font-size: 15px;
+}
+.family-guide [data-compare] { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 0 10px; }
+@media (max-width: 385px) {
+  .family-guide .family-car small { display: block; }
+  cm-trip-guide.family-guide form { grid-template-columns: minmax(0, 1fr) 74px; }
+}
+.duration-guide form { align-items: end; }
+.duration-guide [data-links] {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 12px;
+  grid-column: 1 / -1;
+}
+.duration-guide output { white-space: pre-line; font-variant-numeric: tabular-nums; }
+.duration-guide input[type="date"] { appearance: none; }
+.duration-guide button:disabled { opacity: .6; cursor: not-allowed; }
+@media (max-width: 390px) {
+  cm-trip-guide.duration-guide form { grid-template-columns: minmax(0, 1fr); }
+}
+
+.rental-price-guide output {
+  grid-column: 1 / -1;
+  padding: 12px;
+  background: #fff;
+  border-radius: 8px;
+  font-size: 15px;
+  line-height: 1.5;
+  font-weight: 600;
+}
+
+@media (max-width: 349px) {
+  cm-trip-guide.rental-price-guide form:has(input[type="date"]) {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .rental-price-guide h2 {

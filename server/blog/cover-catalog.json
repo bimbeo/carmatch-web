@@ -1,4 +1,362 @@
 {
+  "thue-xe-3-6-12-thang-ha-noi": {
+    "file": "so-tay-ky-han-thue",
+    "alt": "Minh họa · Lịch nhiều kỳ cạnh các chồng đồng xu mô tả ngân sách thuê xe",
+    "sources": [
+      {
+        "title": "Lịch nhiều kỳ cạnh các chồng đồng xu mô tả ngân sách thuê xe",
+        "artist": "Ban biên tập Car Match"
+      }
+    ]
+  },
+  "thue-xe-cho-du-an-ngan-han-ha-noi": {
+    "file": "so-tay-xe-du-an",
+    "alt": "Minh họa · Ô tô và hộp dụng cụ của nhóm kỹ thuật trước các tòa nhà",
+    "sources": [
+      {
+        "title": "Ô tô và hộp dụng cụ của nhóm kỹ thuật trước các tòa nhà",
+        "artist": "Ban biên tập Car Match"
+      }
+    ]
+  },
+  "mau-yeu-cau-bao-gia-thue-xe-thang": {
+    "file": "so-tay-ba-bao-gia",
+    "alt": "Minh họa · Ba phiếu báo giá và kính lúp để kiểm tra từng khoản",
+    "sources": [
+      {
+        "title": "Ba phiếu báo giá và kính lúp để kiểm tra từng khoản",
+        "artist": "Ban biên tập Car Match"
+      }
+    ]
+  },
+  "thue-xe-thang-doi-xe-huy-som": {
+    "file": "so-tay-doi-xe-thang",
+    "alt": "Minh họa · Hai xe và mũi tên đổi chiều giữa hai chìa khóa",
+    "sources": [
+      {
+        "title": "Hai xe và mũi tên đổi chiều giữa hai chìa khóa",
+        "artist": "Ban biên tập Car Match"
+      }
+    ]
+  },
+  "thue-xe-co-tai-xe-tinh-gia-the-nao": {
+    "file": "so-tay-gia-co-lai",
+    "alt": "Minh họa · Sổ ghi các khoản phí, máy tính và đồng hồ tính giờ chờ xe",
+    "sources": [
+      {
+        "title": "Sổ ghi các khoản phí, máy tính và đồng hồ tính giờ chờ xe",
+        "artist": "Ban biên tập Car Match"
+      }
+    ]
+  },
+  "noi-bai-ve-pho-co-di-bang-gi": {
+    "file": "so-tay-buyt-86-pho-co",
+    "alt": "Minh họa · Xe buýt 86 và hai vali bên dãy nhà phố Hà Nội",
+    "sources": [
+      {
+        "title": "Xe buýt 86 và hai vali bên dãy nhà phố Hà Nội",
+        "artist": "Ban biên tập Car Match"
+      }
+    ]
+  },
+  "dat-xe-tien-san-bay-noi-bai-sang-som": {
+    "file": "so-tay-xe-bay-som",
+    "alt": "Minh họa · Đồng hồ chỉ 4 giờ sáng, ô tô và hành lý cho chuyến bay sớm",
+    "sources": [
+      {
+        "title": "Đồng hồ chỉ 4 giờ sáng, ô tô và hành lý cho chuyến bay sớm",
+        "artist": "Ban biên tập Car Match"
+      }
+    ]
+  },
+  "nhan-xe-tu-lai-tai-khach-san-ha-noi": {
+    "file": "so-tay-khach-san",
+    "alt": "Minh họa · Ô tô và vali trước lối vào khách sạn",
+    "sources": [
+      {
+        "title": "Ô tô và vali trước lối vào khách sạn",
+        "artist": "Ban biên tập Car Match"
+      }
+    ]
+  },
+  "thue-xe-dien-trai-nghiem-truoc-khi-mua": {
+    "file": "so-tay-xe-thu-xe-dien",
+    "alt": "Minh họa · Xe điện và bảng kiểm trước lối vào hầm chung cư",
+    "sources": [
+      {
+        "title": "Xe điện và bảng kiểm trước lối vào hầm chung cư",
+        "artist": "Ban biên tập Car Match"
+      }
+    ]
+  },
+  "chi-phi-sac-limo-green-di-300-km": {
+    "file": "so-tay-xe-pin-300-km",
+    "alt": "Minh họa · Đồng hồ pin và xe điện trên cung đường ven vịnh",
+    "sources": [
+      {
+        "title": "Đồng hồ pin và xe điện trên cung đường ven vịnh",
+        "artist": "Ban biên tập Car Match"
+      }
+    ]
+  },
+  "xpander-cho-duoc-bao-nhieu-vali": {
+    "file": "so-tay-xe-vali",
+    "alt": "Minh họa · Ba vali trong khoang đồ và một vali cạnh cửa hậu đang mở",
+    "sources": [
+      {
+        "title": "Ba vali trong khoang đồ và một vali cạnh cửa hậu đang mở",
+        "artist": "Ban biên tập Car Match"
+      }
+    ]
+  },
+  "toyota-raize-di-tinh-4-nguoi": {
+    "file": "so-tay-xe-ninh-binh",
+    "alt": "Minh họa · Xe màu vàng và hai vali bên dòng sông giữa núi đá vôi",
+    "sources": [
+      {
+        "title": "Xe màu vàng và hai vali bên dòng sông giữa núi đá vôi",
+        "artist": "Ban biên tập Car Match"
+      }
+    ]
+  },
+  "thue-hyundai-creta-cuoi-tuan-di-tinh": {
+    "file": "so-tay-xe-tam-dao",
+    "alt": "Minh họa · Xe trên đường đèo uốn lượn và trụ xăng ven đường",
+    "sources": [
+      {
+        "title": "Xe trên đường đèo uốn lượn và trụ xăng ven đường",
+        "artist": "Ban biên tập Car Match"
+      }
+    ]
+  },
+  "mazda-3-thue-di-cong-tac-ha-noi": {
+    "file": "so-tay-xe-cong-tac",
+    "alt": "Minh họa · Xe sedan và cặp tài liệu trước các tòa nhà văn phòng",
+    "sources": [
+      {
+        "title": "Xe sedan và cặp tài liệu trước các tòa nhà văn phòng",
+        "artist": "Ban biên tập Car Match"
+      }
+    ]
+  },
+  "thue-vinfast-fadil-di-pho-ha-noi": {
+    "file": "so-tay-xe-pho",
+    "alt": "Minh họa · Xe nhỏ đỗ sát vỉa hè trên phố rợp bóng cây",
+    "sources": [
+      {
+        "title": "Xe nhỏ đỗ sát vỉa hè trên phố rợp bóng cây",
+        "artist": "Ban biên tập Car Match"
+      }
+    ]
+  },
+  "thue-jaecoo-j7-xang-di-tinh": {
+    "file": "so-tay-xe-nhien-lieu",
+    "alt": "Minh họa · Vòi bơm xăng bên đồng hồ nhiên liệu và quãng đường",
+    "sources": [
+      {
+        "title": "Vòi bơm xăng bên đồng hồ nhiên liệu và quãng đường",
+        "artist": "Ban biên tập Car Match"
+      }
+    ]
+  },
+  "thue-vf3-hay-vf5-di-tinh-gan": {
+    "file": "so-tay-xe-ngoai-thanh",
+    "alt": "Minh họa · Hai xe điện và trụ sạc ở điểm dừng bên rừng thông",
+    "sources": [
+      {
+        "title": "Hai xe điện và trụ sạc ở điểm dừng bên rừng thông",
+        "artist": "Ban biên tập Car Match"
+      }
+    ]
+  },
+  "thue-xe-gam-cao-tu-lai-di-tinh": {
+    "file": "so-tay-deo",
+    "alt": "Minh họa · Xe gầm cao trên con đường uốn quanh sườn núi",
+    "sources": [
+      {
+        "title": "Xe gầm cao trên con đường uốn quanh sườn núi",
+        "artist": "Ban biên tập Car Match"
+      }
+    ]
+  },
+  "chon-xe-tu-lai-de-do-ham-chung-cu": {
+    "file": "so-tay-ham",
+    "alt": "Minh họa · Ô tô nhìn từ trên cao giữa các vạch của ô đỗ cạnh cột",
+    "sources": [
+      {
+        "title": "Ô tô nhìn từ trên cao giữa các vạch của ô đỗ cạnh cột",
+        "artist": "Ban biên tập Car Match"
+      }
+    ]
+  },
+  "thue-xe-cho-nguoi-cao-tuoi-di-tinh": {
+    "file": "so-tay-ong-ba",
+    "alt": "Minh họa · Cửa trượt mở bên hàng ghế giữa, xe lăn và vali của gia đình",
+    "sources": [
+      {
+        "title": "Cửa trượt mở bên hàng ghế giữa, xe lăn và vali của gia đình",
+        "artist": "Ban biên tập Car Match"
+      }
+    ]
+  },
+  "thue-xe-10-14-ngay-hay-theo-thang": {
+    "file": "so-tay-fortnight",
+    "alt": "Minh họa · Lịch hai tuần và các đồng xu để so chi phí thuê ngày với gói tháng",
+    "sources": [
+      {
+        "title": "Lịch hai tuần và các đồng xu để so chi phí thuê ngày với gói tháng",
+        "artist": "Ban biên tập Car Match"
+      }
+    ]
+  },
+  "thue-xe-tu-lai-trong-ngay-ha-noi": {
+    "file": "so-tay-daytrip",
+    "alt": "Minh họa · Chìa khóa xe và bản đồ hai điểm hẹn trong phố giữa ban ngày",
+    "sources": [
+      {
+        "title": "Chìa khóa xe và bản đồ hai điểm hẹn trong phố giữa ban ngày",
+        "artist": "Ban biên tập Car Match"
+      }
+    ]
+  },
+  "thue-xe-tu-lai-qua-dem-tinh-gia": {
+    "file": "so-tay-overnight",
+    "alt": "Minh họa · Ô tô đỗ dưới trăng bên phố và mặt trời mọc sáng hôm sau",
+    "sources": [
+      {
+        "title": "Ô tô đỗ dưới trăng bên phố và mặt trời mọc sáng hôm sau",
+        "artist": "Ban biên tập Car Match"
+      }
+    ]
+  },
+  "dat-xe-noi-bai-khi-chuyen-bay-den-muon": {
+    "file": "so-tay-arrival",
+    "alt": "Minh họa · Máy bay hạ cánh ban đêm và đồng hồ gần nửa đêm bên đường băng",
+    "sources": [
+      {
+        "title": "Máy bay hạ cánh ban đêm và đồng hồ gần nửa đêm bên đường băng",
+        "artist": "Ban biên tập Car Match"
+      }
+    ]
+  },
+  "thue-xe-tu-lai-cho-gia-dinh-co-tre-nho": {
+    "file": "so-tay-family",
+    "alt": "Minh họa · Xe đẩy gấp và hai vali cần xếp vào cốp khi đi cùng em bé",
+    "sources": [
+      {
+        "title": "Xe đẩy gấp và hai vali cần xếp vào cốp khi đi cùng em bé",
+        "artist": "Ban biên tập Car Match"
+      }
+    ]
+  },
+  "thue-xe-7-cho-di-du-7-nguoi-va-hanh-ly": {
+    "file": "so-tay-load",
+    "alt": "Minh họa · Ba vali dựng cạnh nhau sau hàng ghế cuối của xe 7 chỗ",
+    "sources": [
+      {
+        "title": "Ba vali dựng cạnh nhau sau hàng ghế cuối của xe 7 chỗ",
+        "artist": "Ban biên tập Car Match"
+      }
+    ]
+  },
+  "thue-xe-dien-tra-xe-can-bao-nhieu-pin": {
+    "file": "so-tay-pin",
+    "alt": "Minh họa · Thanh pin thực tế và vạch đánh dấu mức cần đạt khi trả xe điện",
+    "sources": [
+      {
+        "title": "Thanh pin thực tế và vạch đánh dấu mức cần đạt khi trả xe điện",
+        "artist": "Ban biên tập Car Match"
+      }
+    ]
+  },
+  "thue-xe-dien-khong-co-cho-sac-tai-nha": {
+    "file": "so-tay-station",
+    "alt": "Minh họa · Trụ sạc công cộng cạnh khu chung cư và xe điện cỡ nhỏ",
+    "sources": [
+      {
+        "title": "Trụ sạc công cộng cạnh khu chung cư và xe điện cỡ nhỏ",
+        "artist": "Ban biên tập Car Match"
+      }
+    ]
+  },
+  "chi-phi-thue-xe-tu-lai-di-ha-giang": {
+    "file": "so-tay-loop",
+    "alt": "Minh họa · Đường đèo uốn quanh sườn núi trên hành trình đi Hà Giang",
+    "sources": [
+      {
+        "title": "Đường đèo uốn quanh sườn núi trên hành trình đi Hà Giang",
+        "artist": "Ban biên tập Car Match"
+      }
+    ]
+  },
+  "thue-xe-tu-lai-doi-gio-doi-ngay": {
+    "file": "so-tay-calendar",
+    "alt": "Minh họa · Đổi ngày trên lịch và kiểm tra lại giờ hẹn trả xe",
+    "sources": [
+      {
+        "title": "Đổi ngày trên lịch và kiểm tra lại giờ hẹn trả xe",
+        "artist": "Ban biên tập Car Match"
+      }
+    ]
+  },
+  "carnival-di-6-nguoi-va-vali": {
+    "file": "carnival-hang-ghe",
+    "alt": "Hàng ghế sau và lối đi trong Kia Carnival 7 chỗ của Car Match",
+    "sources": [{ "title": "Khoang hành khách Kia Carnival", "artist": "Car Match" }]
+  },
+  "huong-dan-sac-xe-dien-thue-lan-dau": {
+    "file": "vf5-khoang-lai",
+    "alt": "Vị trí người lái và màn hình trên VinFast VF 5 của Car Match",
+    "sources": [{ "title": "Khoang lái VinFast VF 5", "artist": "Car Match" }]
+  },
+  "xe-san-bay-noi-bai-4-7-cho-vali": {
+    "file": "t1-hanh-ly",
+    "alt": "Nhà ga quốc nội T1 tại sân bay Nội Bài",
+    "sources": [{
+      "title": "Domestic Terminal of Noi Bai International Airport",
+      "artist": "InterEdit88",
+      "url": "https://commons.wikimedia.org/wiki/File:Domestic_Terminal_of_Noi_Bai_International_Airport_20231213.jpg",
+      "license": "CC0 1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    }]
+  },
+  "nhan-xe-tu-lai-noi-bai-tra-trong-ha-noi": {
+    "file": "nhan-xe-noi-bai-tra-ha-noi",
+    "alt": "Lối ô tô vào nhà ga T2 sân bay Nội Bài",
+    "sources": [
+      {
+        "title": "Noibai T2 gates",
+        "artist": "Tycho (Shansov.net)",
+        "url": "https://commons.wikimedia.org/wiki/File:Noibai_T2_gates.jpg",
+        "license": "CC BY-SA 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/"
+      }
+    ]
+  },
+  "thue-xe-dien-hay-xe-xang-theo-thang": {
+    "file": "chi-phi-xe-dien-va-xang-theo-thang",
+    "alt": "VinFast VF3 màu xám và VinFast Fadil màu trắng trong đội xe Car Match",
+    "sources": [
+      {
+        "title": "Ảnh VinFast VF3 2025",
+        "artist": "Car Match"
+      },
+      {
+        "title": "Ảnh VinFast Fadil 2021",
+        "artist": "Car Match"
+      }
+    ]
+  },
+  "thue-xe-tu-lai-nua-ngay-ha-noi": {
+    "file": "vinfast-vf3-lich-thue-nua-ngay",
+    "alt": "Đầu xe VinFast VF3 2025 màu xám của Car Match",
+    "sources": [
+      {
+        "title": "Ảnh thực tế VinFast VF3 2025",
+        "artist": "Car Match"
+      }
+    ]
+  },
   "mazda-3-hay-hyundai-creta-di-tinh": {
     "file": "mazda-3-hay-hyundai-creta-di-tinh-584d9c6b37",
     "alt": "Ngoại thất Mazda 3 và Hyundai Creta của Car Match",

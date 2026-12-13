@@ -1,0 +1,34 @@
+{
+  "path": "/tai-lieu/checklist-nhan-tra-xe-tu-lai",
+  "pdf": "/tai-lieu/checklist-nhan-tra-xe-tu-lai.pdf",
+  "title": "Checklist nhận và trả xe tự lái | Tải PDF 1 trang | Car Match",
+  "heading": "Checklist nhận và trả xe tự lái",
+  "description": "Đánh dấu 14 việc cần làm khi nhận và trả xe thuê. Xem 8 góc chụp, ghi số km, xăng hoặc pin và đối chiếu chi phí. Tải bản PDF A4 để in.",
+  "angles": ["Đầu xe", "Góc trước phải", "Sườn phải", "Góc sau phải", "Đuôi xe", "Góc sau trái", "Sườn trái", "Góc trước trái"],
+  "groups": [
+    {
+      "label": "Khi nhận xe",
+      "items": [
+        "Đối chiếu biển số, giờ nhận, hạn trả và điểm hẹn với đơn đặt xe.",
+        "Xác nhận số km được đi, phí vượt km, trả muộn và mức xăng hoặc pin khi trả.",
+        "Chụp đủ 8 góc quanh xe. Chụp cận vết xước, kính, mâm và lốp.",
+        "Chụp bảng đồng hồ, gồm số km (ODO), xăng hoặc pin và đèn cảnh báo.",
+        "Kiểm tra ghế, cốp, chìa khóa, giấy tờ và phụ kiện được giao.",
+        "Thử đèn, gạt mưa, điều hòa. Hỏi cách tính phí qua trạm và số hỗ trợ.",
+        "Ghi hư hại có sẵn vào biên bản. Hai bên xác nhận và giữ một bản."
+      ]
+    },
+    {
+      "label": "Khi trả xe",
+      "items": [
+        "Xác nhận lại giờ và điểm trả. Báo sớm nếu cần đổi lịch.",
+        "Đổ xăng hoặc sạc theo thỏa thuận. Giữ biên nhận nếu đã thanh toán.",
+        "Lấy đồ trong hộc cửa, dưới ghế và cốp. Xóa điện thoại đã kết nối.",
+        "Chụp lại 8 góc cũ, khoang xe, số km và mức xăng hoặc pin lúc trả.",
+        "Bàn giao đủ chìa khóa, giấy tờ, phụ kiện và cùng kiểm tra hiện trạng.",
+        "Đối chiếu km, phí qua trạm, phụ phí và các khoản đã thanh toán.",
+        "Lưu xác nhận trả xe, số tiền còn giữ và thời hạn hoàn cọc nếu có."
+      ]
+    }
+  ]
+}

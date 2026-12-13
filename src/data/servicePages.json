@@ -1,0 +1,58 @@
+{
+  "english": {
+    "path": "/en/hanoi-airport-transfer",
+    "title": "Hanoi Airport Transfer | Private Car from Noi Bai (HAN) | Car Match",
+    "heading": "Hanoi airport transfer",
+    "description": "Request a private car with a driver between Noi Bai Airport (HAN) and your Hanoi hotel. Check luggage space and get a quote in English by email or phone.",
+    "faq": [
+      [
+        "Can I pre-book a car from Noi Bai to my hotel with three suitcases?",
+        "Yes. For two travellers with three large suitcases, start with a 7-seat car. Add any carry-ons or a stroller to your request so we can check the boot space before confirming a specific car."
+      ],
+      [
+        "Which time should I enter for an airport pickup?",
+        "Enter your scheduled arrival in Hanoi local time, even if your flight leaves the previous day. Add the flight number if you know it. For a ride to the airport, enter the time you want to leave your address."
+      ],
+      [
+        "Where will I meet my driver?",
+        "Check the terminal on your flight itinerary. We’ll agree on a meeting point with you before the trip. If the airline changes your terminal or arrival time, call us with your request reference."
+      ],
+      [
+        "What does the transfer cost?",
+        "We quote each ride based on your address, pickup time and vehicle. Ask us to confirm the total, including any parking, waiting time or extra stops, before you accept."
+      ],
+      [
+        "Can I arrange a return transfer?",
+        "Yes. After sending the first request, choose “Request the return ride” and enter your return date and time. Each direction has its own quote and reference."
+      ]
+    ]
+  },
+  "business": {
+    "path": "/thue-xe-thang-cho-doanh-nghiep-ha-noi",
+    "title": "Thuê xe tháng cho doanh nghiệp Hà Nội | Dự toán đội xe | Car Match",
+    "heading": "Thuê xe tháng cho doanh nghiệp tại Hà Nội",
+    "description": "Lập dự toán thuê xe tự lái cho doanh nghiệp tại Hà Nội theo mẫu xe, số lượng và thời hạn. Yêu cầu báo giá chính thức, hóa đơn công ty và hợp đồng mẫu.",
+    "faq": [
+      [
+        "Công ty cần chuẩn bị gì để nhận báo giá?",
+        "Gửi số xe, thời hạn thuê, ngày dự kiến nhận và khu vực bàn giao. Nếu nhân viên thường đi tỉnh, hãy ghi thêm số km dự kiến mỗi tháng cho từng xe để Car Match báo cả chi phí vượt mức."
+      ],
+      [
+        "Car Match có xuất hóa đơn công ty không?",
+        "Có. Chọn “Xuất hóa đơn công ty” khi gửi yêu cầu. Khi chốt báo giá, hai bên đối chiếu tên pháp nhân, mã số thuế, địa chỉ xuất hóa đơn và số tiền đã gồm thuế."
+      ],
+      [
+        "Có thể xem hợp đồng mẫu trước khi trình duyệt không?",
+        "Có. Chọn “Gửi hợp đồng mẫu” để Car Match gửi kèm báo giá. Trước khi ký, hãy đối chiếu tên người được lái, trách nhiệm khi xe cần bảo dưỡng, mức cọc và điều kiện kết thúc sớm."
+      ],
+      [
+        "Hai nhân viên dùng chung một xe được không?",
+        "Hãy báo trước số người dự kiến lái từng xe. Hai bên cần thống nhất danh sách người lái và giấy tờ cần đối chiếu trong hợp đồng trước khi bàn giao."
+      ],
+      [
+        "Có thể bù số km giữa các xe không?",
+        "Dự toán tính riêng 4.000 km cho mỗi xe trong 30 ngày. Ví dụ, nếu hai xe đi 4.500 km và 3.500 km, hãy hỏi cách tính 500 km vượt của xe thứ nhất. Chỉ bù trừ khi hợp đồng có quy định."
+      ]
+    ]
+  }
+}

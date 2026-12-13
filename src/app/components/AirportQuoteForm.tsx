@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'rea
 import { BusFront, CarFront } from 'lucide-react';
 import {
   AIRPORT_AREAS, AIRPORT_DIRECTIONS, AIRPORT_TERMINALS, AIRPORT_VEHICLES, AIRPORT_VEHICLE_GUIDES,
-  airportLegDirections, airportLocalTime, airportVehicleFit, validateAirportContact, validateAirportOptions, validateAirportSchedule,
+  airportLegDirections, airportLoadFromQuery, airportLocalTime, airportVehicleFit, validateAirportContact, validateAirportOptions, validateAirportSchedule,
   type AirportContact, type AirportDirection, type AirportLeg, type AirportLegDirection,
   type AirportTerminal, type AirportTrip, type AirportVehicle,
 } from '@/data/airportTransfer.mjs';
@@ -12,7 +12,7 @@ import { trackEvent } from '@/lib/analytics';
 import { getAttributionSnapshot } from '@/lib/attribution';
 import { AirportDatePicker, AirportTimePicker } from './AirportScheduleFields';
 
-export type AirportPrefill = { direction?: AirportDirection; vehicle?: AirportVehicle; area?: string; terminal?: AirportTerminal };
+export type AirportPrefill = { direction?: AirportDirection; vehicle?: AirportVehicle; area?: string; terminal?: AirportTerminal; date?: string; time?: string };
 type Step = 'trip' | 'options' | 'contact' | 'received';
 const steps = [
   { id: 'trip', label: 'Lịch trình', title: 'Bạn muốn đi đâu?' },
@@ -104,7 +104,18 @@ export default function AirportQuoteForm({ prefill, zalo }: { prefill: AirportPr
   const lastAttempt = useRef<{ signature: string; key: string } | null>(null);
   const trap = useRef<HTMLInputElement>(null);
 
-  useEffect(() => setReady(true), []);
+  const [hasLoad, setHasLoad] = useState(false);
+  useEffect(() => {
+    const load = airportLoadFromQuery(new URLSearchParams(window.location.search));
+    if (load) {
+      setPassengers(String(load.passengers));
+      setLargeBags(String(load.large_bags));
+      setCabinBags(String(load.cabin_bags));
+      setStrollers(String(load.strollers));
+      setHasLoad(true);
+    }
+    setReady(true);
+  }, []);
   useEffect(() => {
     if (!prefill || sending.current || step === 'received') return;
     start();
@@ -116,8 +127,10 @@ export default function AirportQuoteForm({ prefill, zalo }: { prefill: AirportPr
       trackEvent('airport_direction_select', { direction: prefill.direction });
     }
     if (prefill.vehicle) chooseVehicle(prefill.vehicle);
-    if (prefill.terminal) {
-      const terminal = prefill.terminal;
+    const { date, time, terminal } = prefill;
+    if (date && time && terminal && nextDirection !== 'round_trip') {
+      setLegs((current) => ({ ...current, [nextDirection]: { ...current[nextDirection], date, time, terminal } }));
+    } else if (terminal) {
       setLegs((current) => ({ ...current, from_airport: { ...current.from_airport, terminal } }));
     }
     if (prefill.area) chooseArea(airportLegDirections(nextDirection)[0], prefill.area);
@@ -327,6 +340,7 @@ export default function AirportQuoteForm({ prefill, zalo }: { prefill: AirportPr
     {step === 'trip' && <form noValidate onSubmit={reviewSchedule} onFocusCapture={start}>
       <fieldset className="airport-form-fields airport-step-fields" disabled={!ready}>
         <legend className="sr-only">Lịch trình</legend>
+        {hasLoad && <p className="airport-hint">{passengers} khách · {largeBags} vali lớn · {cabinBags || 0} vali cabin · {strollers || 0} xe đẩy. Có thể sửa ở bước 2.</p>}
         <fieldset className="airport-segment" id={fieldId('direction')}>
           <legend className="sr-only">Chiều chuyến đi</legend>
           {Object.entries(AIRPORT_DIRECTIONS).map(([key, label]) =>
@@ -384,7 +398,7 @@ export default function AirportQuoteForm({ prefill, zalo }: { prefill: AirportPr
           {numberField('passengers', 'Số khách (cả trẻ em)', passengers, setPassengers, 1, true)}
           {numberField('large_bags', 'Số vali lớn', largeBags, setLargeBags, 0, true)}
         </div>
-        <details className="airport-options">
+        <details className="airport-options" open={hasLoad && (Number(strollers) > 0 || Number(cabinBags) > 0) ? true : undefined}>
           <summary>Vali cabin, xe đẩy và ghế trẻ em</summary>
           <div className="airport-two">
             {numberField('cabin_bags', 'Số vali cabin', cabinBags, setCabinBags)}
@@ -413,7 +427,7 @@ export default function AirportQuoteForm({ prefill, zalo }: { prefill: AirportPr
         <fieldset className="airport-vehicle-options" id={fieldId('vehicle')} tabIndex={-1}>
           <legend>Loại xe ưu tiên</legend>
           <p className="airport-hint" aria-live="polite">{recommendation
-            ? 'Bạn có thể cân nhắc ' + AIRPORT_VEHICLES[recommendation].toLocaleLowerCase('vi') + '. Sức chứa sẽ được xác nhận theo xe thực tế.'
+            ? AIRPORT_VEHICLES[recommendation] + ' có thể phù hợp. Car Match sẽ xác nhận sức chứa theo xe thực tế.'
             : 'Car Match sẽ tư vấn riêng theo số khách và hành lý của chuyến.'}</p>
           <label className="airport-vehicle-option">
             <input type="radio" name="airport-vehicle" checked={!vehicle} onChange={() => chooseVehicle('')} />

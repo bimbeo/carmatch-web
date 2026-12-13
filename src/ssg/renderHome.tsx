@@ -7,6 +7,14 @@ import Home from '../app/pages/Home';
 import Fleet from '../app/pages/Fleet';
 import B2B from '../app/pages/B2B';
 import ElectricRental from '../app/pages/ElectricRental';
+import RentalPlanner from '../app/pages/RentalPlanner';
+import HanoiAirportTransfer from '../app/pages/HanoiAirportTransfer';
+import DriverService, { type DriverPage } from '../app/pages/DriverService';
+import BusinessMonthly from '../app/pages/BusinessMonthly';
+import servicePages from '../data/servicePages.json';
+import HandoverChecklist from '../app/pages/HandoverChecklist';
+import guide from '../data/handoverChecklist.json';
+import type rentalPages from '../data/rentalPages.json';
 import SevenSeatRental from '../app/pages/SevenSeatRental';
 import LocalRental from '../app/pages/LocalRental';
 import type { LocalHubSlug } from '../data/localHubsData';
@@ -79,6 +87,23 @@ export function renderElectricRental(vehicles: unknown[]) {
     return renderToString(
       <MemoryRouter initialEntries={['/thue-xe-dien-ha-noi']}>
         <ElectricRental />
+      </MemoryRouter>,
+    );
+  } finally {
+    delete globalThis.__CM_INITIAL_VEHICLES__;
+  }
+}
+
+export function renderChecklist() {
+  return renderToString(<MemoryRouter initialEntries={[guide.path]}><HandoverChecklist /></MemoryRouter>);
+}
+
+export function renderRentalPlanner(page: typeof rentalPages[number], vehicles: unknown[]) {
+  globalThis.__CM_INITIAL_VEHICLES__ = vehicles as typeof globalThis.__CM_INITIAL_VEHICLES__;
+  try {
+    return renderToString(
+      <MemoryRouter initialEntries={[page.path]}>
+        <RentalPlanner page={page} />
       </MemoryRouter>,
     );
   } finally {
@@ -236,6 +261,23 @@ export function renderTripFinder(routePath: string, vehicles: unknown[]) {
   }
 }
 
+
+export function renderDriverService(page: DriverPage) {
+  return renderToString(<MemoryRouter initialEntries={[page.path]}><DriverService page={page} /></MemoryRouter>);
+}
+
+export function renderServicePage(path: string, vehicles: unknown[]) {
+  globalThis.__CM_INITIAL_VEHICLES__ = vehicles as typeof globalThis.__CM_INITIAL_VEHICLES__;
+  try {
+    return renderToString(
+      <MemoryRouter initialEntries={[path]}>
+        {path === servicePages.english.path ? <HanoiAirportTransfer /> : <BusinessMonthly />}
+      </MemoryRouter>,
+    );
+  } finally {
+    delete globalThis.__CM_INITIAL_VEHICLES__;
+  }
+}
 
 export function renderAirportTransfer() {
   return renderToString(

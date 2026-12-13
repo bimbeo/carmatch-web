@@ -1,8 +1,10 @@
+import { withTetExample } from '../server/blog/tet-examples.js';
+
 function createTetPost(item, { siteUrl, brandSocialImage }) {
   const owner = item.audience === 'owner';
   const landingPath = owner ? '/hop-tac-chu-xe-cho-thue-tet' : '/thue-xe-tu-lai-tet-ha-noi';
 
-  return {
+  return withTetExample({
     _id: `static-tet-2027-${item.slug}`,
     title: item.title,
     slug: { current: item.slug },
@@ -29,7 +31,7 @@ function createTetPost(item, { siteUrl, brandSocialImage }) {
     relatedDestinationSlugs: [],
     relatedVehicleLinks: [],
     relatedPostSlugs: item.related,
-  };
+  });
 }
 
 const ownerPosts = [

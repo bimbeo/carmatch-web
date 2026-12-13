@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo } from 'react';
+import '../../tripGuideEntry.js';
 import { useParams } from 'react-router';
 import { ArrowLeft, MessageCircle } from 'lucide-react';
 import { PortableText } from '@portabletext/react';
@@ -551,7 +552,7 @@ export default function BlogPost() {
                   onSubmit={(event) => {
                     const form = event.target;
                     if (form instanceof HTMLFormElement && form.dataset.cta) {
-                      trackCtaClick(form.dataset.cta, { target_path: '/xe', article_slug: post.slug.current });
+                      trackCtaClick(form.dataset.cta, { target_path: new URL(form.action).pathname, article_slug: post.slug.current });
                     }
                   }}
                   dangerouslySetInnerHTML={{ __html: priceGuideSchedule }}

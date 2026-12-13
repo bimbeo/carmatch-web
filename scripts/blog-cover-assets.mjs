@@ -1,9 +1,9 @@
 import { createHash } from 'node:crypto';
-import { mkdir, stat } from 'node:fs/promises';
+import { mkdir, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import sharp from 'sharp';
 import { applyBlogCover } from '../server/blog/cover-art.js';
-import { blogArtworkImage } from '../server/blog/cover-presentation.js';
+import { blogArtworkImage, blogArtworkSize } from '../server/blog/cover-presentation.js';
 
 const COVER_WIDTH = 1200;
 const COVER_HEIGHT = 630;
@@ -227,6 +227,14 @@ async function generateEditorialSizes(post, { distDir, siteUrl }) {
   const { file } = post.editorialCover;
   const photo = await localAssetPath(post.mainImageUrl, distDir, siteUrl);
   if (!photo) throw new Error(`Missing editorial artwork for ${post.slug.current}`);
+  // Match the 16:9 OG metadata and the responsive descriptors for gallery originals.
+  // Only normalize the copy in dist, never the source under public/.
+  const { width, height } = await sharp(photo).metadata();
+  if (width !== blogArtworkSize.width || height !== blogArtworkSize.height) {
+    const full = await sharp(photo).resize(blogArtworkSize.width, blogArtworkSize.height, { fit: 'cover' })
+      .webp({ quality: 86 }).toBuffer();
+    await writeFile(photo, full);
+  }
   await Promise.all([192, 384, 480, 768].map((width) => sharp(photo)
     .resize({ width })
     .webp({ quality: 76 })

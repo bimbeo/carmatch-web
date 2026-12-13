@@ -322,6 +322,24 @@
       "src": "/thue-xe-thang/?",
       "dest": "/thue-xe-thang/index.html"
     },
+    { "src": "/en/hanoi-airport-transfer/?", "dest": "/en/hanoi-airport-transfer/index.html" },
+    { "src": "/thue-xe-thang-cho-doanh-nghiep-ha-noi/?", "dest": "/thue-xe-thang-cho-doanh-nghiep-ha-noi/index.html" },
+    { "src": "/cong-cu/tinh-chi-phi-thue-xe-tu-lai/?", "dest": "/cong-cu/tinh-chi-phi-thue-xe-tu-lai/index.html" },
+    {
+      "src": "/tai-lieu/checklist-nhan-tra-xe-tu-lai\\.pdf",
+      "headers": { "Link": "<https://www.carmatch.vn/tai-lieu/checklist-nhan-tra-xe-tu-lai>; rel=\"canonical\"" },
+      "continue": true
+    },
+    { "src": "/tai-lieu/checklist-nhan-tra-xe-tu-lai/?", "dest": "/tai-lieu/checklist-nhan-tra-xe-tu-lai/index.html" },
+    { "src": "/thue-xe-tu-lai-le-30-4-1-5-ha-noi/?", "dest": "/thue-xe-tu-lai-le-30-4-1-5-ha-noi/index.html" },
+    { "src": "/thue-xe-tu-lai-theo-tuan-ha-noi/?", "dest": "/thue-xe-tu-lai-theo-tuan-ha-noi/index.html" },
+    { "src": "/thue-xe-co-tai-xe-ha-noi/?", "dest": "/thue-xe-co-tai-xe-ha-noi/index.html" },
+    { "src": "/xe-noi-bai-ninh-binh/?", "dest": "/xe-noi-bai-ninh-binh/index.html" },
+    { "src": "/xe-noi-bai-ha-long/?", "dest": "/xe-noi-bai-ha-long/index.html" },
+    { "src": "/thue-xe-4-cho-tu-lai-ha-noi/?", "dest": "/thue-xe-4-cho-tu-lai-ha-noi/index.html" },
+    { "src": "/thue-xe-5-cho-tu-lai-ha-noi/?", "dest": "/thue-xe-5-cho-tu-lai-ha-noi/index.html" },
+    { "src": "/giao-nhan-xe-tu-lai-ha-noi/?", "dest": "/giao-nhan-xe-tu-lai-ha-noi/index.html" },
+    { "src": "/thue-xe-thay-the-khi-sua-oto-ha-noi/?", "dest": "/thue-xe-thay-the-khi-sua-oto-ha-noi/index.html" },
     {
       "src": "/xe",
       "has": [{ "type": "query", "key": "category" }],

@@ -20,11 +20,11 @@ export const blogHubFaqItems = [
 const topics = [
   { id: 'all', label: 'Tất cả' },
   { id: 'thu-tuc', label: 'Giấy tờ & cọc', match: /giay[ -]to|thu tuc|dat coc|hoan-coc|moi-co-bang|an toan khi dat xe/ },
-  { id: 'chi-phi', label: 'Giá & phụ phí', match: /gia thue|chi phi|phu phi|tinh-phi|phi-(an|sac|vetc)|phat-nguoi-thue/ },
-  { id: 'chon-xe', label: 'Chọn xe', match: /so sanh|chon xe|xe dien tu lai|kinh nghiem thue xe dien|phu-hop|hanh-ly|bao-nhieu-vali/ },
-  { id: 'di-tinh', label: 'Đi tỉnh & du lịch', match: /chuyen di|di tinh|du lich|di-tinh|di-duong-dai|noi-bai/ },
-  { id: 'nhan-tra', label: 'Nhận trả & sử dụng', match: /giao nhan|nhan xe tu lai|quy dinh su dung|xu ly su co|rui ro|bao hiem|bao-nhieu-km-moi-ngay/ },
-  { id: 'thue-thang', label: 'Thuê xe tháng', match: /theo thang|doanh nghiep|thue-xe-thang/ },
+  { id: 'chi-phi', label: 'Giá & phụ phí', match: /gia thue|chi phi|phu phi|tinh-phi|phi-(an|sac|vetc)|phat-nguoi-thue|bao-nhieu-km-moi-ngay|qua-dem-tinh-gia|10-14-ngay|trong-ngay-ha-noi|cuoi-tuan-ha-noi|chi-phi-thue-xe-tu-lai-3-ngay/ },
+  { id: 'chon-xe', label: 'Chọn xe', match: /so sanh|chon xe|xe dien tu lai|kinh nghiem thue xe dien|phu-hop|hanh-ly|bao-nhieu-vali|tre-nho|gam-cao-tu-lai|de-do-ham|nguoi-cao-tuoi|raize-di-tinh|creta-cuoi-tuan|mazda-3-thue|fadil-di-pho|jaecoo-j7|vf3-hay-vf5-di-tinh|cho-sac-tai-nha|trai-nghiem-truoc-khi-mua|-vali$/ },
+  { id: 'di-tinh', label: 'Đi tỉnh & du lịch', match: /chuyen di|di tinh|du lich|di-tinh|di-duong-dai|di-ha-giang|sac-limo-green-di-300-km|noi-bai/ },
+  { id: 'nhan-tra', label: 'Nhận trả & sử dụng', match: /giao nhan|nhan xe tu lai|tai-khach-san-ha-noi|quy dinh su dung|xu ly su co|rui ro|bao hiem|bao-nhieu-km-moi-ngay|huong-dan-sac-xe-dien|trong-ngay-ha-noi|qua-dem-tinh-gia|doi-gio-doi-ngay|tra-xe-can-bao-nhieu-pin|ai-tra-phi-sac|lap-ke-hoach-sac-xe-dien/ },
+  { id: 'thue-thang', label: 'Thuê xe tháng', match: /theo thang|10-14-ngay|doanh nghiep|thue-xe-thang/ },
   { id: 'tet', label: 'Dịp Tết', match: /thue xe tet|-tet(?:-|$)/ },
   { id: 'chu-xe', label: 'Dành cho chủ xe', match: /hop tac chu xe/ },
 ];

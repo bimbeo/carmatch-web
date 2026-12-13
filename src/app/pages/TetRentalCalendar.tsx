@@ -61,7 +61,7 @@ export default function TetRentalCalendar({ selection, activePreset, today, erro
     <div className="tet-planner-layout">
       <form className="tet-panel tet-search" id="tim-xe" onSubmit={onSearch} noValidate>
         <h3>Tìm xe cho kỳ nghỉ Tết</h3>
-        <p className="tet-intro">Chọn lịch, nơi nhận xe và số người đi. <a href="#calendar">Xem lịch âm Tết 2027</a>.</p>
+        <p className="tet-intro"><a href="#calendar">Chọn nhanh lịch 7 hoặc 10 ngày</a> hoặc nhập ngày riêng.</p>
         <label className="tet-field">Khu vực nhận xe
           <select value={area} onChange={(event) => onChange({ area: event.target.value })}>
             {tetPickupAreas.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
@@ -71,7 +71,7 @@ export default function TetRentalCalendar({ selection, activePreset, today, erro
           onDate={(date) => { setChoosingReturn(false); onChange({ pickup: date }); }} onTime={(time) => onChange({ pickupTime: time })} />
         <RentalTime label="Trả xe" date={returnDate} time={returnTime} min={pickup > today ? pickup : today}
           onDate={(date) => { setChoosingReturn(false); onChange({ returnDate: date }); }} onTime={(time) => onChange({ returnTime: time })} />
-        <label className="tet-field">Số người
+        <label className="tet-field">Số người, kể cả người lái
           <select value={passengers} onChange={(event) => onChange({ passengers: Number(event.target.value) })}>
             {Array.from({ length: 8 }, (_, index) => index + 1).map((count) => (
               <option key={count} value={count}>{count === 8 ? '8+' : count} người</option>
@@ -90,9 +90,10 @@ export default function TetRentalCalendar({ selection, activePreset, today, erro
         <div className="tet-pills" aria-label="Lịch thuê gợi ý">
           {tetRentalPresets.map((preset) => (
             <button className="tet-pill" disabled={Boolean(today && preset.pickup < today)} type="button" key={preset.label}
-              aria-pressed={activePreset === preset.label} onClick={() => { setChoosingReturn(false); onPreset(preset); }}>{preset.label}</button>
+              aria-pressed={activePreset ? activePreset === preset.label : pickup === preset.pickup && returnDate === preset.returnDate} onClick={() => { setChoosingReturn(false); onPreset(preset); }}>{preset.label}</button>
           ))}
         </div>
+        <p className="tet-hint">Tính cả ngày nhận và ngày trả. Số ngày tính tiền theo báo giá của từng xe.</p>
         <div className="tet-days" aria-label="Lịch Tết âm dương">
           {weekdays.map((day) => <span className="tet-weekday" key={day}>{day}</span>)}
           {Array.from({ length: leadingDays }, (_, index) => <span key={index} aria-hidden="true" />)}

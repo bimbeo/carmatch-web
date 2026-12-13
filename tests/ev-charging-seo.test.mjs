@@ -1,3 +1,4 @@
+import { chargingFeeFallback } from '../server/blog/electric-revisions.js';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
@@ -10,21 +11,21 @@ const SITEMAP_PATH = new URL('../public/sitemap.xml', import.meta.url);
 
 test('charging-cost guide gives a direct, contract-safe answer without a fixed charging rate', async () => {
   const source = await readFile(GENERATOR_PATH, 'utf8');
-  const start = source.indexOf("_id: 'static-electric-rental-charging-cost-guide'");
-  const end = source.indexOf('const staticAirportBlogPosts', start);
-  const article = source.slice(start, end);
-
-  assert.ok(start >= 0, 'charging-cost article must exist');
-  assert.match(article, /slug: \{ current: 'thue-xe-dien-ai-tra-phi-sac' \}/);
-  assert.match(article, /Câu trả lời ngắn:/);
-  assert.match(article, /không nên mặc định phí sạc đã nằm trong giá thuê xe điện/);
-  assert.match(article, /mức pin lúc giao, mức pin cần có khi trả/);
-  assert.match(article, /<div class="table-wrap"><table>/);
+  assert.ok(source.includes('chargingFeeFallback(siteUrl)'));
+  const post = chargingFeeFallback('https://www.carmatch.vn');
+  const article = post.bodyHtml;
+  assert.equal(post.slug.current, 'thue-xe-dien-ai-tra-phi-sac');
+  assert.equal(post.canonicalUrl, 'https://www.carmatch.vn/blog/thue-xe-dien-ai-tra-phi-sac');
+  assert.equal(post.ctaPrimaryUrl, '#lich-thue');
+  assert.doesNotMatch(article, /Câu trả lời ngắn:|không nên mặc định phí sạc đã nằm trong giá thuê xe điện/);
+  assert.match(post.excerpt, /trụ đã được Car Match xác nhận trong gói, khách không trả thêm tiền điện/);
+  assert.doesNotMatch(post.seoTitle, /Car Match/);
+  assert.match(article, /báo giá, xác nhận đặt xe hoặc hợp đồng/);
+  assert.match(article, /mức pin cần có khi trả/);
+  assert.ok(article.includes('<div class="table-wrap"><table>'));
   assert.match(article, /Chụp màn hình mức pin và đồng hồ km/);
-  assert.match(article, /https:\/\/vinfastauto\.com\/vn_vi\/hop-dong-va-chinh-sach\/chinh-sach/);
-  assert.match(article, /https:\/\/vinfastauto\.com\/vn_vi\/huong-dan-sac-pin-o-to-dien-vinfast/);
-  assert.match(article, /canonicalUrl: `\$\{siteUrl\}\/blog\/thue-xe-dien-ai-tra-phi-sac`/);
-  assert.match(article, /ctaPrimaryUrl: '\/thue-xe-dien-ha-noi'/);
+  assert.ok(article.includes('https://vgreen.net/vi/cau-hoi-thuong-gap'));
+  assert.ok(article.includes('href="/thue-xe-dien-ha-noi"'));
   assert.doesNotMatch(article, /3[.,]858|mọi khách thuê (?:luôn )?được sạc miễn phí|phí sạc luôn (?:được )?bao gồm/i);
 });
 

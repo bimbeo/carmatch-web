@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { RENTAL_MONTH_OPTIONS } from '../src/data/monthlyTerms.mjs';
 
 const CUSTOMER_TYPES = new Set(['business', 'personal']);
 const SCENARIOS = new Set(['sales', 'project', 'manager', 'fleet', 'commute', 'family', 'expert', 'temporary']);
@@ -36,7 +37,7 @@ export function validateMonthlyLead(payload, idempotencyKey) {
   const duration = Number(payload.duration);
   const expectedKm = Number(payload.expected_km_per_vehicle_month);
   if (!Number.isInteger(quantity) || quantity < 1 || quantity > 50) return 'invalid_vehicle_count';
-  if (![1, 3, 6, 12].includes(duration)) return 'invalid_duration';
+  if (!RENTAL_MONTH_OPTIONS.includes(duration)) return 'invalid_duration';
   if (expectedKm !== 4000) return 'invalid_expected_km';
   if (String(payload.days_plan) !== '30') return 'invalid_days_plan';
   if (payload.operation_mode !== 'self') return 'invalid_operation_mode';
@@ -60,7 +61,9 @@ export function buildMonthlyLeadInsert(payload, requestRef) {
     `Email: ${clean(payload.email, 180) || 'Không cung cấp'}`,
     `Doanh nghiệp: ${payload.customer_type === 'business' ? clean(payload.company_name, 180) : 'Không áp dụng'}`,
     `Mã số thuế: ${payload.customer_type === 'business' ? clean(payload.tax_code, 40) || 'Không cung cấp' : 'Không áp dụng'}`,
-    `VAT: ${payload.invoice_required === true ? '8% - có yêu cầu hóa đơn' : 'Không yêu cầu hóa đơn'}`,
+    payload.source_page === '/thue-xe-thang-cho-doanh-nghiep-ha-noi'
+      ? `Yêu cầu hóa đơn công ty: ${boolLabel(payload.invoice_required)}`
+      : `VAT: ${payload.invoice_required === true ? '8% - có yêu cầu hóa đơn, xác nhận thuế theo từng kỳ' : 'Không yêu cầu hóa đơn'}`,
     `Cần báo giá chính thức: ${boolLabel(payload.formal_quote_required)}`,
     `Yêu cầu mẫu hợp đồng: ${boolLabel(payload.contract_sample_requested)}`,
     `Nguồn: ${clean(payload.source_page, 80) || '/thue-xe-thang'}`,

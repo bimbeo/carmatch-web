@@ -1,7 +1,9 @@
 import { carnivalSeo } from '../src/data/carnivalSeo.mjs';
 import { AIRPORT_PATH } from '../src/data/airportTransfer.mjs';
 import { blogHubTitle, blogHubDescription, blogHubFaqItems, renderBlogHub } from '../server/blog/hub.js';
+import { withTetExample } from '../server/blog/tet-examples.js';
 import { refreshPriorityGuide } from '../server/blog/priority-guides.js';
+import { airportPriceGuide } from '../server/blog/airport-price-guide.js';
 import { renderArticleBody, renderPriceGuideSchedule, visibleArticleExcerpt } from '../server/blog/article-presentation.js';
 import { blogArtworkSize, renderBlogCoverFigure } from '../server/blog/cover-presentation.js';
 import { createClient as createSupabaseClient } from '@supabase/supabase-js';
@@ -54,7 +56,25 @@ import { createRoadmapContentPosts } from './roadmap-content-posts.mjs';
 import { createModelKeywordPosts } from './model-keyword-posts.mjs';
 import { createModelKeywordBatch2Posts } from './model-keyword-posts-batch2.mjs';
 import { createDestinationCostPosts } from './destination-cost-posts.mjs';
+import rentalPages from '../src/data/rentalPages.json' with { type: 'json' };
+import { airportHandoverPost } from './airport-handover-post.mjs';
+import { tripGuides } from './trip-guides.mjs';
+import { familyPosts } from './family-posts.mjs';
+import { driverComparisonGuide, driverFeePost } from '../server/blog/driver-guides.js';
+import { airportCityPosts } from './airport-city-posts.mjs';
+import { airportPickupGuide } from '../server/blog/airport-pickup-guide.js';
+import { hotelPosts } from './hotel-post.mjs';
+import { electricPosts } from './electric-posts.mjs';
+import { chargingFeeFallback, refreshElectricPost } from '../server/blog/electric-revisions.js';
+import { modelPosts, refreshJ7Comparison } from './model-posts.mjs';
+import { durationPosts } from './duration-posts.mjs';
+import { rentalDecisions } from './rental-decisions.mjs';
+import driverServices from '../src/data/driverServices.json' with { type: 'json' };
+import servicePages from '../src/data/servicePages.json' with { type: 'json' };
+import checklist from '../src/data/handoverChecklist.json' with { type: 'json' };
+import { createRentalCostPosts } from './rental-cost-posts.mjs';
 import { createSupportAeoPosts } from './support-aeo-posts.mjs';
+import { monthlyDecisionPosts } from '../server/blog/monthly-guides.js';
 import { createMonthlyB2bPosts } from './monthly-b2b-posts.mjs';
 import { createTet2027Posts } from './tet-2027-posts.mjs';
 
@@ -102,6 +122,8 @@ let prerenderedFleetRoot = '';
 let prerenderedMonthlyRoot = '';
 let prerenderedElectricRoot = '';
 let prerenderedSevenSeatRoot = '';
+const plannerRoots = new Map();
+let tripGuideModule;
 let prerenderedLocalRoots = new Map();
 let prerenderedContactRoot = '';
 let prerenderedAboutRoot = '';
@@ -389,12 +411,12 @@ const routeMeta = [
   {
     path: AIRPORT_PATH,
     title: 'Xe sân bay Nội Bài | Đặt xe đưa đón Hà Nội – Car Match',
-    description: 'Đặt xe đưa đón sân bay Nội Bài, đón tại T1/T2 hoặc đi khứ hồi. Nhập lịch trình, chọn xe theo số khách và hành lý, rồi nhận báo giá cho chuyến đi.',
+    description: 'Nhận báo giá xe đưa đón Nội Bài theo tuyến, giờ, số khách và hành lý. Chọn xe 5 chỗ, 7 chỗ hoặc MPV cho chuyến một chiều hay khứ hồi.',
     canonical: siteUrl + AIRPORT_PATH,
     image: siteUrl + '/airport/noi-bai-t2-social.jpg',
     imageSize: { width: 1200, height: 630, type: 'image/jpeg' },
     imageAlt: 'Mặt ngoài nhà ga quốc tế T2 Nội Bài lúc lên đèn',
-    lastmod: '2026-12-05',
+    lastmod: '2026-12-13',
     noIndex: process.env.VERCEL_ENV !== 'production',
     priority: '0.86',
     changefreq: 'weekly',
@@ -705,6 +727,29 @@ const routeMeta = [
     priority: '0.85',
     changefreq: 'weekly',
   },
+  {
+    path: checklist.path, title: checklist.title, description: checklist.description,
+    canonical: siteUrl + checklist.path, priority: '0.74', changefreq: 'monthly', lastmod: '2026-12-13',
+  },
+  ...driverServices.map(({ path, title, description, image, alt }) => ({
+    path, title, description, canonical: siteUrl + path,
+    image: siteUrl + '/driver/' + image + '.webp', imageAlt: alt, imageSize: { width: 1200, height: 675, type: 'image/webp' },
+    priority: '0.82', changefreq: 'weekly', lastmod: '2026-12-13',
+  })),
+  ...Object.values(servicePages).map(({ path, title, description }) => ({
+    path, title, description, canonical: siteUrl + path,
+    priority: '0.82', changefreq: 'weekly', lastmod: '2026-12-13',
+    ...(path === servicePages.english.path ? {
+      image: siteUrl + '/airport/noi-bai-t2-social.jpg',
+      imageSize: { width: 1200, height: 630, type: 'image/jpeg' },
+      imageAlt: 'Noi Bai International Airport Terminal 2 at night',
+      noIndex: process.env.VERCEL_ENV !== 'production',
+    } : {}),
+  })),
+  ...rentalPages.map(({ key, path, title, description }) => ({
+    path, title, description, canonical: siteUrl + path,
+    priority: '0.82', changefreq: 'weekly', lastmod: ['four', 'five'].includes(key) ? '2026-12-13' : '2026-12-12',
+  })),
   ...localRentalAreas.map((area) => ({
     path: area.path,
     title: area.seoTitle,
@@ -712,7 +757,8 @@ const routeMeta = [
     canonical: `${siteUrl}${area.path}`,
     priority: '0.82',
     changefreq: 'weekly',
-    lastmod: '2026-11-25',
+    lastmod: ['vinhomes-ocean-park', 'vinhomes-smart-city', 'tay-ho', 'hoan-kiem'].includes(area.slug)
+      ? '2026-12-13' : '2026-11-25',
   })),
   {
     path: tetRentalCampaign.path,
@@ -901,10 +947,18 @@ const internalLinks = {
     { href: '/thue-xe-tu-lai-vinhomes-ocean-park', label: 'Thuê xe tự lái Vinhomes Ocean Park' },
     { href: '/thue-xe-thang', label: 'Tìm hiểu gói thuê xe dài ngày' },
   ],
+  'noi-bai-ve-pho-co-di-bang-gi': [
+    { href: '/xe-san-bay-noi-bai', label: 'Đặt xe đón từ sân bay về Hà Nội' },
+    { href: '/blog/dat-xe-tien-san-bay-noi-bai-sang-som', label: 'Tính giờ đi sân bay cho chiều về' },
+  ],
+  'dat-xe-tien-san-bay-noi-bai-sang-som': [
+    { href: '/xe-san-bay-noi-bai', label: 'Gửi lịch xe đi Nội Bài' },
+    { href: '/blog/xe-san-bay-noi-bai-4-7-cho-vali', label: 'Chọn xe theo hành lý' },
+  ],
   'taxi-san-bay-noi-bai-gia-bao-nhieu': [
     { href: '/xe-san-bay-noi-bai', label: 'Đặt xe sân bay Nội Bài qua Car Match' },
-    { href: '/di-dau/noi-bai', label: 'Xem hướng dẫn tự lái đi Nội Bài' },
-    { href: '/xe', label: 'Tham khảo xe 5-7 chỗ tại Hà Nội' },
+    { href: '/blog/kinh-nghiem-don-khach-san-bay-noi-bai-t1-t2', label: 'Điểm đón ở T1 và T2' },
+    { href: '/blog/xe-san-bay-noi-bai-4-7-cho-vali', label: 'Chọn xe sân bay theo số vali' },
   ],
   'di-noi-bai-nen-di-taxi-xe-cong-nghe-hay-xe-dat-truoc': [
     { href: '/xe-san-bay-noi-bai', label: 'Soạn yêu cầu xe sân bay Nội Bài' },
@@ -913,8 +967,8 @@ const internalLinks = {
   ],
   'kinh-nghiem-don-khach-san-bay-noi-bai-t1-t2': [
     { href: '/xe-san-bay-noi-bai', label: 'Nhờ Car Match tư vấn xe đón sân bay' },
-    { href: '/di-dau/noi-bai', label: 'Lưu ý đường đi Nội Bài' },
-    { href: '/faq', label: 'Câu hỏi thường gặp khi thuê xe' },
+    { href: '/blog/noi-bai-ve-pho-co-di-bang-gi', label: 'Từ Nội Bài về Phố cổ' },
+    { href: '/blog/taxi-san-bay-noi-bai-gia-bao-nhieu', label: 'So hai báo giá xe sân bay' },
   ],
 };
 
@@ -1089,44 +1143,17 @@ const staticGeoBlogPosts = [
   },
   {
     _id: 'static-self-drive-vs-driver-guide',
-    title: 'Nên thuê xe tự lái, xe có tài xế, taxi hay xe công nghệ?',
     slug: { current: 'nen-thue-xe-tu-lai-hay-xe-co-tai-xe-taxi-xe-cong-nghe' },
     publishedAt: '2026-06-21T09:30:00+07:00',
-    excerpt:
-      'So sánh xe tự lái, xe có tài xế, taxi và xe công nghệ theo lịch trình, quyền riêng tư, hành lý, chi phí và độ chủ động.',
     mainImageUrl: hanoiProviderGuideImage,
-    categories: ['So sánh đi lại'],
     author: 'Car Match',
     body: [],
-    bodyHtml: `<p>Nếu chỉ đi một chặng ngắn trong nội đô, taxi hoặc xe công nghệ thường tiện hơn thuê xe tự lái. Nhưng nếu bạn cần xe cả ngày, đi nhiều điểm, có trẻ nhỏ, nhiều hành lý hoặc muốn chủ động lịch trình, thuê xe tự lái sẽ đáng cân nhắc hơn.</p>
-      <p>Không có phương án tốt nhất cho mọi chuyến đi. Hãy chọn theo mục tiêu: cần đi ngay, cần riêng tư, cần tiết kiệm công sức lái xe, hay cần chủ động cả ngày.</p>
-      <h2>So sánh nhanh các phương án</h2>
-      <div class="table-wrap"><table><thead><tr><th>Phương án</th><th>Phù hợp khi</th><th>Cần lưu ý</th></tr></thead><tbody>
-        <tr><td>Thuê xe tự lái</td><td>Đi nhiều điểm, đi tỉnh, gia đình cần riêng tư, muốn chủ động giờ giấc</td><td>Cần GPLX, cọc, tự chịu trách nhiệm lái xe và phát sinh trong thời gian thuê.</td></tr>
-        <tr><td>Xe có tài xế</td><td>Không muốn tự lái, đi công tác, tiếp khách, di chuyển đường dài mệt</td><td>Chi phí có thể cao hơn và cần thống nhất giờ chờ, lịch trình.</td></tr>
-        <tr><td>Taxi</td><td>Đi một chặng rõ ràng, cần xe nhanh</td><td>Khó chủ động nhiều điểm dừng hoặc giữ xe cả ngày.</td></tr>
-        <tr><td>Xe công nghệ</td><td>Đi ngắn, quen dùng app, không cần chọn xe cụ thể</td><td>Giờ cao điểm, thời tiết xấu hoặc nhiều hành lý có thể khó đoán.</td></tr>
-      </tbody></table></div>
-      <h2>Khi nào nên thuê xe tự lái?</h2>
-      <p>Thuê xe tự lái hợp với gia đình đi cuối tuần, nhóm bạn đi Hạ Long/Ninh Bình/Tam Đảo, cư dân chung cư cần xe trong 1-3 ngày hoặc khách muốn có xe riêng để tự sắp xếp lịch. Bạn có quyền chủ động điểm dừng, thời gian ăn nghỉ, hành lý và không gian riêng.</p>
-      <h2>Khi nào không nên thuê xe tự lái?</h2>
-      <p>Nếu bạn chỉ đi từ nhà ra sân bay, đi uống rượu, không quen đường, không có GPLX hợp lệ hoặc không muốn chịu trách nhiệm vận hành xe, hãy cân nhắc taxi, xe công nghệ hoặc xe có tài xế. Thuê tự lái chỉ hợp khi người lái đủ điều kiện và thoải mái với trách nhiệm lái xe.</p>
-      <h2>Car Match hỗ trợ phần nào?</h2>
-      <p>Car Match tập trung vào thuê xe tự lái tại Hà Nội, giao xe tận sảnh chung cư hoặc điểm hẹn theo lịch đã xác nhận. Nếu bạn chỉ cần xe sân bay một chiều, hãy xem <a href="/xe-san-bay-noi-bai">xe sân bay Nội Bài</a>. Nếu muốn tự lên lịch đi tỉnh, xem thêm <a href="/di-dau">gợi ý đi đâu gần Hà Nội</a> và <a href="/lap-ke-hoach-chuyen-di">lập kế hoạch chuyến đi</a>.</p>`,
-    seoTitle: 'Nên Thuê Xe Tự Lái Hay Xe Có Tài Xế?',
-    seoDescription:
-      'So sánh thuê xe tự lái, xe có tài xế, taxi và xe công nghệ để chọn phương án đi lại phù hợp tại Hà Nội.',
-    canonicalUrl: `${siteUrl}/blog/nen-thue-xe-tu-lai-hay-xe-co-tai-xe-taxi-xe-cong-nghe`,
+    canonicalUrl: siteUrl + '/blog/nen-thue-xe-tu-lai-hay-xe-co-tai-xe-taxi-xe-cong-nghe',
     ctaEnabled: true,
-    ctaTitle: 'Không chắc nên chọn phương án nào?',
-    ctaDescription: 'Gửi lịch trình, số người và điểm nhận xe để Car Match tư vấn nên thuê tự lái hay chọn phương án khác.',
-    ctaPrimaryLabel: 'Xem xe tự lái',
-    ctaPrimaryUrl: '/xe',
-    ctaZaloLabel: 'Nhắn Zalo tư vấn',
     ctaZaloUrl: 'https://zalo.me/0971163290',
     relatedDestinationSlugs: ['ha-long', 'ninh-binh', 'tam-dao'],
     relatedVehicleLinks: [],
-    relatedPostSlugs: ['taxi-san-bay-noi-bai-gia-bao-nhieu'],
+    ...driverComparisonGuide,
   },
   {
     _id: 'static-electric-self-drive-guide',
@@ -1398,78 +1425,7 @@ const staticGeoBlogPosts = [
 ];
 
 const staticSupportBlogPosts = [
-  {
-    _id: 'static-electric-rental-charging-cost-guide',
-    title: 'Thuê xe điện thì ai trả phí sạc? Cách đối soát pin khi thuê xe',
-    slug: { current: 'thue-xe-dien-ai-tra-phi-sac' },
-    publishedAt: '2026-11-08T16:00:00+07:00',
-    updatedAt: '2026-11-08T16:00:00+07:00',
-    excerpt:
-      'Phí sạc xe điện không nên được mặc định là đã gồm trong giá thuê. Hãy xác nhận mức pin giao/trả, ưu đãi sạc và cách đối soát trước khi nhận xe.',
-    mainImageUrl: brandSocialImage,
-    categories: ['Kinh nghiệm thuê xe điện'],
-    author: 'Car Match',
-    body: [],
-    bodyHtml: `<p><strong>Câu trả lời ngắn:</strong> người thuê không nên mặc định phí sạc đã nằm trong giá thuê xe điện. Trước khi nhận xe, hai bên cần xác nhận bằng báo giá, tin nhắn hoặc hợp đồng về mức pin lúc giao, mức pin cần có khi trả, ai thanh toán các lần sạc trong chuyến đi và cách xử lý nếu pin trả thấp hơn thỏa thuận. Nếu báo giá ghi khách tự thanh toán điện sử dụng, người thuê trả các lần sạc phát sinh; nếu gói thuê có ưu đãi sạc hoặc đã bao gồm một phần chi phí, quyền lợi phải được ghi rõ. Với Car Match, mức pin, phụ kiện sạc và cách đối soát được kiểm tra theo từng xe và lịch thuê, không áp dụng một câu trả lời cố định cho mọi hợp đồng.</p>
-      <h2>Chi phí sạc có nằm trong giá thuê xe điện không?</h2>
-      <p>Không nên suy ra chỉ từ giá thuê ngày. Giá thuê là chi phí sử dụng xe trong thời gian đã xác nhận; tiền điện tại trạm sạc, phí đỗ xe, phí chiếm chỗ sau khi sạc xong hoặc khoản cần bù khi trả xe có thể là phần riêng. Cách an toàn nhất là yêu cầu báo giá ghi bốn mục: pin giao bao nhiêu, pin trả tối thiểu bao nhiêu, ai trả hóa đơn sạc và cách đối soát nếu mức pin không khớp.</p>
-      <p>Nếu báo giá hoặc hợp đồng chưa nói rõ, khách nên hỏi lại trước khi chuyển cọc. Một câu xác nhận ngắn như “giá thuê đã gồm sạc chưa, xe giao bao nhiêu phần trăm pin và khi trả cần bao nhiêu phần trăm?” giúp tránh tranh luận sau chuyến đi.</p>
-      <h2>Vì sao không nên mặc định xe VinFast luôn được sạc miễn phí?</h2>
-      <p>Chính sách ưu đãi sạc có thể thay đổi theo thời điểm, dòng xe, thời gian mua xe và tài khoản chủ xe. Hóa đơn hoặc lịch sử sạc cũng có thể được ghi nhận trên tài khoản gắn với xe. Vì vậy, việc một chủ xe đang có ưu đãi không đồng nghĩa mọi khách thuê mặc nhiên được hưởng quyền lợi đó, và cũng không có nghĩa người thuê được phép bỏ qua mức pin phải trả.</p>
-      <p>Trước chuyến đi, khách nên kiểm tra thông tin hiện hành tại <a href="https://vinfastauto.com/vn_vi/hop-dong-va-chinh-sach/chinh-sach" target="_blank" rel="noopener noreferrer">trang chính sách chính thức của VinFast</a> và đọc <a href="https://vinfastauto.com/vn_vi/huong-dan-sac-pin-o-to-dien-vinfast" target="_blank" rel="noopener noreferrer">hướng dẫn sạc ô tô điện VinFast</a>. Tuy nhiên, điều quyết định trách nhiệm giữa người thuê và bên cho thuê vẫn là báo giá, tin nhắn xác nhận và hợp đồng của chuyến thuê.</p>
-      <h2>Ai trả phí trong từng tình huống sạc xe điện?</h2>
-      <div class="table-wrap"><table><thead><tr><th>Tình huống</th><th>Cách hiểu an toàn</th><th>Cần xác nhận</th></tr></thead><tbody>
-        <tr><td>Sạc trong thời gian đang thuê</td><td>Thực hiện theo điều khoản của gói thuê; không mặc định đã gồm trong giá ngày.</td><td>Ai thanh toán hóa đơn và ưu đãi sạc có được áp dụng cho khách hay không.</td></tr>
-        <tr><td>Trả xe thấp hơn mức pin đã thỏa thuận</td><td>Có thể phải sạc bổ sung hoặc đối soát phần chênh lệch theo thỏa thuận.</td><td>Mức pin cần trả và cách tính phần thiếu.</td></tr>
-        <tr><td>Xe hoặc tài khoản chủ xe có ưu đãi sạc</td><td>Ưu đãi chỉ được tính cho chuyến thuê khi bên cho thuê xác nhận rõ.</td><td>Phạm vi, thời hạn và điều kiện sử dụng ưu đãi.</td></tr>
-        <tr><td>Phí đỗ hoặc chiếm chỗ tại trạm</td><td>Đây có thể là khoản riêng với tiền điện và phát sinh do thời gian sử dụng.</td><td>Ai chịu phí nếu người thuê không di chuyển xe đúng lúc.</td></tr>
-      </tbody></table></div>
-      <h2>Khi nhận xe cần ghi lại những gì về pin và sạc?</h2>
-      <ol>
-        <li><strong>Chụp màn hình mức pin và đồng hồ km:</strong> ảnh nên nhìn rõ thời gian nhận xe và cảnh báo nếu có.</li>
-        <li><strong>Đối chiếu phụ kiện:</strong> dây sạc, bộ chuyển đổi hoặc phụ kiện đi kèm cần được ghi trong biên bản.</li>
-        <li><strong>Xác nhận mức pin phải trả:</strong> dùng con số hoặc nguyên tắc cụ thể trong tin nhắn/hợp đồng, không chỉ nói “trả như cũ”.</li>
-        <li><strong>Hỏi cách thanh toán tại trạm:</strong> ứng dụng, tài khoản, thẻ hoặc quy trình của từng xe có thể khác nhau.</li>
-        <li><strong>Lưu hóa đơn sạc:</strong> giữ ảnh hoặc lịch sử giao dịch cho tới khi hoàn tất đối soát và hoàn cọc.</li>
-      </ol>
-      <h2>Cách tính chi phí sạc mà không cần đoán giá điện</h2>
-      <p>Không cần dùng một mức giá cố định trên bài viết vì đơn giá và chương trình ưu đãi có thể thay đổi. Khách chỉ cần lập bảng gồm số tiền thực trả tại từng lần sạc, phí đỗ hoặc chiếm chỗ nếu có, và khoản bù pin khi trả xe theo hợp đồng. Tổng chi phí sử dụng xe điện trong chuyến đi được tính bằng <strong>giá thuê + giao nhận + các hóa đơn sạc thực tế + cầu đường/gửi xe + phát sinh đã thỏa thuận</strong>.</p>
-      <p>Ví dụ, nếu khách nhận xe ở mức pin A, sạc trong chuyến đi và trả ở mức pin B, hai bên không nên tự quy đổi phần chênh lệch bằng một đơn giá truyền miệng. Hãy dùng hóa đơn thực tế hoặc cách tính đã ghi trước trong hợp đồng. Nếu có ưu đãi sạc, cần ghi rõ ưu đãi đã giảm khoản nào để tránh tính trùng.</p>
-      <h2>Đi tỉnh bằng xe điện cần chuẩn bị kế hoạch sạc thế nào?</h2>
-      <p>Trước khi xuất phát, ước tính tổng quãng đường, kiểm tra điểm sạc trên tuyến và dành phần pin dự phòng cho thay đổi lịch trình. Không nên xây lịch quá sát phạm vi di chuyển lý thuyết của xe. Khi chọn trạm, hãy tính cả thời gian di chuyển tới trạm, thời gian chờ, thời gian sạc và phương án thay thế nếu trạm đang bận hoặc không phù hợp.</p>
-      <p>Khách có thể xem <a href="/thue-xe-dien-ha-noi">các mẫu xe điện tự lái tại Hà Nội</a> và mở trang xe cụ thể để đối chiếu số chỗ, giá thuê và điều kiện km. Với chuyến đi xa, nên gửi tuyến đường cho Car Match trước khi chốt để kiểm tra mẫu xe và kế hoạch sạc phù hợp, thay vì chỉ chọn theo giá ngày.</p>
-      <h2>Nếu xe báo pin thấp hoặc sạc không thành công thì làm gì?</h2>
-      <p>Hãy ưu tiên đưa xe tới vị trí an toàn, đọc cảnh báo trên màn hình và liên hệ đầu mối hỗ trợ của chuyến thuê. Không tự tháo, sửa hoặc can thiệp vào hệ thống điện và pin. Nếu đang ở trạm sạc, làm theo hướng dẫn vận hành của trạm; nếu đầu sạc, dây hoặc xe có dấu hiệu bất thường, dừng thao tác và báo hỗ trợ. Khách nên gửi vị trí, ảnh cảnh báo, mức pin còn lại và quãng đường dự kiến để bên cho thuê đánh giá phương án tiếp theo.</p>
-      <h2>Nên nhắn gì cho Car Match trước khi thuê xe điện?</h2>
-      <p>Một tin nhắn đủ dữ liệu có thể viết: “Tôi cần xe điện từ ngày… đến ngày…, nhận tại…, đi tuyến…, dự kiến… km. Nhờ xác nhận mức pin giao/trả, chi phí sạc có nằm trong giá thuê không, cách thanh toán tại trạm và phụ kiện đi kèm.” Car Match sẽ đối chiếu theo mẫu xe và lịch thực tế trước khi xác nhận.</p>
-      <p>Ngoài phí sạc, khách nên đọc <a href="/chinh-sach">chính sách thuê xe</a>, kiểm tra giới hạn km, giao nhận, cầu đường và điều kiện cọc. Nếu chưa chọn mẫu, hãy mở <a href="/xe?fuelFilter=%C4%90i%E1%BB%87n">danh sách xe điện</a> để so sánh trước khi gửi yêu cầu.</p>
-      <h2>Câu hỏi thường gặp về phí sạc xe thuê</h2>
-      <h3>Trả xe điện có phải sạc đầy 100% không?</h3>
-      <p>Không có một mức chung cho mọi xe. Khách cần trả theo mức pin hoặc nguyên tắc đã ghi trong báo giá, tin nhắn hoặc hợp đồng. Nếu chưa có con số, hãy yêu cầu xác nhận trước khi nhận xe.</p>
-      <h3>Có được dùng ưu đãi sạc của chủ xe không?</h3>
-      <p>Chỉ nên sử dụng khi bên cho thuê xác nhận quyền lợi đó áp dụng cho chuyến thuê. Chính sách ưu đãi có thể gắn với xe, tài khoản và thời hạn cụ thể.</p>
-      <h3>Hóa đơn sạc đứng tên hoặc nằm trong tài khoản chủ xe thì đối soát thế nào?</h3>
-      <p>Hai bên nên dùng lịch sử giao dịch, ảnh hóa đơn hoặc dữ liệu tài khoản để đối chiếu. Cách hoàn trả tiền sạc cần được thống nhất trước, tránh cộng một khoản ước lượng sau chuyến đi.</p>
-      <h3>Phí sạc có được trừ vào tiền cọc không?</h3>
-      <p>Chỉ thực hiện nếu thỏa thuận thuê cho phép và có số liệu đối soát rõ. Khách nên yêu cầu liệt kê khoản trừ, hóa đơn liên quan và số cọc còn lại trước khi xác nhận thanh lý.</p>`,
-    seoTitle: 'Thuê Xe Điện Ai Trả Phí Sạc?',
-    seoDescription:
-      'Thuê xe điện ai trả phí sạc? Cách xác nhận mức pin giao/trả, ưu đãi sạc, hóa đơn và đối soát trước khi nhận xe.',
-    canonicalUrl: `${siteUrl}/blog/thue-xe-dien-ai-tra-phi-sac`,
-    ctaEnabled: true,
-    ctaTitle: 'Cần kiểm tra xe điện và điều kiện sạc?',
-    ctaDescription:
-      'Gửi ngày thuê, tuyến đi và khu vực nhận xe để Car Match kiểm tra mẫu xe, mức pin bàn giao và cách đối soát phù hợp.',
-    ctaPrimaryLabel: 'Xem xe điện tự lái',
-    ctaPrimaryUrl: '/thue-xe-dien-ha-noi',
-    ctaZaloLabel: 'Nhắn Zalo hỏi xe điện',
-    ctaZaloUrl: 'https://zalo.me/0971163290',
-    relatedDestinationSlugs: [],
-    relatedVehicleLinks: [
-      { url: '/xe?fuelFilter=%C4%90i%E1%BB%87n', label: 'So sánh các mẫu xe điện đang có' },
-    ],
-    relatedPostSlugs: ['co-nen-thue-xe-dien-tu-lai-ha-noi-vinfast'],
-  },
+  chargingFeeFallback(siteUrl),
   {
     _id: 'static-rental-daily-km-limit-guide',
     title: 'Thuê xe tự lái được đi bao nhiêu km mỗi ngày? Cách tính phí vượt km',
@@ -1662,45 +1618,17 @@ const staticSupportBlogPosts = [
 const staticAirportBlogPosts = [
   {
     _id: 'static-airport-price-guide',
-    title: 'Taxi sân bay Nội Bài giá bao nhiêu? Cách hỏi giá để không bị lệch kỳ vọng',
     slug: { current: 'taxi-san-bay-noi-bai-gia-bao-nhieu' },
     publishedAt: '2026-06-20T08:00:00+07:00',
-    excerpt:
-      'Giá xe sân bay Nội Bài phụ thuộc điểm đón, giờ bay, chiều đi, loại xe và số hành lý. Bài này giúp bạn hỏi giá đúng trước khi đặt.',
     mainImageUrl: airportPostImage,
-    categories: ['Xe sân bay Nội Bài'],
     author: 'Car Match',
     body: [],
-    bodyHtml: `<p>Khi tìm "taxi sân bay Nội Bài giá bao nhiêu", điều khách thực sự cần không chỉ là một con số. Cùng một chuyến đi nhưng giá có thể thay đổi theo điểm đón ở Hà Nội, giờ bay sớm hay muộn, chiều đi lên sân bay hay từ sân bay về, loại xe 5 chỗ hay 7 chỗ và số vali.</p>
-      <p>Vì vậy, Car Match không khuyến nghị khách chốt xe chỉ bằng một bảng giá chung. Cách chắc hơn là gửi thông tin chuyến đi để được báo phương án cụ thể: điểm đón, nhà ga T1/T2, giờ bay, số người, số vali và yêu cầu ghế trẻ em nếu có.</p>
-      <h2>Nên hỏi giá xe sân bay Nội Bài như thế nào?</h2>
-      <p>Bạn nên gửi một tin nhắn ngắn nhưng đủ dữ liệu: "Tôi cần xe từ Times City đi Nội Bài T2 lúc 6h sáng, 3 người, 2 vali lớn, muốn xe 5 chỗ hoặc 7 chỗ nếu cốp rộng hơn". Tin nhắn này giúp đội vận hành báo đúng loại xe, thời gian đón và các khoản cần xác nhận trước.</p>
-      <ul>
-        <li><strong>Điểm đón cụ thể:</strong> tên tòa nhà, sảnh, khu đô thị hoặc địa chỉ gần nhất.</li>
-        <li><strong>Giờ bay hoặc giờ cần có mặt:</strong> nên cộng thêm thời gian làm thủ tục và giờ cao điểm.</li>
-        <li><strong>Nhà ga:</strong> T1 cho nội địa, T2 cho quốc tế nếu lịch bay yêu cầu.</li>
-        <li><strong>Hành lý:</strong> số vali lớn quyết định nên chọn xe 5 chỗ, 7 chỗ hay MPV rộng hơn.</li>
-      </ul>
-      <h2>Khi nào nên chọn xe 5 chỗ, 7 chỗ hoặc MPV?</h2>
-      <p>Xe 5 chỗ phù hợp 1-3 người và ít vali. Xe 7 chỗ phù hợp gia đình 4-5 người, có trẻ nhỏ hoặc nhiều hành lý. Nếu đi công tác nhiều vali, đón khách quốc tế hoặc muốn ngồi rộng, nên hỏi thêm phương án MPV như Carnival hoặc nhóm xe tương đương khi còn lịch.</p>
-      <h2>Car Match báo giá xe sân bay ra sao?</h2>
-      <p>Car Match nhận thông tin qua Zalo, kiểm tra lịch xe/tài xế phù hợp rồi báo lại phương án. Giá cuối cùng phụ thuộc điểm đón, giờ bay, loại xe, chiều đi và điều kiện vận hành thực tế. Những chi tiết liên quan đến điểm dừng, chờ, đỗ hoặc đón tại sân bay sẽ được xác nhận theo quy định hiện hành của khu vực nhà ga.</p>
-      <h2>Liên kết hữu ích trước khi đặt</h2>
-      <p>Nếu bạn muốn tự lái đi Nội Bài, hãy xem thêm <a href="/di-dau/noi-bai">hướng dẫn đi sân bay Nội Bài bằng xe tự lái</a>. Nếu chỉ cần xe đưa đón một chiều hoặc đón người thân, trang <a href="/xe-san-bay-noi-bai">xe sân bay Nội Bài của Car Match</a> sẽ phù hợp hơn.</p>`,
-    seoTitle: 'Taxi Sân Bay Nội Bài Giá Bao Nhiêu?',
-    seoDescription:
-      'Cách hỏi giá taxi/xe sân bay Nội Bài đúng: điểm đón, giờ bay, nhà ga, số người, vali và loại xe trước khi đặt qua Car Match.',
+    ...airportPriceGuide,
     canonicalUrl: `${siteUrl}/blog/taxi-san-bay-noi-bai-gia-bao-nhieu`,
     ctaEnabled: true,
-    ctaTitle: 'Cần báo xe sân bay Nội Bài?',
-    ctaDescription: 'Gửi điểm đón, giờ bay, nhà ga, số người và số vali để Car Match kiểm tra phương án xe phù hợp.',
-    ctaPrimaryLabel: 'Xem dịch vụ xe sân bay',
-    ctaPrimaryUrl: '/xe-san-bay-noi-bai',
-    ctaZaloLabel: 'Nhắn Zalo báo giá',
     ctaZaloUrl: 'https://zalo.me/0971163290',
     relatedDestinationSlugs: ['noi-bai'],
     relatedVehicleLinks: [],
-    relatedPostSlugs: [],
   },
   {
     _id: 'static-airport-option-guide',
@@ -1745,49 +1673,17 @@ const staticAirportBlogPosts = [
   },
   {
     _id: 'static-airport-pickup-guide',
-    title: 'Kinh nghiệm đón khách sân bay Nội Bài T1/T2: chuẩn bị gì trước khi đi?',
     slug: { current: 'kinh-nghiem-don-khach-san-bay-noi-bai-t1-t2' },
     publishedAt: '2026-06-20T07:30:00+07:00',
-    excerpt:
-      'Checklist trước khi đón khách ở Nội Bài: nhà ga, giờ hạ cánh, số hành lý, điểm hẹn và phương án xe phù hợp.',
     mainImageUrl: airportPostImage,
-    categories: ['Xe sân bay Nội Bài'],
     author: 'Car Match',
     body: [],
-    bodyHtml: `<p>Đón khách ở Nội Bài dễ bị rối nếu chỉ biết giờ máy bay đáp. Bạn cần biết khách xuống nhà ga nào, có gửi hành lý ký gửi không, có sim/roaming để liên lạc không và điểm hẹn lên xe sẽ được xác nhận ra sao trong ngày đi.</p>
-      <h2>Trước khi đi nên hỏi khách những gì?</h2>
-      <ul>
-        <li><strong>Nhà ga T1 hay T2:</strong> T1 thường phục vụ nội địa, T2 thường phục vụ quốc tế, nhưng vẫn nên kiểm tra theo vé bay.</li>
-        <li><strong>Giờ hạ cánh dự kiến:</strong> nên cộng thêm thời gian lấy hành lý, nhập cảnh hoặc di chuyển trong nhà ga.</li>
-        <li><strong>Số vali:</strong> 2 vali lớn trở lên có thể khiến xe 5 chỗ không còn thoải mái.</li>
-        <li><strong>Liên hệ khi hạ cánh:</strong> thống nhất số điện thoại, Zalo hoặc người đứng đón.</li>
-      </ul>
-      <h2>Nên chọn xe gì để đón sân bay?</h2>
-      <p>Với 1-2 khách và ít hành lý, xe 5 chỗ thường đủ dùng. Với gia đình có trẻ nhỏ, khách quốc tế có nhiều vali hoặc nhóm 4-5 người, xe 7 chỗ hoặc MPV rộng hơn sẽ dễ chịu hơn. Nếu bạn chưa chắc, hãy gửi số người và ảnh/số lượng vali để được tư vấn trước.</p>
-      <h2>Điểm đón tại sân bay cần lưu ý gì?</h2>
-      <p>Điểm đón cụ thể có thể thay đổi theo nhà ga, luồng xe và quy định vận hành hiện hành tại sân bay. Vì vậy không nên hẹn chung chung "đón ở cửa ra". Hãy thống nhất nhà ga, cột/sảnh, số điện thoại liên hệ và phương án thay đổi nếu chuyến bay chậm.</p>
-      <h2>Checklist nhanh cho người đặt xe</h2>
-      <ol>
-        <li>Gửi mã chuyến bay, giờ đáp và nhà ga.</li>
-        <li>Gửi số người, số vali lớn và nhu cầu ghế trẻ em nếu có.</li>
-        <li>Xác nhận điểm đón, thời gian chờ và cách liên hệ.</li>
-        <li>Dự phòng giờ cao điểm tuyến Võ Nguyên Giáp, cầu Nhật Tân hoặc đường vành đai.</li>
-      </ol>
-      <p>Nếu muốn giảm thao tác trong ngày bay, bạn có thể gửi thông tin qua <a href="/xe-san-bay-noi-bai">dịch vụ xe sân bay Nội Bài của Car Match</a>. Nếu người nhà tự lái xe đi đón, xem thêm <a href="/di-dau/noi-bai">lưu ý tự lái đi Nội Bài</a>.</p>`,
-    seoTitle: 'Kinh Nghiệm Đón Khách Sân Bay Nội Bài T1/T2',
-    seoDescription:
-      'Checklist đón khách sân bay Nội Bài T1/T2: giờ bay, nhà ga, hành lý, điểm hẹn, loại xe và cách đặt trước qua Car Match.',
+    ...airportPickupGuide,
     canonicalUrl: `${siteUrl}/blog/kinh-nghiem-don-khach-san-bay-noi-bai-t1-t2`,
     ctaEnabled: true,
-    ctaTitle: 'Cần xe đón khách ở Nội Bài?',
-    ctaDescription: 'Gửi nhà ga, giờ đáp, số người và số vali để Car Match kiểm tra xe/tài xế phù hợp.',
-    ctaPrimaryLabel: 'Xem dịch vụ xe sân bay',
-    ctaPrimaryUrl: '/xe-san-bay-noi-bai',
-    ctaZaloLabel: 'Nhắn Zalo đặt xe',
     ctaZaloUrl: 'https://zalo.me/0971163290',
     relatedDestinationSlugs: ['noi-bai'],
     relatedVehicleLinks: [],
-    relatedPostSlugs: ['di-noi-bai-nen-di-taxi-xe-cong-nghe-hay-xe-dat-truoc'],
   },
 ];
 
@@ -1799,6 +1695,11 @@ const supportAeoPosts = createSupportAeoPosts({ siteUrl, brandSocialImage });
 const monthlyB2bPosts = createMonthlyB2bPosts({ siteUrl, brandSocialImage });
 const tet2027Posts = createTet2027Posts({ siteUrl, brandSocialImage });
 const staticBlogPosts = [
+  ...durationPosts(siteUrl),
+  ...rentalDecisions(siteUrl),
+  ...tripGuides(siteUrl),
+  airportHandoverPost(siteUrl),
+  ...createRentalCostPosts({ siteUrl, brandSocialImage }),
   ...tet2027Posts,
   ...monthlyB2bPosts,
   ...supportAeoPosts,
@@ -1815,7 +1716,16 @@ function mergeStaticBlogPosts(posts) {
   const existingSlugs = new Set(posts.map((post) => post.slug?.current).filter(Boolean));
   return [
     ...posts,
-    ...staticBlogPosts.filter((post) => !existingSlugs.has(post.slug.current)),
+    ...[
+      ...monthlyDecisionPosts(siteUrl),
+      driverFeePost(siteUrl),
+      ...airportCityPosts(siteUrl),
+      ...hotelPosts(siteUrl),
+      ...electricPosts(siteUrl, vehicleGalleryCacheUrls),
+      ...modelPosts(siteUrl, vehicleGalleryCacheUrls),
+      ...familyPosts(siteUrl, vehicleGalleryCacheUrls),
+      ...staticBlogPosts,
+    ].filter((post) => !existingSlugs.has(post.slug.current)),
   ].sort((a, b) => new Date(b.publishedAt || 0).getTime() - new Date(a.publishedAt || 0).getTime());
 }
 
@@ -2257,6 +2167,16 @@ function organizationData() {
   return buildOrganizationSchema(seoSchemaConfig);
 }
 
+function airportOrganization() {
+  const provider = organizationData();
+  return {
+    ...provider,
+    contactPoint: provider.contactPoint.map(contact => ({
+      ...contact, email: provider.email, availableLanguage: ['vi', 'en'],
+    })),
+  };
+}
+
 function webSiteData() {
   return buildWebSiteSchema(seoSchemaConfig);
 }
@@ -2492,7 +2412,7 @@ function electricRentalStructuredData(meta, vehicles = []) {
     },
     {
       question: 'Chi phí sạc có bao gồm trong giá thuê không?',
-      answer: 'Có. Theo chính sách kinh doanh Car Match cung cấp cho trang này, điện sạc tại trụ nằm trong giá thuê. Khách vẫn cần xác minh phạm vi trụ áp dụng, mức pin giao/trả và các khoản ngoài tiền điện như phí chiếm dụng vị trí sạc.',
+      answer: 'Có. Điện sạc tại trụ nằm trong giá thuê nếu trụ đó thuộc gói của bạn. Trước khi nhận xe, hãy xác nhận phạm vi trụ áp dụng, mức pin khi trả, phí đỗ và phí chiếm dụng vị trí sạc.',
     },
     {
       question: 'Nếu trụ sạc lỗi hoặc đang bận thì xử lý ra sao?',
@@ -2656,7 +2576,11 @@ function localRentalStructuredData(meta, vehicles = [], area) {
         url: meta.canonical,
       }
     : undefined;
-  const areaServed = {
+  const areaServed = area.slug === 'vinhomes-ocean-park' ? [
+    { '@type': 'Place', name: 'Vinhomes Ocean Park 1, Gia Lâm, Hà Nội' },
+    { '@type': 'Place', name: 'Vinhomes Ocean Park 2 – The Empire, Hưng Yên' },
+    { '@type': 'Place', name: 'Vinhomes Ocean Park 3 – The Crown, Hưng Yên' },
+  ] : {
     '@type': 'Place',
     name: area.shortName,
     address: {
@@ -2894,7 +2818,7 @@ function routeStructuredData(meta, vehicles) {
     return {
       '@context': 'https://schema.org',
       '@graph': [
-        organizationData(),
+        airportOrganization(),
         {
           ...webPageData(meta), '@id': meta.canonical + '#webpage',
           isPartOf: { '@id': siteUrl + '/#website' },
@@ -2909,6 +2833,71 @@ function routeStructuredData(meta, vehicles) {
     };
   }
 
+  const driver = driverServices.find(page => page.path === meta.path);
+  if (driver) {
+    const id = meta.canonical + '#service';
+    return [
+      organizationData(), webPageData(meta, { fields: { inLanguage: 'vi-VN', mainEntity: { '@id': id } } }),
+      buildServiceSchema(meta, {
+        serviceType: driver.key === 'day' ? 'Thuê xe có tài xế theo ngày' : 'Xe riêng đưa đón sân bay Nội Bài',
+        name: driver.heading, areaServed: driver.area.map(name => ({ '@type': 'Place', name })),
+        fields: { '@id': id, inLanguage: 'vi-VN', provider: { '@id': siteUrl + '/#organization' } },
+      }, seoSchemaConfig),
+      buildFAQSchema(meta, driver.faq.map(([question, answer]) => ({ question, answer })), seoSchemaConfig, meta.canonical + '#hoi-dap'),
+      breadcrumbData([{ name: 'Trang chủ', path: '/' },
+        ...(driver.key === 'day' ? [] : [{ name: 'Xe sân bay', path: AIRPORT_PATH }]),
+        { name: driver.label, path: driver.path }]),
+    ];
+  }
+  const service = Object.values(servicePages).find(page => page.path === meta.path);
+  if (service) {
+    const english = service === servicePages.english;
+    const inLanguage = english ? 'en' : 'vi-VN';
+    const id = meta.canonical + '#service';
+    return [
+      english ? airportOrganization() : organizationData(),
+      webPageData(meta, { fields: { inLanguage, mainEntity: { '@id': id } } }),
+      buildServiceSchema(meta, {
+        serviceType: english ? 'Private airport transfer' : 'Thuê xe tự lái theo tháng cho doanh nghiệp',
+        name: service.heading, areaServed: { '@type': 'City', name: english ? 'Hanoi' : 'Hà Nội' },
+        fields: { '@id': id, inLanguage, provider: { '@id': siteUrl + '/#organization' } },
+      }, seoSchemaConfig),
+      { ...buildFAQSchema(meta, service.faq.map(([question, answer]) => ({ question, answer })), seoSchemaConfig, meta.canonical + '#faq'), inLanguage },
+      breadcrumbData([{ name: english ? 'Home' : 'Trang chủ', path: '/' },
+        ...(english ? [] : [{ name: 'Thuê xe tháng', path: '/thue-xe-thang' }]),
+        { name: service.heading, path: meta.path }]),
+    ];
+  }
+  if (meta.path === checklist.path) {
+    return [
+      organizationData(), webPageData(meta, { fields: { mainEntity: { '@id': meta.canonical + '#checklist' } } }),
+      {
+        '@context': 'https://schema.org', '@type': 'DigitalDocument', '@id': meta.canonical + '#checklist',
+        name: checklist.heading, description: checklist.description, inLanguage: 'vi-VN',
+        url: siteUrl + checklist.pdf, encodingFormat: 'application/pdf', author: { '@id': siteUrl + '/#organization' },
+      },
+      breadcrumbData([{ name: 'Trang chủ', path: '/' }, { name: 'Thuê xe tự lái', path: '/xe' }, { name: checklist.heading, path: meta.path }]),
+    ];
+  }
+  const rental = rentalPages.find(page => page.path === meta.path);
+  if (rental) {
+    const calculator = rental.key === 'cost';
+    const id = meta.canonical + (calculator ? '#calculator' : '#service');
+    return [
+      organizationData(), localBusinessData(),
+      webPageData(meta, { fields: { mainEntity: { '@id': id } } }),
+      calculator ? {
+        '@context': 'https://schema.org', '@type': 'WebApplication', '@id': id,
+        name: rental.heading, url: meta.canonical, inLanguage: 'vi-VN',
+        description: meta.description, applicationCategory: 'UtilitiesApplication', operatingSystem: 'Web',
+      } : buildServiceSchema(meta, {
+        serviceType: rental.heading, name: rental.heading, areaServed: { '@type': 'City', name: 'Hà Nội' },
+        fields: { '@id': id, provider: { '@id': siteUrl + '/#organization' } },
+      }, seoSchemaConfig),
+      buildFAQSchema(meta, rental.faq.map(([question, answer]) => ({ question, answer })), seoSchemaConfig, meta.canonical + '#faq'),
+      breadcrumbData([{ name: 'Trang chủ', path: '/' }, { name: 'Thuê xe tự lái', path: '/xe' }, { name: rental.label, path: meta.path }]),
+    ];
+  }
   if (meta.path === '/') return homeStructuredData(meta, vehicles);
   if (meta.path === '/xe') return fleetStructuredData(meta, vehicles);
   if (meta.path === '/thue-xe-thang') return monthlyRentalStructuredData(meta, vehicles);
@@ -4115,9 +4104,9 @@ function monthlyStaticShell(vehicles = []) {
                 <div class="cm-static-monthly-stat"><strong>Có tư vấn</strong><span>Xác nhận theo nhu cầu thực tế</span></div>
               </div>
             </div>
-            <aside class="cm-static-monthly-panel">
+            <aside id="monthly-builder" class="cm-static-monthly-panel">
               <h2>Nhận báo giá xe tháng nhanh</h2>
-              <p>Form tĩnh này giúp khách gửi nhu cầu ngay cả khi JavaScript chưa tải. Car Match vẫn xác nhận lịch xe thật qua Zalo trước khi chốt.</p>
+              <p>Chọn nhóm xe, thời hạn và khu vực nhận. Car Match sẽ xác nhận lịch xe và báo giá qua Zalo.</p>
               <form class="cm-static-monthly-quote" action="/lien-he" method="get" aria-label="Yêu cầu báo giá thuê xe tháng">
                 <input name="area" type="text" placeholder="Khu vực nhận xe: Times City, Ocean Park..." aria-label="Khu vực nhận xe">
                 <select name="carModel" aria-label="Loại xe mong muốn">
@@ -4139,7 +4128,7 @@ function monthlyStaticShell(vehicles = []) {
             </aside>
           </div>
         </section>
-        <section class="cm-static-monthly-section">
+        <section id="monthly-pricing" class="cm-static-monthly-section">
           <div class="cm-static-wrap">
             <div class="cm-static-monthly-head">
               <h2>Bảng giá thuê xe tự lái theo tháng</h2>
@@ -4167,7 +4156,7 @@ function monthlyStaticShell(vehicles = []) {
             <article class="cm-static-monthly-fact"><h3>Ai nên thuê xe theo tháng?</h3><p>Cư dân chung cư cần xe đi làm, gia đình cần xe cuối tuần, chủ doanh nghiệp cần xe tiếp khách, nhân sự sales/field work hoặc khách đang cân nhắc mua xe nhưng muốn dùng thử trước. Thuê tháng phù hợp khi nhu cầu có thời hạn hoặc cần giữ vốn; không mặc định rẻ hơn mua xe trong mọi trường hợp.</p></article>
             <article class="cm-static-monthly-fact"><h3>Cần chuẩn bị giấy tờ gì?</h3><p>Khách thuê cá nhân thường cần CCCD gắn chip, giấy phép lái xe hạng B còn hiệu lực, thông tin nơi nhận xe và khoản đặt cọc theo mẫu xe. Khách doanh nghiệp có thể cần thêm thông tin công ty, hợp đồng, nhu cầu chứng từ thanh toán và người phụ trách nhận bàn giao.</p></article>
             <article class="cm-static-monthly-fact"><h3>Khu vực giao xe phổ biến</h3><p>Car Match ưu tiên các khu đô thị, chung cư và văn phòng tại Hà Nội để việc giao nhận ổn định. Các khu vực được xác nhận gồm Vinhomes Ocean Park, Times City, Vinhomes Smart City, Ecopark và The Manor Central Park.</p><div class="cm-static-monthly-areas"><span>Vinhomes Ocean Park</span><span>Times City</span><span>Vinhomes Smart City</span><span>Ecopark</span><span>The Manor Central Park</span></div></article>
-            <article class="cm-static-monthly-fact"><h3>Điều kiện giá cần xác nhận</h3><p>Trước khi chốt, hai bên cần thống nhất số km/tháng, phụ phí vượt km, phí giao nhận, lịch bảo dưỡng, phạm vi đi tỉnh, trách nhiệm khi phát sinh phạt nguội và quy định trả xe sớm hoặc gia hạn hợp đồng.</p></article>
+            <article class="cm-static-monthly-fact"><h3>Điều kiện giá cần xác nhận</h3><p>Giá thuê chưa gồm VAT, hiện áp dụng 8%. Gói 30 ngày gồm 4.000 km/xe. Hợp đồng 3–12 tháng thanh toán từng tháng, đổi xe và trả sớm theo hợp đồng. Trước khi chốt, hai bên cần thống nhất số km/tháng, phụ phí vượt km, phí giao nhận, lịch bảo dưỡng, phạm vi đi tỉnh, trách nhiệm khi phát sinh phạt nguội và quy định trả xe sớm hoặc gia hạn hợp đồng.</p></article>
           </div>
         </section>
         ${staticAnswerSection({
@@ -4192,6 +4181,10 @@ function monthlyStaticShell(vehicles = []) {
             { href: '/blog/thue-xe-thang-cho-chuyen-gia-nuoc-ngoai', label: 'Thuê xe tháng cho chuyên gia nước ngoài' },
             { href: '/blog/thue-xe-thang-cho-nhan-vien-di-cong-tac', label: 'Xe tháng cho nhân viên đi công tác' },
             { href: '/blog/goi-thue-xe-22-ngay-va-30-ngay-khac-gi-nhau', label: 'So gói thuê xe 22 và 30 ngày' },
+            { href: '/blog/thue-xe-3-6-12-thang-ha-noi', label: 'So giá thuê 3, 6 và 12 tháng' },
+            { href: '/blog/thue-xe-cho-du-an-ngan-han-ha-noi', label: 'Xe cho dự án 2 tháng' },
+            { href: '/blog/mau-yeu-cau-bao-gia-thue-xe-thang', label: 'Mẫu yêu cầu báo giá xe tháng' },
+            { href: '/blog/thue-xe-thang-doi-xe-huy-som', label: 'Đổi xe hoặc trả trước hạn' },
             { href: '/blog/thue-xe-thang-co-xuat-hoa-don-khong', label: 'Hóa đơn khi thuê xe tháng' },
             { href: '/blog/hop-dong-thue-xe-thang-can-dieu-khoan-gi', label: 'Điều khoản hợp đồng thuê xe tháng' },
             { href: '/blog/thue-xe-thang-co-gioi-han-km-khong', label: 'Giới hạn km của gói thuê tháng' },
@@ -4937,8 +4930,16 @@ function renderSpaShell(baseHtml, meta, vehicles = []) {
   html = replaceOrInsertHead(html, /<meta name="robots" content="[^"]*"\s*\/>/, `<meta name="robots" content="${robots}" />`);
   html = replaceOrInsertHead(html, /<meta name="referrer" content="[^"]*"\s*\/>/, '<meta name="referrer" content="strict-origin-when-cross-origin" />');
   html = replaceOrInsertHead(html, /<link rel="canonical" href="[^"]*"\s*\/>/, `<link rel="canonical" href="${canonical}" />`);
-  html = replaceOrInsertHead(html, /<link rel="alternate" hreflang="vi-VN" href="[^"]*"\s*\/>/, `<link rel="alternate" hreflang="vi-VN" href="${canonical}" />`);
-  html = replaceOrInsertHead(html, /<link rel="alternate" hreflang="x-default" href="[^"]*"\s*\/>/, `<link rel="alternate" hreflang="x-default" href="${canonical}" />`);
+  const englishTransfer = meta.path === servicePages.english.path;
+  const vietnameseUrl = englishTransfer ? siteUrl + AIRPORT_PATH : canonical;
+  if (englishTransfer) {
+    html = html.replace(/<html lang="[^"]*"/, '<html lang="en"').replace(/\s*<meta name="keywords"[^>]*>/, '');
+  }
+  if (englishTransfer || meta.path === AIRPORT_PATH) {
+    html = html.replace('</head>', '<link rel="alternate" hreflang="en" href="' + siteUrl + servicePages.english.path + '" />\n</head>');
+  }
+  html = replaceOrInsertHead(html, /<link rel="alternate" hreflang="vi-VN" href="[^"]*"\s*\/>/, `<link rel="alternate" hreflang="vi-VN" href="${vietnameseUrl}" />`);
+  html = replaceOrInsertHead(html, /<link rel="alternate" hreflang="x-default" href="[^"]*"\s*\/>/, `<link rel="alternate" hreflang="x-default" href="${vietnameseUrl}" />`);
   if (mobileHeroSrcSet || meta.responsivePreload) {
     html = html
       .replace(/<link rel="preload" as="image" href="[^"]*"\s*\/>/, '')
@@ -4949,7 +4950,7 @@ function renderSpaShell(baseHtml, meta, vehicles = []) {
   }
   html = replaceOrInsertHead(html, /<meta property="og:type" content="[^"]*"\s*\/>/, '<meta property="og:type" content="website" />');
   html = replaceOrInsertHead(html, /<meta property="og:site_name" content="[^"]*"\s*\/>/, '<meta property="og:site_name" content="Car Match" />');
-  html = replaceOrInsertHead(html, /<meta property="og:locale" content="[^"]*"\s*\/>/, '<meta property="og:locale" content="vi_VN" />');
+  html = replaceOrInsertHead(html, /<meta property="og:locale" content="[^"]*"\s*\/>/, `<meta property="og:locale" content="${englishTransfer ? 'en_US' : 'vi_VN'}" />`);
   html = replaceOrInsertHead(html, /<meta property="og:title" content="[^"]*"\s*\/>/, `<meta property="og:title" content="${title}" />`);
   html = replaceOrInsertHead(html, /<meta property="og:description" content="[^"]*"\s*\/>/, `<meta property="og:description" content="${description}" />`);
   html = replaceOrInsertHead(html, /<meta property="og:url" content="[^"]*"\s*\/>/, `<meta property="og:url" content="${canonical}" />`);
@@ -5021,6 +5022,10 @@ function renderSpaShell(baseHtml, meta, vehicles = []) {
     html = moveStylesheetsBeforeModuleScripts(html);
     html = applyRootCriticalCss(html, true);
     html = html.replace(/<div id="root"><\/div>/, prerenderedSevenSeatRoot);
+  } else if (plannerRoots.has(meta.path)) {
+    html = moveStylesheetsBeforeModuleScripts(html);
+    html = applyRootCriticalCss(html, true);
+    html = html.replace(/<div id="root"><\/div>/, () => plannerRoots.get(meta.path));
   } else if (prerenderedLocalRoots.has(meta.path)) {
     html = moveStylesheetsBeforeModuleScripts(html);
     html = applyRootCriticalCss(html, true);
@@ -5168,6 +5173,7 @@ async function writeHtmlRoute(routePath, html) {
 async function writeStaticRouteShells(vehicles, seoVehicles = vehicles) {
   const baseHtml = await readFile(path.join(distDir, 'index.html'), 'utf8');
   const manifest = JSON.parse(await readFile(path.join(distDir, '.vite', 'manifest.json'), 'utf8'));
+  tripGuideModule = manifest['src/tripGuideEntry.js'].file;
   const visitedAssets = new Set();
   const collectCss = (key) => {
     if (visitedAssets.has(key) || !manifest[key]) return [];
@@ -5221,6 +5227,29 @@ async function writeStaticRouteShells(vehicles, seoVehicles = vehicles) {
     prerenderedElectricRoot = await renderReactElectricRoot(vehicles);
   } catch (error) {
     console.warn(`Skipped React electric rental prerender: ${error instanceof Error ? error.message : String(error)}`);
+  }
+
+  // Reuse the planner server for the checklist. Fail the build instead of shipping an empty shell.
+  const plannerServer = await createViteServer({ appType: 'custom', server: { middlewareMode: true }, logLevel: 'error' });
+  try {
+    const { renderRentalPlanner, renderChecklist, renderServicePage, renderDriverService } = await plannerServer.ssrLoadModule('/src/ssg/renderHome.tsx');
+    plannerRoots.set(checklist.path, '<div id="root" data-prerendered="handover-checklist">' + renderChecklist() + '</div>');
+    const initial = vehicles.map(pruneVehicleForClient);
+    const data = serializeForInlineScript(initial);
+    for (const page of driverServices) {
+      plannerRoots.set(page.path, '<div id="root" data-prerendered="driver-service">' + renderDriverService(page) + '</div>');
+    }
+    for (const page of Object.values(servicePages)) {
+      const body = renderServicePage(page.path, initial);
+      const snapshot = page === servicePages.business ? `<script>window.__CM_INITIAL_VEHICLES__=${data};</script>` : '';
+      plannerRoots.set(page.path, `<div id="root" data-prerendered="service-page">${body}</div>${snapshot}`);
+    }
+    for (const page of rentalPages) {
+      const body = renderRentalPlanner(page, initial);
+      plannerRoots.set(page.path, `<div id="root" data-prerendered="rental-planner">${body}</div><script>window.__CM_INITIAL_VEHICLES__=${data};</script>`);
+    }
+  } finally {
+    await plannerServer.close();
   }
 
   try {
@@ -5679,7 +5708,7 @@ function layout({ title, description, canonical, image, imageAlt, imageSize, typ
         </div>
       </div>
     </footer>
-    ${blogHub ? '' : staticMobileConversionBar('blog_post', 'Hỏi thuê xe')}
+    ${blogHub ? '' : staticMobileConversionBar('blog_post', body.includes('data-tool="airport"') ? 'Hỏi xe sân bay' : 'Hỏi thuê xe')}
   </body>
 </html>`;
 }
@@ -5706,7 +5735,8 @@ function renderInternalLinks(post, contentIndex) {
     ...(post.relatedVehicleLinks || []).slice(0, 1).map((link) => ({ href: link.url, label: link.label, action: 'related_vehicle' })),
     ...(post.relatedPostSlugs || []).slice(0, 1).map((slug) => ({ href: `/blog/${slug}`, label: contentIndex.postTitles.get(slug) || categoryLabel(slug), action: 'related_post' })),
   ].filter((link) => link.href && link.label);
-  const links = (configuredLinks.length ? configuredLinks : internalLinks[post.slug.current] || [
+  const airportLinks = post.ctaPrimaryUrl === '#lich-san-bay' ? internalLinks[post.slug.current] : null;
+  const links = (airportLinks || (configuredLinks.length ? configuredLinks : internalLinks[post.slug.current]) || [
     { href: '/xe', label: 'Xem xe tự lái Car Match' },
     { href: '/blog', label: 'Đọc thêm kinh nghiệm thuê xe' },
   ]).slice(0, 4);
@@ -5789,6 +5819,7 @@ function renderPost(post, contentIndex) {
   const modifiedAt = post.updatedAt || post.publishedAt;
   const bodyHtml = post.bodyHtml ? deTemplateDirectAnswer(sanitizeBlogHtml(optimizeStaticBodyImages(normalizeCustomerText(post.bodyHtml), post.title))) : '';
   const articleBody = bodyHtml || renderPortableText(post.body);
+  const schedule = renderPriceGuideSchedule(post);
   const excerpt = visibleArticleExcerpt(post.excerpt, articleBody);
   const hasInlineBodyImages = /<img\b/i.test(bodyHtml);
 
@@ -5808,7 +5839,8 @@ function renderPost(post, contentIndex) {
         <p class="meta">${escapeHtml(postAuthor(post))}${post.publishedAt ? ` · ${escapeHtml(formatDate(post.publishedAt))}` : ''}${modifiedAt && modifiedAt !== post.publishedAt ? ` · Cập nhật ${escapeHtml(formatDate(modifiedAt))}` : ''}</p>
         ${excerpt ? `<p>${escapeHtml(excerpt)}</p>` : ''}
         ${renderBlogCoverFigure(post.editorialCover) || (post.mainImageUrl && !hasInlineBodyImages ? `<img class="hero" src="${escapeHtml(optimizedStaticImageUrl(post.mainImageUrl, 1200, 68))}" srcset="${escapeHtml(optimizedStaticImageSrcSet(post.mainImageUrl, [720, 960, 1200, 1600], 68))}" sizes="(min-width: 1024px) 760px, 100vw" alt="${escapeHtml(post.title)}" loading="eager" decoding="async" fetchpriority="high" width="1200" height="675" />` : '')}
-        ${renderPriceGuideSchedule(post)}
+        ${schedule}
+        ${schedule.includes('<cm-trip-guide') ? '<script type="module" src="/' + tripGuideModule + '"></script>' : ''}
         ${renderArticleBody(post, articleBody)}
         ${renderInternalLinks(post, contentIndex)}
         ${renderPostCta(post)}
@@ -5849,7 +5881,7 @@ function collectSitemapEntries(posts, vehicles, landingPages = [], travelCollect
       changefreq: 'weekly',
       lastmod: dateOnly(page.updated_at || page.published_at) || contentLastModified,
     })),
-    ...routeMeta.filter((meta) => meta.path !== AIRPORT_PATH || !meta.noIndex).map((meta) => ({
+    ...routeMeta.filter((meta) => ![AIRPORT_PATH, servicePages.english.path].includes(meta.path) || !meta.noIndex).map((meta) => ({
       loc: meta.canonical,
       priority: meta.priority,
       changefreq: meta.changefreq,
@@ -7709,9 +7741,6 @@ async function main() {
     fetchLandingPages(),
   ]);
   const seoVehicles = await fetchSeoVehicles(vehicles);
-  let posts = mergeStaticBlogPosts(cmsPosts)
-    .filter((post) => !redirectedBlogSlugs.has(post?.slug?.current));
-  posts = posts.map(refreshPriorityGuide).map(normalizePostContent);
   let travelDestinations = mergeBySlug(destinations, fallbackTripDestinations);
   let travelCollections = mergeBySlug(cmsCollections, fallbackTravelCollections);
   vehicleCoverCacheUrls = await cacheVehicleCoverImages(seoVehicles, distDir, {
@@ -7724,6 +7753,9 @@ async function main() {
     loggerPrefix: 'generate-static-blog',
     sourceBaseUrl: siteUrl,
   });
+  let posts = mergeStaticBlogPosts(cmsPosts)
+    .filter((post) => !redirectedBlogSlugs.has(post?.slug?.current));
+  posts = posts.map(refreshPriorityGuide).map(refreshJ7Comparison).map(refreshElectricPost).map(withTetExample).map(normalizePostContent);
   staticImageCacheUrls = await cacheStaticImageUrls(
     Array.from(collectStaticImageUrls([posts, landingPages, travelDestinations, travelCollections])),
     distDir,
@@ -7763,6 +7795,10 @@ async function main() {
     AIRPORT_PATH.slice(1),
     tetRentalCampaign.path.slice(1),
     tetOwnerCampaign.path.slice(1),
+    ...rentalPages.map(page => page.path.slice(1)),
+    ...driverServices.map(page => page.path.slice(1)),
+    ...Object.values(servicePages).map(page => page.path.slice(1)),
+    checklist.path.slice(1),
     ...localRentalAreas.map((area) => area.path.replace(/^\//, '')),
   ]);
   const indexableLandingPages = cachedLandingPages.filter((page) => !reservedLandingSlugs.has(page.slug));

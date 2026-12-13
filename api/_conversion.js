@@ -1,4 +1,4 @@
-import { AIRPORT_DIRECTIONS, AIRPORT_PATH, AIRPORT_VEHICLES, AIRPORT_WEB_EVENTS } from '../src/data/airportTransfer.mjs';
+import { AIRPORT_DIRECTIONS, AIRPORT_EN_PATH, AIRPORT_PATH, AIRPORT_VEHICLES, AIRPORT_WEB_EVENTS } from '../src/data/airportTransfer.mjs';
 
 const TRACKED_EVENT_NAMES = new Set([
   ...AIRPORT_WEB_EVENTS,
@@ -120,7 +120,7 @@ export function buildConversionEventInsert({ companyId, body, receivedAt = new D
     ? body.metadata
     : {};
   const airport = isAirportWebEvent(eventName);
-  if (airport && body?.page_path !== AIRPORT_PATH) throw new Error('Invalid airport event page');
+  if (airport && ![AIRPORT_PATH, AIRPORT_EN_PATH].includes(body?.page_path)) throw new Error('Invalid airport event page');
   const metadata = airport ? airportEventMetadata(rawMetadata) : Object.fromEntries(
     Object.entries(rawMetadata)
       .filter(([key, value]) => key.length <= 80 && ['string', 'number', 'boolean'].includes(typeof value))

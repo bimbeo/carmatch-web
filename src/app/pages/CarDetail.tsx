@@ -564,6 +564,12 @@ function VehicleGuideLinks({ car }: { car: Car }) {
 
   return (
     <nav aria-label="Hướng dẫn chọn xe" className="flex flex-wrap gap-2">
+      {(isVf3Car(car) || isVf5Car(car) || car.seats === 7) && (
+        <a href="/thue-xe-tu-lai-tet-ha-noi#tim-xe" className="inline-flex min-h-11 items-center rounded-full border border-red-200 bg-red-50 px-4 py-2 text-xs font-bold text-red-900 hover:bg-red-100"
+          onClick={() => trackCtaClick('car_detail_tet_calendar', { vehicle_slug: car.slug })}>
+          Chọn lịch và hỏi giá Tết 2027 →
+        </a>
+      )}
       {car.fuel === 'Điện' ? (
         <Link
           to="/blog/thue-xe-dien-ai-tra-phi-sac"
@@ -719,7 +725,8 @@ export default function CarDetail() {
 
   useEffect(() => {
     setBookingAvailabilityStatus(DEFAULT_BOOKING_AVAILABILITY_STATUS);
-    setBookingSummary(null);
+    // The keyed panel publishes its initial quote in a child effect. Clearing
+    // it here would overwrite that quote on the first mobile paint.
     setBookingOpenRequest(null);
   }, [car?.id]);
 
@@ -1095,6 +1102,7 @@ export default function CarDetail() {
               <div id="booking" className="scroll-mt-24">
                 {car.available ? (
                   <VehicleBookingPanel
+                    key={car.id}
                     car={car}
                     relatedCars={displayRelated}
                     activePromoCodes={activePromoCodes}
