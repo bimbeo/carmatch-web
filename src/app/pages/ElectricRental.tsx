@@ -20,7 +20,7 @@ const PHONE_LINK = 'tel:0971163290';
 
 const costItems = [
   [WalletCards, 'Giá thuê xe', 'Tính theo xe thực tế, lịch thuê, phụ phí và ưu đãi từ công cụ đặt xe dùng chung.'],
-  [BatteryCharging, 'Điện sạc tại trụ', 'Đã nằm trong giá thuê theo chính sách Car Match; không cộng thêm giá điện giả định.'],
+  [BatteryCharging, 'Điện sạc tại trụ', 'Giá thuê đã gồm tiền điện ở các trụ được xác nhận cho chuyến đi.'],
   [MapPin, 'Giao nhận xe', 'Tính theo hình thức nhận/trả, địa chỉ và chính sách đang áp dụng.'],
   [ShieldCheck, 'Khoản ngoài chính sách', 'Cầu đường, gửi xe, km vượt hoặc phí chiếm dụng trụ có thể phát sinh.'],
 ];
@@ -28,12 +28,14 @@ const costItems = [
 const electricFaqs = [
   { question: 'Nếu pin xuống thấp trong chuyến thì nên làm gì?', answer: 'Giảm tải điện không cần thiết, mở ứng dụng VinFast hoặc bản đồ để tìm trụ phù hợp và chuẩn bị một trạm dự phòng. Không cố đi tiếp nếu mức pin không đủ an toàn theo quãng đường còn lại.' },
   { question: 'Mức pin khi nhận và trả xe được xác nhận thế nào?', answer: 'Khách và nhân viên Car Match chụp mức pin, số km và tình trạng phụ kiện khi bàn giao. Mức pin trả xe cùng các khoản ngoài chính sách cần được thống nhất trước khi nhận.' },
-  { question: 'Chi phí sạc có bao gồm trong giá thuê không?', answer: 'Có. Theo chính sách kinh doanh Car Match cung cấp cho trang này, điện sạc tại trụ nằm trong giá thuê. Khách vẫn cần xác minh phạm vi trụ áp dụng, mức pin giao/trả và các khoản ngoài tiền điện như phí chiếm dụng vị trí sạc.' },
+  { question: 'Chi phí sạc có bao gồm trong giá thuê không?', answer: 'Có. Điện sạc tại trụ nằm trong giá thuê nếu trụ đó thuộc gói của bạn. Trước khi nhận xe, hãy xác nhận phạm vi trụ áp dụng, mức pin khi trả, phí đỗ và phí chiếm dụng vị trí sạc.' },
   { question: 'Nếu trụ sạc lỗi hoặc đang bận thì xử lý ra sao?', answer: 'Kiểm tra trạng thái trên ứng dụng VinFast, chuyển sang trạm dự phòng và liên hệ hỗ trợ khi cần. Trang này không có dữ liệu trạm theo thời gian thực nên không khẳng định trụ đang trống hoặc hoạt động.' },
   { question: 'Gửi yêu cầu có nghĩa là xe đã được xác nhận chưa?', answer: 'Chưa. Hệ thống ghi nhận yêu cầu và mã tham chiếu; Car Match chỉ xác nhận đơn đặt xe sau khi kiểm tra lịch xe, điều kiện thuê và khoản cọc cần thiết.' },
 ];
 
 const electricGuides = [
+  ['/blog/thue-xe-dien-trai-nghiem-truoc-khi-mua', 'Thử VF 3 hoặc VF 5 trước khi mua'],
+  ['/blog/thue-xe-dien-ai-tra-phi-sac', 'Tiền sạc nào đã nằm trong giá thuê?'],
   ['/blog/vf3-hay-vf5-phu-hop-di-pho', 'VF3 hay VF5 để đi phố?'],
   ['/blog/vf5-hay-vf6-phu-hop-gia-dinh-hon', 'VF5 hay VF6 cho gia đình?'],
   ['/blog/vf6-hay-vf7-phu-hop-di-tinh-hon', 'VF6 hay VF7 để đi tỉnh?'],
@@ -52,6 +54,7 @@ const electricGuides = [
   ['/blog/vf8-co-phu-hop-di-duong-dai-khong', 'VF8 có phù hợp đi đường dài không?'],
   ['/blog/chi-phi-sac-vf5-cho-chuyen-di-300-km', 'Tính chi phí sạc VF5 cho chuyến 300 km'],
   ['/blog/chi-phi-sac-vf6-cho-chuyen-di-300-km', 'Tính chi phí sạc VF6 cho chuyến 300 km'],
+  ['/blog/chi-phi-sac-limo-green-di-300-km', 'Limo Green đi 300 km cần nạp bao nhiêu điện?'],
   ['/blog/lap-ke-hoach-sac-xe-dien-khi-di-tinh', 'Lập kế hoạch sạc khi đi tỉnh'],
   ['/blog/xe-dien-thue-het-pin-giua-duong-lam-gi', 'Cách xử lý khi xe điện sắp hết pin'],
   ['/blog/thue-vf5-theo-ngay-hay-theo-thang', 'Thuê VF5 theo ngày hay theo tháng?'],

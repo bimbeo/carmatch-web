@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import {
-  AIRPORT_DIRECTIONS, AIRPORT_PATH, AIRPORT_SERVICE, AIRPORT_TIME_ZONE, AIRPORT_VEHICLES,
+  AIRPORT_DIRECTIONS, AIRPORT_EN_PATH, AIRPORT_PATH, AIRPORT_SERVICE, AIRPORT_TIME_ZONE, AIRPORT_VEHICLES,
   airportLocalTime, normalizeAirportPhone, validateAirportContact, validateAirportTrip,
 } from '../src/data/airportTransfer.mjs';
 import { sanitizeAttribution } from './_conversion.js';
@@ -38,8 +38,9 @@ export async function storeAirportLead(supabase, request, key, { staging = false
     flight_code: clean(flight_code).toUpperCase() || null,
   }));
   const contact = { name: clean(request.name) || null, phone: normalizeAirportPhone(request.phone), email: clean(request.email) || null, channel: request.channel };
+  const sourcePage = request.source_page === AIRPORT_EN_PATH ? AIRPORT_EN_PATH : AIRPORT_PATH;
   const details = {
-    service_type: AIRPORT_SERVICE, source: 'website', source_page: AIRPORT_PATH, airport_code: 'HAN',
+    service_type: AIRPORT_SERVICE, source: 'website', source_page: sourcePage, airport_code: 'HAN',
     time_zone: AIRPORT_TIME_ZONE, direction: request.direction, legs, passengers: request.passengers,
     large_bags: request.large_bags, cabin_bags: request.cabin_bags ?? null, vehicle_preference: request.vehicle_preference ?? null,
     ...(request.strollers || request.child_seats ? {
@@ -74,7 +75,7 @@ export async function storeAirportLead(supabase, request, key, { staging = false
     quantity: request.passengers + ' khách · ' + request.large_bags + ' vali lớn',
     duration: AIRPORT_DIRECTIONS[request.direction], note: details.notes,
     airport_request_ref: requestRef, airport_request_hash: requestHash, airport_transfer: details,
-    attribution: { ...sanitizeAttribution(request.attribution), booking_page: AIRPORT_PATH },
+    attribution: { ...sanitizeAttribution(request.attribution), booking_page: sourcePage },
   }).select('airport_request_ref').single();
 
   if (error?.code === '23505') {

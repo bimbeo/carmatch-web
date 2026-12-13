@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,follow">
+<title>So ba báo giá thuê xe tháng | Car Match</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f7fb;color:#141d41;font:16px/1.5 system-ui,sans-serif}
+main{max-width:1080px;margin:auto;padding:clamp(14px,4vw,44px)}header,.row{display:flex;flex-wrap:wrap;align-items:center;gap:12px;justify-content:space-between}
+h1{font-size:clamp(24px,4vw,36px);margin:12px 0 6px;letter-spacing:-.03em}h2{font-size:18px;margin:0}
+p{margin:6px 0 16px;color:#475569}label{display:grid;gap:4px;font-weight:600;font-size:14px;min-width:0}
+.row label{flex:1 1 145px}input,textarea,button{border-radius:9px;font:inherit;font-size:16px;border:1px solid #bdc9d8;padding:9px;width:100%;min-width:0;background:white;color:#111c42}
+input:focus,textarea:focus{outline:2px solid #087465}button{width:auto;color:white;background:#111c42;font-weight:700;padding-inline:18px;cursor:pointer}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,276px),1fr));gap:14px;margin:20px 0}
+section{min-width:0;display:grid;align-content:start;gap:12px;background:white;border:1px solid #d7dfeb;border-radius:16px;padding:18px}
+output{border-radius:10px;background:#e2f6ee;padding:12px;white-space:pre-line;font-weight:700;color:#075447;font-size:15px}
+a{color:inherit}small{color:#475569}
+@page{size:A4 landscape;margin:10mm}
+@media print{main{padding:0}header button,footer{display:none}body{background:white;font-size:11px}.grid{grid-template-columns:repeat(3,1fr);margin:10px 0}section{padding:10px;gap:5px}h1{margin:2px 0;font-size:21px}p{margin:2px 0}input,textarea,label,output{padding:2px;font-size:11px}output{color:#121a44}textarea{height:58px}}
+</style>
+</head>
+<body>
+<main>
+<header><strong>CAR MATCH · THUÊ XE THÁNG</strong><button onclick="window.print()">In hoặc lưu PDF</button></header>
+<h1>So ba báo giá cho cùng lịch thuê</h1>
+<p>Dùng đơn giá đã gồm VAT. Điền 0 khi không phát sinh, để trống khi chưa rõ. Ghi riêng khoản cọc. Dữ liệu chỉ nằm trong trang đang mở, hãy lưu PDF trước khi đóng.</p>
+<div class="row">
+<label>Ngày nhận dự kiến<input type="date" id="start"></label>
+<label>Số xe<input type="number" id="units" value="2" min="1" max="50" required></label>
+<label>Số kỳ 30 ngày<input type="number" id="periods" value="3" min="1" max="12" required></label>
+<label>Km mỗi xe mỗi kỳ<input type="number" id="km" value="3500" min="0" max="50000" required></label>
+</div>
+<div class="grid"></div>
+<footer><p>Giả định mỗi xe chạy cùng số km mỗi kỳ, không cộng dồn. Nếu đơn giá thay đổi giữa các kỳ, hãy tính riêng từng giai đoạn.</p>
+<a href="https://www.carmatch.vn/blog/mau-yeu-cau-bao-gia-thue-xe-thang">Xem ví dụ và mẫu yêu cầu báo giá</a></footer>
+</main>
+<template>
+<section>
+<h2></h2>
+<label>Tên đơn vị và mẫu xe<input maxlength="40"></label>
+<label>Giá sau thuế (đ/xe/kỳ)<input type="number" min="0" max="1000000000" required></label>
+<label>Km gồm trong giá mỗi xe/kỳ<input type="number" min="0" max="99999" required></label>
+<label>Phí vượt đã gồm thuế (đ/km)<input type="number" min="0" max="1000000"></label>
+<label>Phí khác cả đợt, đã gồm thuế (đ)<input type="number" min="0" max="10000000000" required></label>
+<label>Cọc mỗi xe (đ)<input type="number" min="0" max="1000000000" required></label>
+<output aria-live="polite">Chưa đủ số liệu</output>
+<label>Hạn báo giá, số lái xe, xe thay thế, lịch thanh toán và điều kiện trả sớm<textarea rows="3" maxlength="144"></textarea></label>
+</section>
+</template>
+<script>
+const grid=document.querySelector('.grid');
+for(const label of ['A','B','C']){
+  const copy=document.querySelector('template').content.cloneNode(true);
+  copy.querySelector('h2').textContent='Báo giá '+label;
+  grid.append(copy);
+}
+const vnd=n=>n.toLocaleString('vi-VN')+'đ';
+const valid=input=>input.validity.valid && input.value!=='';
+function compare(){
+  const shared=[...document.querySelectorAll('.row input[type=number]')];
+  const [units, periods, km]=shared.map(el=>el.valueAsNumber);
+  for(const card of grid.children){
+    const [rent, allowance, rate, other, deposit]=card.querySelectorAll('input[type=number]');
+    const out=card.querySelector('output');
+    const excess=Math.max(0, km-allowance.valueAsNumber);
+    if(!shared.every(valid)||![rent,allowance,other,deposit].every(valid)||(excess>0&&!valid(rate))){
+      out.value='Chưa đủ số liệu';
+      continue;
+    }
+    const over=excess ? excess*rate.valueAsNumber*units*periods : 0;
+    out.value=`Tổng chi phí ${vnd(rent.valueAsNumber*units*periods+other.valueAsNumber+over)}\nTrong đó phí vượt ${vnd(over)}\nCọc riêng ${vnd(deposit.valueAsNumber*units)}`;
+  }
+}
+document.addEventListener('input',compare);
+compare();
+</script>
+</body>
+</html>

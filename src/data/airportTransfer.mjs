@@ -1,4 +1,5 @@
 export const AIRPORT_PATH = '/xe-san-bay-noi-bai';
+export const AIRPORT_EN_PATH = '/en/hanoi-airport-transfer';
 export const AIRPORT_SERVICE = 'airport_transfer';
 export const AIRPORT_TIME_ZONE = 'Asia/Ho_Chi_Minh';
 export const AIRPORT_WEB_EVENTS = [
@@ -13,11 +14,47 @@ export const AIRPORT_DIRECTIONS = {
 export const AIRPORT_TERMINALS = { unknown: 'Chưa rõ nhà ga', T1: 'T1 · Nội địa', T2: 'T2 · Quốc tế' };
 export const AIRPORT_VEHICLES = { five: 'Xe 5 chỗ', seven: 'Xe 7 chỗ', mpv: 'MPV' };
 export const AIRPORT_AREAS = ['Phố cổ', 'Mỹ Đình', 'Times City', 'Vinhomes Ocean Park', 'The Manor Central Park', 'Ecopark'];
+export const AIRPORT_INTERCITY_AREAS = {
+  ninhbinh: ['Ninh Bình', 'Tràng An, Ninh Bình', 'Tam Cốc, Ninh Bình'],
+  halong: ['Hạ Long', 'Bãi Cháy, Hạ Long', 'Cảng tàu khách quốc tế Hạ Long', 'Tuần Châu, Hạ Long'],
+};
 export const AIRPORT_VEHICLE_GUIDES = {
   five: { fit: 'Gợi ý 1–3 khách, tối đa 2 vali lớn', detail: 'Phù hợp nhóm nhỏ đi gọn. Khoang hành lý tùy mẫu xe.' },
   seven: { fit: 'Gợi ý 1–5 khách, tối đa 3 vali lớn', detail: 'Cần kiểm tra chỗ để đồ khi dùng nhiều hàng ghế.' },
   mpv: { fit: 'Gợi ý nhóm tối đa 6 khách có nhiều hành lý', detail: 'Số ghế và khoang hành lý thay đổi theo mẫu xe.' },
 };
+
+export const AIRPORT_LOAD_FIELDS = [
+  ['passengers', 'Khách, cả trẻ em', 1, 12, 4],
+  ['large_bags', 'Vali lớn', 0, 10, 2],
+  ['cabin_bags', 'Vali cabin', 0, 10, 0],
+  ['strollers', 'Xe đẩy', 0, 3, 0],
+];
+
+export function airportLoadFromQuery(params) {
+  if (params.get('load') !== 'luggage') return null;
+  const load = {};
+  for (const [name, , min, max] of AIRPORT_LOAD_FIELDS) {
+    const values = params.getAll(name);
+    if (values.length !== 1 || !/^(0|[1-9]\d?)$/.test(values[0])) return null;
+    const count = Number(values[0]);
+    if (count < min || count > max) return null;
+    load[name] = count;
+  }
+  return load;
+}
+
+// Only hand off a complete, future one-way trip. Never accept contact or address fields here.
+export function airportScheduleFromQuery(params, now = new Date()) {
+  const keys = ['guide', 'direction', 'date', 'time', 'terminal', 'area'];
+  if (keys.some(key => params.getAll(key).length !== 1) || params.get('guide') !== 'airport') return null;
+  const { direction, date, time, terminal, area } = Object.fromEntries(keys.map(key => [key, params.get(key)]));
+  const at = airportLocalTime(date, time);
+  if (!['to_airport', 'from_airport'].includes(direction) || !Object.hasOwn(AIRPORT_TERMINALS, terminal)
+    || (area && !AIRPORT_AREAS.includes(area) && !Object.values(AIRPORT_INTERCITY_AREAS).flat().includes(area))
+    || !at || Date.parse(at) <= +now) return null;
+  return { direction, date, time, terminal, area };
+}
 
 export function airportVehicleFit(trip) {
   const { passengers, large_bags: large, cabin_bags: cabin = 0, strollers = 0, child_seats: childSeats = 0 } = trip;

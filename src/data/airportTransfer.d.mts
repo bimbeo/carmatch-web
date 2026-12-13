@@ -29,11 +29,13 @@ export interface AirportContact {
   notes: string;
 }
 export interface AirportLeadRequest extends AirportTrip, AirportContact {
+  source_page?: typeof AIRPORT_EN_PATH | typeof AIRPORT_PATH;
   consent?: boolean;
   attribution?: Record<string, unknown> | null;
   website?: string;
 }
 export const AIRPORT_PATH: '/xe-san-bay-noi-bai';
+export const AIRPORT_EN_PATH: '/en/hanoi-airport-transfer';
 export const AIRPORT_SERVICE: 'airport_transfer';
 export const AIRPORT_TIME_ZONE: 'Asia/Ho_Chi_Minh';
 export const AIRPORT_WEB_EVENTS: readonly string[];
@@ -41,10 +43,15 @@ export const AIRPORT_DIRECTIONS: Record<AirportDirection, string>;
 export const AIRPORT_TERMINALS: Record<AirportTerminal, string>;
 export const AIRPORT_VEHICLES: Record<AirportVehicle, string>;
 export const AIRPORT_AREAS: string[];
+export const AIRPORT_INTERCITY_AREAS: Record<'ninhbinh' | 'halong', string[]>;
 export const AIRPORT_VEHICLE_GUIDES: Record<AirportVehicle, { fit: string; detail: string }>;
 export function airportLegDirections(direction: AirportDirection): AirportLegDirection[];
 export function airportLocalTime(date: string, time: string): string | null;
-export function airportVehicleFit(trip: AirportTrip): AirportVehicle[];
+export const AIRPORT_LOAD_FIELDS: readonly [string, string, number, number, number][];
+type AirportLoad = Record<'passengers' | 'large_bags' | 'cabin_bags' | 'strollers', number>;
+export function airportLoadFromQuery(params: URLSearchParams): AirportLoad | null;
+export function airportScheduleFromQuery(params: URLSearchParams, now?: Date): Pick<AirportLeg, 'date' | 'time' | 'direction' | 'terminal'> & { area: string } | null;
+export function airportVehicleFit(trip: AirportTrip | AirportLoad): AirportVehicle[];
 export function validateAirportSchedule(trip: AirportTrip, now?: Date | null): Record<string, string>;
 export function validateAirportOptions(trip: AirportTrip): Record<string, string>;
 export function validateAirportTrip(trip: AirportTrip, now?: Date | null): Record<string, string>;

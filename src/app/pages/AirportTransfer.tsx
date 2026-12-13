@@ -4,7 +4,7 @@ import { Link } from 'react-router';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
 import AirportQuoteForm, { type AirportPrefill } from '../components/AirportQuoteForm';
-import { AIRPORT_AREAS, AIRPORT_DIRECTIONS, AIRPORT_VEHICLES, AIRPORT_VEHICLE_GUIDES, type AirportDirection, type AirportVehicle } from '@/data/airportTransfer.mjs';
+import { AIRPORT_EN_PATH, airportLoadFromQuery, airportScheduleFromQuery, AIRPORT_AREAS, AIRPORT_DIRECTIONS, AIRPORT_VEHICLES, AIRPORT_VEHICLE_GUIDES, type AirportDirection, type AirportVehicle } from '@/data/airportTransfer.mjs';
 import { airportPublicRates, formatAirportRate } from '@/data/airportRates';
 import { SITE_PHONE, SITE_PHONE_HREF, SITE_ZALO_URL } from '@/data/siteContact';
 import { trackEvent } from '@/lib/analytics';
@@ -43,6 +43,18 @@ const terminalGuides = [
     alt: 'Lối xe tiếp cận nhà ga quốc tế T2 Nội Bài', author: 'Tycho (Shansov.net)', source: 'https://commons.wikimedia.org/wiki/File:Noibai_T2_gates.jpg',
     license: 'CC BY-SA 3.0', licenseUrl: 'https://creativecommons.org/licenses/by-sa/3.0/' },
 ] as const;
+const quoteExamples = [
+  {
+    name: 'Times City → Nội Bài',
+    description: '2 khách, 2 vali lớn. Thử xe 5 chỗ và xác nhận phí đường cùng giờ xe đón.',
+    prefill: { direction: 'to_airport', area: 'Times City', vehicle: 'five' },
+  },
+  {
+    name: 'Nội Bài → Mỹ Đình',
+    description: '4 khách, 3 vali lớn. Thử xe 7 chỗ và hỏi thời gian chờ, phí đỗ khi đón.',
+    prefill: { direction: 'from_airport', area: 'Mỹ Đình', vehicle: 'seven' },
+  },
+] satisfies { name: string; description: string; prefill: AirportPrefill }[];
 const faqTopics = { all: 'Tất cả', booking: 'Đặt xe', price: 'Giá và phí', arrival: 'Đón sân bay' };
 const faq = [
   ['booking', 'Đặt xe sân bay Nội Bài của Car Match như thế nào?', 'Nhập lịch trình, chọn phương án xe và gửi thông tin liên hệ. Car Match kiểm tra xe, tài xế và gửi báo giá qua kênh bạn chọn.'],
@@ -57,6 +69,10 @@ const faq = [
   ['booking', 'Khi nào chuyến xe được xác nhận?', 'Bạn nhận mã yêu cầu ngay sau khi gửi thành công. Chuyến được xác nhận sau khi bạn đồng ý báo giá và Car Match đã bố trí xe, tài xế và điểm hẹn.'],
 ] as const;
 const guides = [
+  ['/blog/thue-xe-co-tai-xe-tinh-gia-the-nao', 'Xe theo giờ hay theo chuyến?', 'So tiền xe, thời gian chờ và điểm dừng.', Timer],
+  ['/blog/nen-thue-xe-tu-lai-hay-xe-co-tai-xe-taxi-xe-cong-nghe', 'Đi tỉnh cùng gia đình', 'So bốn cách đi cho nhóm 5 người.', CarFront],
+  ['/blog/noi-bai-ve-pho-co-di-bang-gi', 'Nội Bài về Phố cổ đi bằng gì?', 'So buýt 86, taxi và xe đặt trước theo giờ đến, số vali.', MapPin],
+  ['/blog/dat-xe-tien-san-bay-noi-bai-sang-som', 'Bay sáng sớm, mấy giờ cần đi?', 'Tính giờ đón tại nhà theo giờ bay và thời gian đi đường.', PlaneTakeoff],
   ['/blog/taxi-san-bay-noi-bai-gia-bao-nhieu', 'Taxi sân bay Nội Bài giá bao nhiêu?', 'Cách hỏi giá và so sánh các khoản phí.', ReceiptText],
   ['/blog/kinh-nghiem-don-khach-san-bay-noi-bai-t1-t2', 'Kinh nghiệm đón khách tại T1/T2', 'Chuẩn bị nhà ga, điểm hẹn và hành lý.', PlaneLanding],
   ['/blog/di-noi-bai-nen-di-taxi-xe-cong-nghe-hay-xe-dat-truoc', 'Taxi, xe công nghệ hay xe đặt trước?', 'Chọn phương án theo giờ bay, hành lý và lịch đi.', CarFront],
@@ -176,7 +192,21 @@ function AirportStickyActions() {
 
 export default function AirportTransfer() {
   const [prefill, setPrefill] = useState<AirportPrefill | null>(null);
-  useEffect(() => { trackEvent('airport_landing_view'); }, []);
+  const [englishUrl, setEnglishUrl] = useState<string>(AIRPORT_EN_PATH);
+  useEffect(() => {
+    trackEvent('airport_landing_view');
+    const params = new URLSearchParams(window.location.search);
+    const direction = params.get('direction');
+    const schedule = airportScheduleFromQuery(params);
+    if (schedule) setPrefill(schedule);
+    else if (direction === 'from_airport' || direction === 'round_trip') setPrefill({ direction });
+    const load = airportLoadFromQuery(params);
+    if (load) {
+      const params = new URLSearchParams({ load: 'luggage' });
+      for (const [key, value] of Object.entries(load)) params.set(key, String(value));
+      setEnglishUrl(AIRPORT_EN_PATH + '?' + params);
+    }
+  }, []);
 
   function trackContact(event: MouseEvent<HTMLDivElement>) {
     const link = (event.target as Element).closest<HTMLAnchorElement>('a[href]');
@@ -191,10 +221,10 @@ export default function AirportTransfer() {
     <main id="main-content" tabIndex={-1}>
       <div className="airport-hero">
         <div className="airport-wrap">
-          <nav className="airport-breadcrumb" aria-label="Đường dẫn"><Link to="/" reloadDocument>Trang chủ</Link><span aria-hidden="true">/</span><span aria-current="page">Xe sân bay Nội Bài</span></nav>
+          <nav className="airport-breadcrumb" aria-label="Đường dẫn"><Link to="/" reloadDocument>Trang chủ</Link><span aria-hidden="true">/</span><span aria-current="page">Xe sân bay Nội Bài</span><a href={englishUrl} lang="en" hrefLang="en" className="ml-auto rounded-full border px-3 py-2 font-bold">English</a></nav>
           <div className="airport-hero-grid">
             <div className="airport-story">
-              <p className="airport-eyebrow">Hà Nội ↔ Sân bay Nội Bài (HAN)</p>
+              <p className="airport-eyebrow">Hà Nội · Ninh Bình · Hạ Long</p>
               <h1>Đặt xe đưa đón <span>sân bay Nội Bài</span></h1>
               <p className="airport-lead">Đi sân bay, đón tại T1/T2 hoặc đặt khứ hồi. Chọn xe theo số khách và hành lý, rồi nhận báo giá cho chuyến của bạn.</p>
               <figure className="airport-hero-photo">
@@ -217,11 +247,27 @@ export default function AirportTransfer() {
         <div><MapPin aria-hidden="true" /><span><strong>Thống nhất giờ và điểm đón</strong><br />Kiểm tra nhà ga và cách liên lạc.</span></div>
       </div>
 
+      <section className="airport-section" aria-labelledby="tuyen-di-tinh">
+        <div className="airport-wrap">
+          <h2 id="tuyen-di-tinh">Đi thẳng từ Nội Bài hay cần xe cả ngày?</h2>
+          <div className="airport-cards airport-guides">
+            <article className="airport-card"><h3><a href="/xe-noi-bai-ninh-binh">Nội Bài ↔ Ninh Bình →</a></h3><p>Đến Tràng An, Tam Cốc hoặc về nơi nghỉ. Chọn điểm dừng theo số vali.</p></article>
+            <article className="airport-card"><h3><a href="/xe-noi-bai-ha-long">Nội Bài ↔ Hạ Long →</a></h3><p>Chọn Bãi Cháy, Tuần Châu hoặc cảng trên vé. Tính thời gian còn lại trước giờ lên tàu.</p></article>
+            <article className="airport-card"><h3><a href="/thue-xe-co-tai-xe-ha-noi">Xe có tài xế theo ngày →</a></h3><p>Gửi các điểm hẹn ở Hà Nội, giờ đón và giờ kết thúc để hỏi giá cả ngày.</p></article>
+          </div>
+        </div>
+      </section>
+
       <section id="gia" className="airport-section airport-alt">
         <div className="airport-wrap">
           <h2>Giá xe sân bay Nội Bài theo tuyến</h2>
-          <p className="airport-intro">Chọn chiều đi và khu vực để điền nhanh. Car Match báo giá theo địa chỉ, thời gian và loại xe.</p>
+          <p className="airport-intro">Car Match báo giá theo địa chỉ, giờ, số khách và hành lý. Chọn tuyến để điền nhanh thông tin chuyến đi.</p>
           <AirportRouteExplorer onUseRoute={setPrefill} />
+          <article className="airport-card airport-rate-table">
+            <h3>Đặt xe Nội Bài khứ hồi, chiều về đổi địa chỉ được không?</h3>
+            <p>Có. Ví dụ, chiều đi đón tại Times City lúc 5h, chiều về hạ cánh lúc 21h và trả tại Phố cổ. Nhập giờ xe đón chiều đi, giờ hạ cánh chiều về. Mở “Về địa chỉ khác” và điền Phố cổ để Car Match báo giá từng chiều.</p>
+            <a href={quoteHref} onClick={() => setPrefill({ direction: 'round_trip' })}>Hỏi giá hai chiều <ArrowRight size={16} aria-hidden="true" /></a>
+          </article>
           {airportPublicRates.length > 0 && <div className="airport-cards airport-rate-table" aria-label="Bảng giá đã được duyệt">
             {airportPublicRates.map((rate) => <article className="airport-card" key={rate.id}>
               <h3>{rate.area} · {AIRPORT_VEHICLES[rate.vehicle]}</h3>
@@ -234,12 +280,25 @@ export default function AirportTransfer() {
               <a href={quoteHref} onClick={() => setPrefill({ direction: rate.direction, area: rate.area, vehicle: rate.vehicle })}>Dùng tuyến và loại xe này</a>
             </article>)}
           </div>}
+          <div className="airport-cards airport-cards-two airport-rate-table">
+            {quoteExamples.map(({ name, description, prefill: example }) => (
+              <article className="airport-card" key={name}>
+                <h3>{name}</h3>
+                <p>{description}</p>
+                <a href={quoteHref} onClick={() => setPrefill(example)}>
+                  Dùng chuyến {name} <ArrowRight size={16} aria-hidden="true" />
+                </a>
+              </article>
+            ))}
+          </div>
+          <p className="airport-intro airport-rate-table">Trước khi chốt, hỏi tổng tiền từng chiều và các khoản tính riêng, gồm phí cầu đường, bãi đỗ, chờ và ghé thêm điểm.</p>
         </div>
       </section>
 
       <section id="loaixe" className="airport-section">
         <div className="airport-wrap">
           <h2>Xe 5 chỗ, 7 chỗ hay MPV?</h2>
+          <a className="airport-text-button" href="/blog/xe-san-bay-noi-bai-4-7-cho-vali#chon-xe">Chọn xe theo số khách và vali →</a>
           <p className="airport-intro">Số ghế theo tên loại xe thường gồm ghế tài xế. Ảnh minh họa phân hạng. Car Match xác nhận mẫu xe và sức chứa thực tế theo chuyến.</p>
           <div className="airport-cards">{(Object.keys(AIRPORT_VEHICLES) as AirportVehicle[]).map((vehicle) => {
             const guide = AIRPORT_VEHICLE_GUIDES[vehicle];
@@ -294,7 +353,7 @@ export default function AirportTransfer() {
           <h2>Phí chờ, chuyến bay trễ và đổi lịch</h2>
           <div className="airport-cards airport-guides">
             <article className="airport-card"><ReceiptText className="airport-info-icon" aria-hidden="true" /><h3>Chi phí theo báo giá</h3><p>Kiểm tra phí cầu đường, bãi đỗ, phụ thu theo giờ và điểm dừng thêm. Báo giá ghi rõ khoản đã gồm và khoản tính riêng.</p></article>
-            <article className="airport-card"><Timer className="airport-info-icon" aria-hidden="true" /><h3>Thời gian chờ khi đón sân bay</h3><p>Thống nhất cách tính thời gian chờ và điểm hẹn. Phí chờ nếu có được xác nhận theo chuyến.</p></article>
+            <article className="airport-card"><Timer className="airport-info-icon" aria-hidden="true" /><h3>Thời gian chờ khi đón sân bay</h3><p>Thống nhất cách tính thời gian chờ và điểm hẹn. Phí chờ nếu có được xác nhận theo chuyến.</p><a href="/blog/dat-xe-noi-bai-khi-chuyen-bay-den-muon">Mẫu tin báo chuyến bay trễ</a></article>
             <article className="airport-card"><CalendarClock className="airport-info-icon" aria-hidden="true" /><h3>Đổi giờ hoặc hủy chuyến</h3><p>Gửi mã yêu cầu, mã chuyến bay và lịch mới. Điều kiện đổi hoặc hủy áp dụng theo báo giá của chuyến.</p></article>
           </div>
         </div>

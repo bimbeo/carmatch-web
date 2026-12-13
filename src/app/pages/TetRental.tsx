@@ -10,7 +10,7 @@ import { useVehicles } from '@/hooks/useVehicles';
 import { trackEvent } from '@/lib/analytics';
 import type { Car } from '@/data/cars';
 import {
-  initialTetSelection, tetArticles, tetLocalLinks, tetPickupAreas, tetRentalCampaign as campaign,
+  initialTetSelection, tetAreaLabel, tetDateLabel, tetArticles, tetLocalLinks, tetPickupAreas, tetRentalCampaign as campaign,
   tetRentalFaq, tetRentalHero, tetRentalZalo, tetRoutes, type TetRentalSelection,
 } from '@/data/tetRentalCampaign';
 import { isCivilDate, TET_RENTAL_SOURCE, validateTetDates, vietnamToday } from '@/data/tetRentalDates.mjs';
@@ -295,7 +295,7 @@ export default function TetRental() {
 
         <section className="tet-section" id="xe">
           <div className="tet-wrap">
-            <SectionHeading label="Xe & giá" title="Chọn xe cho cả gia đình">Đi mấy người, mang bao nhiêu hành lý? So sánh xe nhỏ, xe 5 chỗ và xe gia đình 7 chỗ trước khi chọn.</SectionHeading>
+            <SectionHeading label="Xe & giá" title="Chọn xe cho cả gia đình">Đi đủ 7 người? <a href="/blog/thue-xe-7-cho-di-du-7-nguoi-va-hanh-ly">Đo chỗ để vali</a> hoặc <a href="/blog/thue-xe-tu-lai-cho-gia-dinh-co-tre-nho">kiểm tra ghế trẻ em và xe đẩy</a> trước khi chọn xe.</SectionHeading>
             <TetRentalFleet cars={fleet} selectedSlug={selectedSlug} passengers={selection.passengers} searched={hasSearched}
               checking={latestAvailability?.state === 'checking'} error={latestAvailability?.state === 'error'} modelStatus={modelStatus}
               onRetry={() => { if (canSearch()) void searchAvailability(true); }} onSelect={selectVehicle} />
@@ -305,11 +305,21 @@ export default function TetRental() {
         <section className="tet-section tet-price" id="bang-gia">
           <div className="tet-wrap">
             <SectionHeading label="Báo giá riêng" title="Giá thuê xe Tết 2027">
-              Giá thuê phụ thuộc mẫu xe, ngày nhận và trả, thời gian thuê và phương án giao nhận. Car Match sẽ báo giá cho chuyến của bạn sau khi kiểm tra lịch xe.
+              Car Match kiểm tra lịch xe rồi báo tổng tiền, phí giao nhận và mức cọc. Giá ngày thường có thể khác giá Tết.
             </SectionHeading>
             <div className="tet-panel tet-quote-guide">
-              <div><h3>Gửi lịch và nhu cầu của bạn</h3><p>Cho Car Match biết ngày đi, số người và khu vực nhận xe. Bạn có thể chọn mẫu xe sau khi được tư vấn.</p></div>
-              <a className="tet-btn" href="#booking">Nhận báo giá theo lịch →</a>
+              <div aria-live="polite">
+                <h3>{selected?.name || 'Chưa chọn mẫu xe'} · {selection.passengers === 8 ? '8+' : selection.passengers} người</h3>
+                <p>{tetAreaLabel(selection.area)}</p>
+                {selection.pickup && selection.returnDate ? (
+                  <p>Nhận lúc {selection.pickupTime} · {tetDateLabel(selection.pickup)}<br />
+                    Trả lúc {selection.returnTime} · {tetDateLabel(selection.returnDate)}</p>
+                ) : <p>Chọn đủ ngày nhận và trả để hỏi giá.</p>}
+                <p><a href="#tim-xe">Sửa lịch</a> · <a href="#xe">Chọn xe</a> · <a href="/blog/goi-thue-xe-tet-7-ngay-hay-10-ngay">So lịch 7 và 10 ngày</a></p>
+              </div>
+              {!validateTetDates(selection)
+                ? <a className="tet-btn" href="#booking">Nhận báo giá theo lịch →</a>
+                : <a className="tet-btn" href="#tim-xe">Chọn lại ngày thuê →</a>}
             </div>
           </div>
         </section>
@@ -341,7 +351,7 @@ export default function TetRental() {
               <article className="tet-trip-ev">
                 <h3>Lần đầu thuê xe điện đi Tết?</h3>
                 <p>Hãy xem tuyến đường, điểm sạc phù hợp, mức pin lúc nhận xe và thời gian nghỉ giữa các chặng.</p>
-                <ul><li>Kiểm tra trạm sạc và phương án dự phòng trước khi xuất phát.</li><li>Chọn điểm nghỉ có chỗ ăn uống, vệ sinh và sạc xe khi cần.</li><li>Hỏi về các trụ sạc được bao gồm trong giá thuê xe.</li></ul>
+                <ul><li>Kiểm tra trạm sạc và phương án dự phòng trước khi xuất phát.</li><li>Chọn điểm nghỉ có chỗ ăn uống, vệ sinh và sạc xe khi cần.</li><li><a href="/blog/thue-xe-dien-tra-xe-can-bao-nhieu-pin">Kiểm tra mức pin khi trả xe.</a></li></ul>
                 <a className="tet-btn tet-btn-outline" href="/thue-xe-dien-ha-noi">Xem hướng dẫn đi xe điện →</a>
               </article>
             </div>

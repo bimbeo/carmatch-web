@@ -141,6 +141,9 @@
 .tet-compare { margin-top: 16px; }
 .tet-compare .tet-btn { padding-inline: 8px; }
 .tet-price { padding-top: 35px; }
+.tet-quote-guide p a, .tet-section p a:not(.tet-btn), .tet-trip-ev li a { text-decoration: underline; text-underline-offset: 3px; font-weight: 700; }
+.tet-quote-guide p a { display: inline-block; padding-block: 9px; }
+.tet-calendar > .tet-hint { margin-block: 8px 14px; }
 .tet-quote-guide { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; }
 .tet-quote-guide p { margin-top: 7px; font-size: 14px; max-width: 660px; }
 .tet-booking { display: grid; grid-template-columns: 1.05fr .95fr; gap: 24px; align-items: start; }

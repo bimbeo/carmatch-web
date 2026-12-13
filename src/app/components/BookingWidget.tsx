@@ -22,13 +22,19 @@ import { BOOKING_PICKUP_LOCATIONS, DELIVERY_FEE_PER_WAY, type BookingPickupLocat
 export { BOOKING_PICKUP_LOCATIONS } from '@/data/bookingPickupLocations';
 import {
   calculateRentalBillingDays,
-  calculateRentalPricingUnits,
   DEFAULT_PICKUP_HOUR,
   DEFAULT_RETURN_HOUR,
   LATE_RETURN_FEE_PER_HOUR,
   type RentalSchedule,
   formatRentalBillingDays,
 } from '@/lib/rentalDuration';
+import {
+  addDays, calculateHolidayPricing, calculateRental, dedupeHolidayBookingWindows, estimateDeposit,
+  fmtVND, holidayDailySurcharge, holidayPolicy, inclusiveDateCount, loadHolidayRules, parseDateStr, toDateStr,
+  type Fee, type HolidayBookingWindow, type HolidayPricingRule,
+} from '@/lib/rentalPricing';
+import type { LocalMeeting } from './LocalMeetingPanel';
+import { handoverCost, parseDirection, setHandoverParams, AIRPORT_DELIVERY_FEE_PER_WAY } from '@/lib/rentalHandover';
 import { supabase } from '@/lib/supabase';
 import { getAttributionSnapshot } from '@/lib/attribution';
 import { getBookingScheduleNotice } from '@/lib/bookingNotifications';
@@ -54,38 +60,6 @@ interface BlockedRange {
   startsAt?: string | null;
   endsAt?: string | null;
   timePrecision?: 'exact' | 'date_only';
-}
-
-interface HolidayBookingWindow {
-  pickup_date: string;
-  return_date: string;
-  label?: string | null;
-  rule_name?: string;
-  adjustment_value?: number;
-}
-
-interface HolidayPricingRule {
-  id: string;
-  name: string;
-  start_date: string;
-  end_date: string;
-  adjustment_type: 'fixed' | 'percent';
-  adjustment_value: number;
-  booking_windows?: HolidayBookingWindow[];
-  note?: string | null;
-}
-
-interface AppliedHolidayPricing {
-  rule_id: string;
-  name: string;
-  dates: string[];
-  adjustment_type: 'fixed' | 'percent';
-  adjustment_value: number;
-  amount: number;
-  pricing_mode?: 'daily_adjustment' | 'combo';
-  booking_window_label?: string | null;
-  combo_days?: number;
-  combo_adjustment_value?: number;
 }
 
 export interface BookingAvailabilityStatus {
@@ -173,30 +147,6 @@ function categorizeConflicts(
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
-/** Format a Date to YYYY-MM-DD using LOCAL time (avoids UTC-offset day shift in VN GMT+7) */
-function toDateStr(d: Date): string {
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, '0');
-  const day = String(d.getDate()).padStart(2, '0');
-  return `${y}-${m}-${day}`;
-}
-
-function addDays(d: Date, n: number): Date {
-  const r = new Date(d);
-  r.setDate(r.getDate() + n);
-  return r;
-}
-
-function calDaysDiff(a: Date, b: Date): number {
-  const msA = Date.UTC(a.getFullYear(), a.getMonth(), a.getDate());
-  const msB = Date.UTC(b.getFullYear(), b.getMonth(), b.getDate());
-  return Math.round((msB - msA) / 86400000);
-}
-
-function fmtVND(n: number): string {
-  return n.toLocaleString('vi-VN') + 'đ';
-}
-
 function fmtCalendarPrice(n: number): string {
   if (n >= 1_000_000) {
     return `${(n / 1_000_000).toLocaleString('vi-VN', { maximumFractionDigits: 1 })}tr`;
@@ -212,176 +162,13 @@ function displayDate(dateStr: string): string {
   return `${days[date.getDay()]} ${date.getDate()}/${date.getMonth() + 1}`;
 }
 
-function parseDateStr(str: string): Date {
-  const [y, m, d] = str.split('-').map(Number);
-  return new Date(y, m - 1, d);
-}
-
 function displayDateSlash(dateStr: string): string {
   return dateStr.split('-').reverse().join('/');
-}
-
-/**
- * Khoảng ngày được tô trên lịch là các ngày tính tiền xe, không phải cả hai
- * mốc bàn giao. Với ca nhận từ 16:00, ngày nhận chỉ là tối bàn giao trước;
- * ngày xe đầu tiên được tính từ ngày hôm sau.
- */
-function getBillableDayRange(
-  pickupDate: string,
-  pickupHour: number,
-  returnDate: string,
-): { from: Date; to?: Date } {
-  const pickup = parseDateStr(pickupDate);
-  const dropoff = parseDateStr(returnDate);
-  const firstBillableDay = pickupHour >= 16 && dropoff > pickup
-    ? addDays(pickup, 1)
-    : pickup;
-
-  return firstBillableDay <= dropoff
-    ? { from: firstBillableDay, to: dropoff }
-    : { from: pickup };
-}
-
-function getBillableDateStrings(
-  pickupDate: string,
-  pickupHour: number,
-  returnDate: string,
-): string[] {
-  const range = getBillableDayRange(pickupDate, pickupHour, returnDate);
-  const to = range.to ?? range.from;
-  const dates: string[] = [];
-  for (let current = range.from, guard = 0; current <= to && guard < 370; current = addDays(current, 1), guard += 1) {
-    dates.push(toDateStr(current));
-  }
-  return dates;
-}
-
-function holidayDailySurcharge(rule: HolidayPricingRule, basePrice: number): number {
-  if (rule.adjustment_type === 'fixed') return Math.max(0, rule.adjustment_value);
-  return Math.max(0, Math.round((basePrice * rule.adjustment_value / 100) / 1000) * 1000);
-}
-
-function findHolidayCombo(
-  rules: HolidayPricingRule[],
-  pickupDate: string,
-  returnDate: string,
-) {
-  for (const rule of rules) {
-    const window = (rule.booking_windows ?? []).find((item) => (
-      item.pickup_date === pickupDate && item.return_date === returnDate
-    ));
-    if (window) return { rule, window };
-  }
-  return null;
-}
-
-function inclusiveDateCount(from: string, to: string): number {
-  return Math.max(1, calDaysDiff(parseDateStr(from), parseDateStr(to)) + 1);
-}
-
-function calculateHolidayPricing(
-  rules: HolidayPricingRule[],
-  pickupDate: string,
-  pickupHour: number,
-  returnDate: string,
-  basePrice: number,
-  baseRentalAmount: number,
-): { total: number; applied: AppliedHolidayPricing[]; fees: Fee[] } {
-  const comboMatch = findHolidayCombo(rules, pickupDate, returnDate);
-  if (comboMatch) {
-    const { rule, window } = comboMatch;
-    const comboDays = inclusiveDateCount(window.pickup_date, window.return_date);
-    const dailyAdjustment = Math.max(0, Number(window.adjustment_value ?? rule.adjustment_value));
-    const comboBaseAmount = basePrice * comboDays;
-    const baseDayAdjustment = Math.max(0, comboBaseAmount - Math.max(0, baseRentalAmount));
-    const peakPriceAdjustment = dailyAdjustment * comboDays;
-    const amount = baseDayAdjustment + peakPriceAdjustment;
-    const dates = getBillableDateStrings(pickupDate, pickupHour, returnDate)
-      .filter((date) => rule.start_date <= date && rule.end_date >= date);
-    const applied: AppliedHolidayPricing[] = amount > 0 ? [{
-      rule_id: rule.id,
-      name: rule.name,
-      dates,
-      adjustment_type: rule.adjustment_type,
-      adjustment_value: rule.adjustment_value,
-      amount,
-      pricing_mode: 'combo',
-      booking_window_label: window.label ?? null,
-      combo_days: comboDays,
-      combo_adjustment_value: dailyAdjustment,
-    }] : [];
-    return {
-      total: amount,
-      applied,
-      fees: amount > 0 ? [
-        ...(baseDayAdjustment > 0 ? [{
-          label: `Bổ sung đủ ${comboDays} ngày của combo`,
-          amount: baseDayAdjustment,
-        }] : []),
-        ...(peakPriceAdjustment > 0 ? [{
-          label: `🎉 ${window.label || rule.name} · +${fmtVND(dailyAdjustment)}/ngày × ${comboDays} ngày`,
-          amount: peakPriceAdjustment,
-        }] : []),
-      ] : [],
-    };
-  }
-
-  const grouped = new Map<string, AppliedHolidayPricing>();
-
-  for (const date of getBillableDateStrings(pickupDate, pickupHour, returnDate)) {
-    const candidates = rules
-      .filter((rule) => rule.start_date <= date && rule.end_date >= date)
-      .map((rule) => ({ rule, amount: holidayDailySurcharge(rule, basePrice) }))
-      .filter((candidate) => candidate.amount > 0)
-      .sort((a, b) => b.amount - a.amount);
-    const selected = candidates[0];
-    if (!selected) continue;
-
-    const existing = grouped.get(selected.rule.id);
-    if (existing) {
-      existing.dates.push(date);
-      existing.amount += selected.amount;
-    } else {
-      grouped.set(selected.rule.id, {
-        rule_id: selected.rule.id,
-        name: selected.rule.name,
-        dates: [date],
-        adjustment_type: selected.rule.adjustment_type,
-        adjustment_value: selected.rule.adjustment_value,
-        amount: selected.amount,
-        pricing_mode: 'daily_adjustment',
-      });
-    }
-  }
-
-  const applied = [...grouped.values()];
-  return {
-    total: applied.reduce((sum, item) => sum + item.amount, 0),
-    applied,
-    fees: applied.map((item) => ({
-      label: `🎉 Phụ thu ${item.name} (${item.dates.length} ngày)`,
-      amount: item.amount,
-    })),
-  };
 }
 
 function formatHolidayBookingWindow(window: HolidayBookingWindow): string {
   return window.label?.trim()
     || `${displayDateSlash(window.pickup_date)} – ${displayDateSlash(window.return_date)}`;
-}
-
-function bookingRangeOverlapsHoliday(rule: HolidayPricingRule, pickupDate: string, returnDate: string): boolean {
-  return pickupDate <= rule.end_date && returnDate >= rule.start_date;
-}
-
-function dedupeHolidayBookingWindows(windows: HolidayBookingWindow[]): HolidayBookingWindow[] {
-  const seen = new Set<string>();
-  return windows.filter((window) => {
-    const key = `${window.pickup_date}:${window.return_date}`;
-    if (seen.has(key)) return false;
-    seen.add(key);
-    return true;
-  });
 }
 
 function getInitialBookingSelection(today: Date) {
@@ -440,20 +227,6 @@ function getInitialPromoCodeFromUrl(): string {
 
 // ─── Pricing engine ───────────────────────────────────────────────────────────
 
-interface Fee {
-  label: string;
-  amount: number;
-  highlight?: boolean;
-}
-
-interface CalcResult {
-  valid: boolean;
-  error?: string;
-  total: number;
-  fees: Fee[];
-  note?: string;
-}
-
 interface ServerPriceQuote {
   base_amount: number;
   holiday_surcharge: number;
@@ -476,92 +249,6 @@ function isServerPriceQuote(value: unknown): value is ServerPriceQuote {
   ].every((key) => Number.isFinite(Number(quote[key])) && Number(quote[key]) >= 0);
 }
 
-function calculateRental(
-  pickupDateStr: string,
-  pickupHour: number,
-  returnDateStr: string,
-  returnHour: number,
-  BP: number,
-): CalcResult {
-  if (!BP || BP <= 0) {
-    return { valid: false, error: 'Liên hệ để nhận báo giá', total: 0, fees: [] };
-  }
-
-  const pDate = new Date(pickupDateStr);
-  const rDate = new Date(returnDateStr);
-  const calDays = calDaysDiff(pDate, rDate);
-  const totalHours = calDays * 24 + (returnHour - pickupHour);
-
-  if (totalHours < 4) {
-    return { valid: false, error: 'Thời gian thuê tối thiểu 4 tiếng', total: 0, fees: [] };
-  }
-  if (calDays < 0 || (calDays === 0 && returnHour <= pickupHour)) {
-    return { valid: false, error: 'Giờ trả phải sau giờ nhận', total: 0, fees: [] };
-  }
-
-  const fees: Fee[] = [];
-  if (calDays === 0) {
-    const pricingUnits = calculateRentalPricingUnits(
-      pickupDateStr,
-      pickupHour,
-      returnDateStr,
-      returnHour,
-    );
-    const isHalfDay = pricingUnits.billingDays === 0.5;
-    const base = Math.round(BP * pricingUnits.priceDays);
-    fees.push({ label: isHalfDay ? 'Nửa ngày (×70%)' : '1 ngày', amount: base });
-
-    return { valid: true, total: base, fees };
-  }
-
-  let earlyFee = 0;
-  if (pickupHour >= 17 && pickupHour < 19) earlyFee = 100_000;
-  else if (pickupHour >= 16 && pickupHour < 17) earlyFee = 200_000;
-
-  let lateFee = 0;
-  let lateExtraHalf = false;
-  if (returnHour >= 23) lateExtraHalf = true;
-  else if (returnHour >= 22) lateFee = 200_000;
-  else if (returnHour >= 21) lateFee = 100_000;
-
-  const pricingUnits = calculateRentalPricingUnits(
-    pickupDateStr,
-    pickupHour,
-    returnDateStr,
-    returnHour,
-  );
-  const { billingDays: baseDays, priceDays } = pricingUnits;
-  let baseAmount = Math.round(BP * priceDays);
-
-  const wholeDays = Math.floor(baseDays);
-  const hasSeventyPercentHalfDay = Math.abs(priceDays - baseDays - 0.2) < 0.001;
-  const daysLabel = baseDays === 0.5 ? 'Nửa ngày (×70%)'
-    : baseDays % 1 === 0 ? (baseDays === 1 ? '1 ngày' : `${baseDays} ngày`)
-    : baseDays === wholeDays + 0.5
-      ? `${wholeDays} ngày + nửa ngày (${hasSeventyPercentHalfDay ? '×70%' : '×50%'})`
-      : `${baseDays} ngày`;
-
-  fees.push({ label: daysLabel, amount: baseAmount });
-
-  if (lateExtraHalf) {
-    const halfExtra = Math.round(BP * 0.5);
-    fees.push({ label: 'Nửa ca thêm (trả sau 23h)', amount: halfExtra });
-    baseAmount += halfExtra;
-  }
-
-  if (lateFee > 0) fees.push({ label: 'Phụ phí quá giờ', amount: lateFee });
-  if (earlyFee > 0) fees.push({ label: 'Phụ phí nhận xe sớm', amount: earlyFee });
-
-  const total = baseAmount + lateFee + earlyFee;
-
-  return {
-    valid: true,
-    total,
-    fees,
-    note: calDays > 14 ? 'Thuê dài ngày — liên hệ để nhận giá tốt hơn' : undefined,
-  };
-}
-
 // ─── Hour options ─────────────────────────────────────────────────────────────
 const PICKUP_HOURS = [7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23];
 const RETURN_HOURS = [7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23];
@@ -569,7 +256,7 @@ const RETURN_HOURS = [7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 2
 // ─── Pickup locations ─────────────────────────────────────────────────────────
 export type DeliveryMode = 'self' | 'delivery' | 'airport';
 export type DeliveryDirection = 'pickup' | 'return' | 'roundtrip';
-const AIRPORT_DELIVERY_FEE_PER_WAY = 250_000;
+
 
 const DELIVERY_DIRECTION_OPTIONS: Array<{ value: DeliveryDirection; label: string }> = [
   { value: 'pickup', label: 'Chỉ giao' },
@@ -582,8 +269,11 @@ function getInitialDeliverySelection(
   configuredMode?: DeliveryMode,
   preferredPickupId?: string,
 ): { mode: DeliveryMode; location: string } {
-  const location = locations.find((item) => item.id === preferredPickupId)?.id ?? locations[0]?.id ?? '';
-  const hub = typeof window === 'undefined' ? null : new URLSearchParams(window.location.search).get('hub');
+  const params = new URLSearchParams(typeof window === 'undefined' ? '' : window.location.search);
+  const hub = params.get('hub');
+  const other = params.get('point');
+  const location = locations.find((item) => item.id === other)?.id
+    ?? locations.find((item) => item.id === preferredPickupId)?.id ?? locations[0]?.id ?? '';
   if (hub === 'noi-bai') return { mode: 'airport', location };
   if (hub === 'delivery') return { mode: 'delivery', location };
   if (hub && locations.some((item) => item.id === hub)) return { mode: 'self', location: hub };
@@ -617,6 +307,7 @@ interface Props {
   relatedCars?: RelatedCar[];
   pickupLocations?: BookingPickupLocation[];
   areaSlug?: string;
+  meeting?: LocalMeeting;
   originAreaSlug?: string;
   initialDeliveryMode?: DeliveryMode;
   initialPickupLocationId?: string;
@@ -745,6 +436,7 @@ function StandardBookingWidget({
   relatedCars = [],
   pickupLocations = BOOKING_PICKUP_LOCATIONS,
   areaSlug,
+  meeting,
   originAreaSlug,
   initialDeliveryMode,
   initialPickupLocationId,
@@ -777,12 +469,21 @@ function StandardBookingWidget({
   const scheduleBeforeCalendar = useRef<Pick<BookingSummary, 'pickupDate' | 'pickupHour' | 'returnDate' | 'returnHour'> | null>(null);
   const showScheduleQuote = !requireScheduleSelection || hasSelectedSchedule;
   const canSelfPickup = pickupLocations.length > 0;
-  const [deliveryMode, setDeliveryMode] = useState<DeliveryMode>(initialDeliverySelection.mode);
-  const [deliveryDirection, setDeliveryDirection] = useState<DeliveryDirection>('roundtrip');
+  const [ownMode, setDeliveryMode] = useState<DeliveryMode>(initialDeliverySelection.mode);
+  const [ownDirection, setDeliveryDirection] = useState<DeliveryDirection>(() =>
+    typeof window === 'undefined' ? 'roundtrip' : parseDirection(new URLSearchParams(window.location.search)),
+  );
   const [deliveryAddress, setDeliveryAddress] = useState('');
   const deliveryAddressRef = useRef<HTMLInputElement>(null);
   const [returnDeliveryAddress, setReturnDeliveryAddress] = useState('');
-  const [selectedLocation, setSelectedLocation] = useState(initialDeliverySelection.location);
+  const [ownLocation, setSelectedLocation] = useState(initialDeliverySelection.location);
+  const deliveryMode = meeting?.handover.mode ?? ownMode;
+  const deliveryDirection = meeting?.handover.direction ?? ownDirection;
+  const selectedLocation = meeting?.handover.point ?? ownLocation;
+  const chooseLocation = (point: string) => {
+    if (meeting) meeting.onChange({ ...meeting.handover, point });
+    else setSelectedLocation(point);
+  };
   const [showModal, setShowModal] = useState(false);
   const initialPromoCode = useMemo(() => getInitialPromoCodeFromUrl(), []);
 
@@ -962,12 +663,11 @@ function StandardBookingWidget({
     url.searchParams.set('returnHour', String(returnHour));
     url.searchParams.set('pickup', `${pickupDate}T${String(pickupHour).padStart(2, '0')}:00`);
     url.searchParams.set('return', `${returnDate}T${String(returnHour).padStart(2, '0')}:00`);
-    url.searchParams.set(
-      'hub',
-      deliveryMode === 'self' ? selectedLocation : deliveryMode === 'airport' ? 'noi-bai' : 'delivery',
-    );
+    if (meeting && deliveryMode === 'delivery') url.searchParams.set('zone', meeting.zone.name);
+    else if (meeting) url.searchParams.delete('zone');
+    setHandoverParams(url.searchParams, { mode: deliveryMode, direction: deliveryDirection, point: selectedLocation });
     window.history.replaceState(window.history.state, '', `${url.pathname}${url.search}${url.hash}`);
-  }, [deliveryMode, pickupDate, pickupHour, returnDate, returnHour, selectedLocation]);
+  }, [deliveryMode, deliveryDirection, pickupDate, pickupHour, returnDate, returnHour, selectedLocation, meeting?.zone.name]);
 
   useEffect(() => {
     bookingIdempotencyRef.current = '';
@@ -980,6 +680,7 @@ function StandardBookingWidget({
     deliveryMode,
     deliveryDirection,
     deliveryAddress,
+    meeting?.zone.name,
     returnDeliveryAddress,
     selectedLocation,
     customerName,
@@ -1146,24 +847,7 @@ function StandardBookingWidget({
   }, [fetchAvailability]);
 
   useEffect(() => {
-    fetch('/api/holiday-pricing')
-      .then((response) => response.ok ? response.json() : null)
-      .then((json) => {
-        const rules = Array.isArray(json?.rules) ? json.rules : [];
-        setHolidayPricingRules(rules.map((rule: HolidayPricingRule) => ({
-          ...rule,
-          adjustment_value: Number(rule.adjustment_value),
-          booking_windows: Array.isArray(rule.booking_windows)
-            ? rule.booking_windows.map((window) => ({
-                pickup_date: String(window.pickup_date || ''),
-                return_date: String(window.return_date || ''),
-                label: window.label ? String(window.label) : null,
-                adjustment_value: Number(window.adjustment_value ?? rule.adjustment_value),
-              }))
-            : [],
-        })));
-      })
-      .catch(() => setHolidayPricingRules([]));
+    loadHolidayRules().then(setHolidayPricingRules).catch(() => setHolidayPricingRules([]));
   }, []);
 
   // Fetch points_per_10k from DB on mount so preview is accurate before phone is entered
@@ -1280,31 +964,10 @@ function StandardBookingWidget({
     ),
     [upcomingHolidayRules],
   );
-  const holidayBookingPolicy = useMemo(() => {
-    const overlappingRules = holidayPricingRules.filter((rule) => (
-      bookingRangeOverlapsHoliday(rule, pickupDate, returnDate)
-    ));
-    const restrictedRules = overlappingRules.filter((rule) => (rule.booking_windows?.length ?? 0) > 0);
-    const windows = dedupeHolidayBookingWindows(
-      restrictedRules.flatMap((rule) => (
-        rule.booking_windows ?? []
-      ).map((window) => ({
-        ...window,
-        rule_name: rule.name,
-      })).filter((window) => window.pickup_date && window.return_date)),
-    );
-    const matchedWindow = windows.find((window) => (
-      window.pickup_date === pickupDate && window.return_date === returnDate
-    )) ?? null;
-
-    return {
-      hasHoliday: overlappingRules.length > 0,
-      isComboRestricted: restrictedRules.length > 0,
-      allowed: restrictedRules.length === 0 || Boolean(matchedWindow),
-      matchedWindow,
-      windows,
-    };
-  }, [holidayPricingRules, pickupDate, returnDate]);
+  const holidayBookingPolicy = useMemo(
+    () => holidayPolicy(holidayPricingRules, pickupDate, returnDate),
+    [holidayPricingRules, pickupDate, returnDate],
+  );
   const holidayPromoBlocked = holidayBookingPolicy.hasHoliday;
   const holidayBookingBlocked = holidayBookingPolicy.hasHoliday
     && holidayBookingPolicy.isComboRestricted
@@ -1319,24 +982,22 @@ function StandardBookingWidget({
   const billingDays = calculateRentalBillingDays(pickupDate, pickupHour, returnDate, returnHour);
   const selectedDurationLabel = formatRentalBillingDays(billingDays);
 
-  const deliveryDirectionMultiplier = deliveryDirection === 'roundtrip' ? 2 : 1;
   const deliveryDirectionLabel = deliveryDirection === 'pickup'
     ? 'Chỉ giao xe'
     : deliveryDirection === 'return' ? 'Chỉ nhận xe' : 'Hai chiều';
   const deliveryDirectionAction = deliveryDirection === 'pickup'
     ? 'Giao xe'
     : deliveryDirection === 'return' ? 'Nhận lại xe' : 'Giao và nhận xe';
-  const deliveryFeePerWay = deliveryMode === 'airport'
-    ? AIRPORT_DELIVERY_FEE_PER_WAY
-    : deliveryMode === 'delivery' ? DELIVERY_FEE_PER_WAY : 0;
-  const deliveryFee = deliveryFeePerWay * deliveryDirectionMultiplier;
+  const deliveryFee = handoverCost({ mode: deliveryMode, direction: deliveryDirection, point: selectedLocation });
   const deliveryAddressMissing = deliveryMode === 'delivery' && !deliveryAddress.trim();
   const chooseDeliveryMode = (mode: DeliveryMode) => {
-    setDeliveryMode(mode);
+    if (meeting) meeting.onChange({ ...meeting.handover, mode });
+    else setDeliveryMode(mode);
     if (areaSlug) trackLocalRentalEvent('pickup_option_select', areaSlug, vehicleId, mode);
   };
   const chooseDeliveryDirection = (direction: DeliveryDirection) => {
-    setDeliveryDirection(direction);
+    if (meeting) meeting.onChange({ ...meeting.handover, direction });
+    else setDeliveryDirection(direction);
     if (areaSlug) trackLocalRentalEvent('pickup_option_select', areaSlug, vehicleId, direction);
   };
   const orderTotalBeforePromo = rentalResult.valid
@@ -1873,8 +1534,8 @@ function StandardBookingWidget({
     const locationLine = deliveryMode === 'self'
       ? `📍 Địa điểm: ${selectedLocationInfo?.name || 'Điểm nhận xe Car Match'}${selectedLocationInfo?.address ? ` (${selectedLocationInfo.address})` : ''}`
       : deliveryMode === 'airport'
-        ? `✈️ ${deliveryDirectionAction} tại sân bay Nội Bài (${deliveryDirectionLabel}, phí ${fmtVND(deliveryFee)})`
-        : `🚗 Nhận tại: ${deliveryAddress.trim() || 'chưa cung cấp'}\n🚗 Trả tại: ${returnDeliveryAddress.trim() || deliveryAddress.trim() || 'chưa cung cấp'}\n💡 ${deliveryDirectionAction} · ${deliveryDirectionLabel}; phí giao nhận cần xác nhận theo địa chỉ`;
+        ? `✈️ ${deliveryLocationName} (phí ${fmtVND(deliveryFee)})`
+        : `🚗 ${deliveryLocationName}${deliveryDirection === 'roundtrip' && returnDeliveryAddress.trim() ? '\nTrả tại ' + returnDeliveryAddress.trim() : ''} · Phí cần xác nhận theo địa chỉ`;
     const holidayComboLine = holidayBookingPolicy.matchedWindow
       ? `🎉 Combo lễ: ${formatHolidayBookingWindow(holidayBookingPolicy.matchedWindow)}\n`
       : '';
@@ -1917,15 +1578,16 @@ function StandardBookingWidget({
   }
 
   const selectedLocationInfo = pickupLocations.find(l => l.id === selectedLocation);
+  const selfLeg = deliveryMode !== 'self' && deliveryDirection !== 'roundtrip' && selectedLocationInfo
+    ? (deliveryDirection === 'pickup' ? 'Tự trả tại ' : 'Tự nhận tại ') + selectedLocationInfo.name
+    : '';
   const deliveryLocationName = deliveryMode === 'self'
     ? selectedLocationInfo?.name || 'Điểm nhận xe Car Match'
     : deliveryMode === 'airport'
-      ? `Sân bay Nội Bài · ${deliveryDirectionLabel}`
-      : `${deliveryAddress.trim() || 'Giao tận nơi · bổ sung địa chỉ khi xác nhận'} · ${deliveryDirectionLabel}`;
+      ? [`Sân bay Nội Bài · ${deliveryDirectionLabel}`, selfLeg].filter(Boolean).join(' · ')
+      : [meeting?.zone.name, `${deliveryAddress.trim() || 'Giao tận nơi · bổ sung địa chỉ khi xác nhận'} · ${deliveryDirectionLabel}`, selfLeg].filter(Boolean).join(' · ');
   const finalTotal = serverPriceQuote?.total_amount ?? (result.valid ? result.total : 0);
-  const estimatedDepositAmount = finalTotal > 0
-    ? Math.max(200_000, Math.round(finalTotal * 0.3 / 10_000) * 10_000)
-    : 0;
+  const estimatedDepositAmount = estimateDeposit(finalTotal);
   const estimatedRemainingAmount = Math.max(0, finalTotal - estimatedDepositAmount);
   const promoDiscount = promoDiscountAmount;
   const appliedPromo = appliedDiscountSource === 'promo' ? promoResult?.code ?? '' : '';
@@ -2001,6 +1663,7 @@ function StandardBookingWidget({
       `Khách hàng: ${customerName}`,
       `Số điện thoại: ${customerPhone}`,
       `Tên xe: ${carName}`,
+      `Giao nhận: ${deliveryLocationName}`,
       `Giờ nhận xe: ${pickupHour} giờ ngày ${displayDateSlash(pickupDate)}`,
       `Giờ trả xe: ${returnHour} giờ ngày ${displayDateSlash(returnDate)}`,
       holidayBookingPolicy.matchedWindow ? `Combo lễ: ${formatHolidayBookingWindow(holidayBookingPolicy.matchedWindow)}` : null,
@@ -2320,7 +1983,7 @@ function StandardBookingWidget({
                           value={loc.id}
                           checked={selectedLocation === loc.id}
                           onChange={() => {
-                            setSelectedLocation(loc.id);
+                            chooseLocation(loc.id);
                             if (areaSlug) trackLocalRentalEvent('pickup_option_select', areaSlug, vehicleId, loc.id);
                           }}
                           className="accent-brand-600"
@@ -2404,6 +2067,7 @@ function StandardBookingWidget({
                     onChange={chooseDeliveryDirection}
                     feePerWay={DELIVERY_FEE_PER_WAY}
                   />
+                  {meeting && <p className="mt-2 text-sm text-slate-700"><strong>{meeting.zone.name}</strong> · <a href="#nhan-xe" className="font-semibold underline">Đổi khu vực</a>. Ghi đầy đủ địa chỉ và điểm dừng đề xuất.</p>}
                   <input
                     ref={deliveryAddressRef}
                     value={deliveryAddress}
@@ -2425,6 +2089,15 @@ function StandardBookingWidget({
                 </div>
               )}
             </div>
+            {selfLeg && (
+              <label className="block text-sm font-medium text-slate-700">
+                {deliveryDirection === 'pickup' ? 'Bạn tự trả xe tại' : 'Bạn tự nhận xe tại'}
+                <select value={selectedLocation} onChange={event => chooseLocation(event.target.value)}
+                  className="mt-1.5 h-11 w-full rounded-xl border border-slate-200 bg-white px-3">
+                  {pickupLocations.map(loc => <option key={loc.id} value={loc.id}>{loc.name}</option>)}
+                </select>
+              </label>
+            )}
           </div>
         </div>}
 
@@ -3634,6 +3307,8 @@ function StandardBookingWidget({
                     <span className="text-slate-500">Trả xe</span>
                     <span className="font-semibold text-slate-900">{returnHour} giờ ngày {displayDateSlash(returnDate)}</span>
 
+                    {deliveryMode === 'airport' && <><span className="text-slate-500">Sân bay</span><span>{deliveryDirectionAction} tại Nội Bài</span></>}
+                    {selfLeg && <><span className="text-slate-500">Điểm hẹn</span><span>{selfLeg}</span></>}
                     {deliveryMode === 'delivery' && (
                       <>
                         {deliveryDirection !== 'return' && (

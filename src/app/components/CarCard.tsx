@@ -1,3 +1,4 @@
+import { setHandoverParams, type Handover } from '@/lib/rentalHandover';
 import { Link, useLocation } from 'react-router';
 import { ArrowRight, CalendarDays, Fuel, Gauge, Truck, Users, Zap } from 'lucide-react';
 import { Car, formatPrice } from '@/data/cars';
@@ -34,6 +35,8 @@ interface CarCardProps {
     onSelect: () => void;
     localRentalAreaSlug?: string;
     pickupHub?: string;
+    handover?: Handover;
+    estimate?: { total: number; deposit: number; delivery: number } | null;
   };
   position?: number;
 }
@@ -51,6 +54,8 @@ const PRESERVED_QUERY_KEYS = [
   'pickup',
   'return',
   'hub',
+  'direction',
+  'point',
 ];
 
 function withPreservedCampaign(
@@ -58,6 +63,7 @@ function withPreservedCampaign(
   search: string,
   hash = '',
   extraParams: Record<string, string> = {},
+  handover?: Handover,
 ) {
   const current = new URLSearchParams(search);
   const next = new URLSearchParams();
@@ -68,6 +74,7 @@ function withPreservedCampaign(
   Object.entries(extraParams).forEach(([key, value]) => {
     if (value) next.set(key, value);
   });
+  if (handover) setHandoverParams(next, handover);
   const query = next.toString();
   return `${path}${query ? `?${query}` : ''}${hash}`;
 }
@@ -95,11 +102,11 @@ export default function CarCard({
       }
     : {};
   if (selectionAction?.pickupHub) rentalParams.hub = selectionAction.pickupHub;
-  const detailHref = withPreservedCampaign(`/xe/${car.slug}`, location.search, '', rentalParams);
+  const detailHref = withPreservedCampaign(`/xe/${car.slug}`, location.search, '', rentalParams, selectionAction?.handover);
   const detailState = selectionAction?.localRentalAreaSlug
     ? { localRentalAreaSlug: selectionAction.localRentalAreaSlug }
     : undefined;
-  const bookingHref = withPreservedCampaign(`/xe/${car.slug}`, location.search, '#booking', rentalParams);
+  const bookingHref = withPreservedCampaign(`/xe/${car.slug}`, location.search, '#booking', rentalParams, selectionAction?.handover);
   const rentalPricing = rentalRange
     ? calculateRentalPricingUnits(
         rentalRange.pickupDate,
@@ -223,7 +230,12 @@ export default function CarCard({
                     <span className="text-xl font-semibold tracking-tight text-brand-600">{formatPrice(car.price)}</span>
                     <span className="text-sm font-medium text-slate-500">/ngày</span>
                   </div>
-                  {rentalPricing && rentalPricing.priceDays > 0 && (
+                  {selectionAction?.estimate ? (
+                    <div className="mt-2 text-sm text-brand-900">
+                      <strong>Tổng dự kiến {formatPrice(selectionAction.estimate.total)}</strong>
+                      <p className="text-xs text-slate-600">Giao nhận {formatPrice(selectionAction.estimate.delivery)} · Cọc dự kiến {formatPrice(selectionAction.estimate.deposit)}</p>
+                    </div>
+                  ) : !selectionAction?.handover && rentalPricing && rentalPricing.priceDays > 0 && (
                     <p className="mt-1 text-xs font-medium text-slate-500">
                       Tiền thuê tạm tính ({formatRentalBillingDays(rentalPricing.billingDays).toLowerCase()}): {formatPrice(Math.round(car.price * rentalPricing.priceDays))}
                     </p>

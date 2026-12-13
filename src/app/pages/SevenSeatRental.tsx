@@ -363,6 +363,8 @@ export default function SevenSeatRental() {
               <h2 className="mt-5 text-3xl font-black tracking-tight">Thuê xe 7 chỗ cần tính những chi phí gì?</h2>
               <p className="mt-4 text-slate-700">Công thức nên dùng: <strong>giá thuê + giao nhận + nhiên liệu/sạc + cầu đường/gửi xe + phát sinh theo hợp đồng</strong>. Tổng chi phí giúp so sánh đúng hơn chỉ nhìn giá ngày.</p>
               <div className="mt-6 flex flex-col items-start gap-3 text-sm font-black">
+                <a href="/thue-xe-tu-lai-tet-ha-noi#tim-xe" className="text-brand-700 hover:underline">Xem lịch âm dương và hỏi giá xe Tết 2027</a>
+                <Link to="/blog/thue-xe-7-cho-di-du-7-nguoi-va-hanh-ly" className="text-brand-700 hover:underline">Đi đủ 7 người và 3 vali, chọn xe nào?</Link>
                 <Link to="/blog/thue-xe-tu-lai-ha-noi-gia-bao-nhieu" className="text-brand-700 hover:underline">Xem bảng giá và cách tính chi phí thuê xe</Link>
                 <Link to="/lap-ke-hoach-chuyen-di" className="text-brand-700 hover:underline">Dự toán xăng, sạc và phí đường theo tuyến</Link>
                 <Link to="/thue-xe-thang" className="text-brand-700 hover:underline">Xem phương án thuê xe theo tháng</Link>

@@ -6,6 +6,7 @@ import { LATE_RETURN_FEE_PER_HOUR } from '@/lib/rentalDuration';
 import type { LocalRentalArea } from '@/data/localRentalAreas';
 import { BOOKING_PICKUP_LOCATIONS, DELIVERY_FEE_PER_WAY, type BookingPickupLocation } from '@/data/bookingPickupLocations';
 import { localRentalModelKey } from '@/data/localRentalFleet';
+import type { LocalMeeting } from './LocalMeetingPanel';
 import type { BookingOpenRequest } from './BookingWidget';
 
 const BookingWidget = lazy(() => import('./BookingWidget'));
@@ -15,6 +16,8 @@ interface AreaProps {
 }
 
 interface PlannerProps extends AreaProps {
+  meeting?: LocalMeeting;
+  detailSearch?: string;
   preferredPickupId?: string;
   pickupOrderHint: string;
   cars: Car[];
@@ -26,7 +29,7 @@ interface PlannerProps extends AreaProps {
   onSelectCar: (carId: string) => void;
 }
 
-function SelectedVehicleMainInfo({ car, explicitlySelected, areaSlug }: { car: Car; explicitlySelected: boolean; areaSlug: string }) {
+function SelectedVehicleMainInfo({ car, explicitlySelected, areaSlug, detailSearch = '' }: { detailSearch?: string; car: Car; explicitlySelected: boolean; areaSlug: string }) {
   const conditions = car.conditions.filter((condition) => condition.trim().length > 0)
     .map(describeRentalCondition);
 
@@ -42,7 +45,7 @@ function SelectedVehicleMainInfo({ car, explicitlySelected, areaSlug }: { car: C
             Thông tin chính · {car.name}
             {car.color && !car.name.includes(car.color) && <span className="ml-2 text-sm text-slate-600">{car.color}</span>}
           </h3>
-          <Link to={`/xe/${car.slug}`} state={{ localRentalAreaSlug: areaSlug }} className="inline-flex items-center gap-1.5 text-sm font-bold text-brand-700 hover:text-brand-900">
+          <Link to={`/xe/${car.slug}${detailSearch}`} state={{ localRentalAreaSlug: areaSlug }} className="inline-flex items-center gap-1.5 text-sm font-bold text-brand-700 hover:text-brand-900">
             Xem đầy đủ chi tiết xe <ArrowRight className="h-4 w-4" />
           </Link>
         </div>
@@ -139,7 +142,7 @@ export function LocalRentalQuickAnswer({ area, localPickup, showDeliveryPrice = 
   );
 }
 
-export function LocalRentalPlanner({ area, cars, selectedCarId, explicitlySelected, dateRequest, onWidgetVisibleChange, onDialogOpenChange, onSelectCar, preferredPickupId, pickupOrderHint }: PlannerProps) {
+export function LocalRentalPlanner({ area, cars, selectedCarId, explicitlySelected, dateRequest, onWidgetVisibleChange, onDialogOpenChange, onSelectCar, preferredPickupId, pickupOrderHint, meeting, detailSearch }: PlannerProps) {
   const car = cars.find((item) => item.id === selectedCarId) || cars[0];
   const widgetSection = useRef<HTMLElement>(null);
   const [widgetNearViewport, setWidgetNearViewport] = useState(false);
@@ -198,7 +201,7 @@ export function LocalRentalPlanner({ area, cars, selectedCarId, explicitlySelect
         </div>
 
         <div className="mt-8 space-y-6">
-          {car ? <SelectedVehicleMainInfo car={car} explicitlySelected={explicitlySelected} areaSlug={area.slug} /> : null}
+          {car ? <SelectedVehicleMainInfo car={car} explicitlySelected={explicitlySelected} areaSlug={area.slug} detailSearch={detailSearch} /> : null}
           <div id="local-rental-quote" className="scroll-mt-24">
             {!car ? (
               <div className="rounded-2xl border border-slate-200 bg-white p-6 text-sm text-slate-600">Chưa có xe phù hợp để đặt tại {area.shortName}.</div>
@@ -215,6 +218,7 @@ export function LocalRentalPlanner({ area, cars, selectedCarId, explicitlySelect
                 relatedCars={relatedCars}
                 pickupLocations={pickupLocations}
                 areaSlug={area.slug}
+                meeting={meeting}
                 initialDeliveryMode={preferredPickupId ? 'self' : 'delivery'}
                 initialPickupLocationId={preferredPickupId}
                 pageType="local_rental"

@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { monthlyDeposit } from '../src/data/monthlyTerms.mjs';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import {
@@ -76,7 +77,7 @@ test('monthly lead idempotency is deterministic and maps only supported CRM colu
   assert.match(insert.note, /Kênh liên hệ: both/);
   assert.match(insert.note, /Doanh nghiệp: Công ty ABC/);
   assert.match(insert.note, /Km giới hạn: 4000 km\/xe\/tháng/);
-  assert.match(insert.note, /VAT: 8% - có yêu cầu hóa đơn/);
+  assert.match(insert.note, /VAT: 8% - có yêu cầu hóa đơn, xác nhận thuế theo từng kỳ/);
   assert.deepEqual(Object.keys(insert).sort(), [
     'booking_ref', 'building', 'car_model', 'customer_type', 'duration', 'form_type',
     'name', 'note', 'phone', 'quantity', 'source',
@@ -143,11 +144,12 @@ test('scenario presets, pricing CRO and customer-facing copy follow the monthly 
   assert.match(source, /Hỏi giá tháng/);
   assert.doesNotMatch(source, /Các dòng xe khác có thể tư vấn thuê tháng/);
   assert.match(source, /4\.000 km\/(?:xe\/)?tháng/);
-  assert.match(source, /return 15000000/);
-  assert.match(source, /return 20000000/);
-  assert.match(source, /return 25000000/);
-  assert.match(source, /return 30000000/);
-  assert.match(source, /\['VAT', config\.invoiceRequired \? '8%' : 'Không yêu cầu'\]/);
+  assert.equal(monthlyDeposit('VinFast VF3'), 15000000);
+  assert.equal(monthlyDeposit('VF 5'), 20000000);
+  assert.equal(monthlyDeposit('Xpander 2023'), 25000000);
+  assert.equal(monthlyDeposit('VinFast VF7'), 30000000);
+  assert.equal(monthlyDeposit('J7'), null);
+  assert.match(source, /\['Hóa đơn VAT', config\.invoiceRequired \? 'Có yêu cầu' : 'Không yêu cầu'\]/);
   assert.doesNotMatch(source, /aria-label="Số ngày sử dụng"|aria-label="Hình thức vận hành"/);
   assert.doesNotMatch(source, /\['Gói sử dụng'/);
   assert.doesNotMatch(source, /Mức dự toán trên áp dụng cho gói tự lái trọn tháng cơ bản/);

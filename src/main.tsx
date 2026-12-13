@@ -33,6 +33,11 @@ function reloadOnceForChunkError(error: unknown) {
 function preloadPrerenderedRoute(pathname = window.location.pathname): Promise<unknown> {
   const normalizedPathname = pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname
 
+  if (document.getElementById('root')?.dataset.prerendered === 'driver-service') return import('./app/pages/DriverService')
+  if (normalizedPathname === '/en/hanoi-airport-transfer') return import('./app/pages/HanoiAirportTransfer')
+  if (normalizedPathname === '/thue-xe-thang-cho-doanh-nghiep-ha-noi') return import('./app/pages/BusinessMonthly')
+  if (normalizedPathname === '/tai-lieu/checklist-nhan-tra-xe-tu-lai') return import('./app/pages/HandoverChecklist')
+  if (document.getElementById('root')?.dataset.prerendered === 'rental-planner') return import('./app/pages/RentalPlanner')
   if (localRentalAreas.some(({ path }) => path === normalizedPathname)) return import('./app/pages/LocalRental')
   if (normalizedPathname === '/xe') return import('./app/pages/Fleet')
   if (normalizedPathname.startsWith('/xe/')) return import('./app/pages/CarDetail')

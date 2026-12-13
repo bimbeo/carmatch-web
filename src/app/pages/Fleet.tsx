@@ -169,6 +169,10 @@ export default function Fleet() {
 
   const setAreaFilter = (v: string) => setSearchParams(prev => {
     const n = new URLSearchParams(prev);
+    if (n.get('hub') !== v) {
+      n.delete('point');
+      n.delete('direction');
+    }
     if (v === 'all') {
       n.delete('hub');
       n.delete('area');
@@ -219,6 +223,17 @@ export default function Fleet() {
       returnHour: parseHour(searchParams.get('returnHour'), requestedReturnIso?.hour ?? DEFAULT_RETURN_HOUR),
     };
   });
+  const plannerQuery = new URLSearchParams();
+  if (searchParams.has('from') || searchParams.has('pickup')) {
+    plannerQuery.set('from', selectedRentalRange.pickupDate);
+    plannerQuery.set('to', selectedRentalRange.returnDate);
+    plannerQuery.set('pickupHour', String(selectedRentalRange.pickupHour));
+    plannerQuery.set('returnHour', String(selectedRentalRange.returnHour));
+  }
+  for (const key of ['hub', 'direction', 'point', 'promo', 'utm_source', 'utm_medium', 'utm_campaign']) {
+    const value = searchParams.get(key);
+    if (value) plannerQuery.set(key, value);
+  }
   const initialSearchDates = useRef({ from: searchParams.get('from'), to: searchParams.get('to') });
   const [showAdjustedSchedule, setShowAdjustedSchedule] = useState(() => {
     const { from, to } = initialSearchDates.current;
@@ -416,7 +431,7 @@ export default function Fleet() {
 
   const resetAll = () => setSearchParams(prev => {
     const n = new URLSearchParams(prev);
-    ['brand', 'fuelFilter', 'seatFilter', 'sort', 'budget', 'hub', 'area'].forEach(k => n.delete(k));
+    ['brand', 'fuelFilter', 'seatFilter', 'sort', 'budget', 'hub', 'area', 'direction', 'point'].forEach(k => n.delete(k));
     return n;
   }, { replace: true });
 
@@ -815,6 +830,21 @@ export default function Fleet() {
       </div>
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <nav aria-label="So sánh theo nhu cầu" className="mb-5 flex flex-wrap gap-2">
+          {[
+            ['/cong-cu/tinh-chi-phi-thue-xe-tu-lai', 'Tính chi phí chuyến đi'],
+            ['/thue-xe-4-cho-tu-lai-ha-noi', 'So giá xe 4 chỗ'],
+            ['/thue-xe-5-cho-tu-lai-ha-noi', 'So giá xe 5 chỗ'],
+            ['/giao-nhan-xe-tu-lai-ha-noi', 'Phí giao nhận xe'],
+            ['/thue-xe-tu-lai-theo-tuan-ha-noi', 'Thuê theo tuần'],
+            ['/thue-xe-thay-the-khi-sua-oto-ha-noi', 'Xe thay thế khi sửa ô tô'],
+          ].map(([path, label]) => (
+            <a key={path} href={plannerQuery.size ? path + '?' + plannerQuery : path}
+              className="inline-flex min-h-11 items-center rounded-full border border-brand-100 px-4 text-sm font-semibold text-brand-700 hover:bg-brand-50">
+              {label}
+            </a>
+          ))}
+        </nav>
         <form
           onSubmit={handleLeadSubmit}
           className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"

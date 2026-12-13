@@ -1,3 +1,8 @@
+import { airportPickupGuide } from './airport-pickup-guide.js';
+import { invoiceSlug, monthlyInvoiceGuide } from './monthly-guides.js';
+import { driverComparisonGuide } from './driver-guides.js';
+import { airportPriceGuide } from './airport-price-guide.js';
+
 const revisedAt = '2026-12-02T22:15:00+07:00';
 
 export const paperworkGuide = {
@@ -30,6 +35,10 @@ export const paperworkGuide = {
 };
 
 const guides = {
+  [invoiceSlug]: monthlyInvoiceGuide,
+  'nen-thue-xe-tu-lai-hay-xe-co-tai-xe-taxi-xe-cong-nghe': driverComparisonGuide,
+  'kinh-nghiem-don-khach-san-bay-noi-bai-t1-t2': airportPickupGuide,
+  'taxi-san-bay-noi-bai-gia-bao-nhieu': airportPriceGuide,
   'thue-xe-tu-lai-can-giay-to-va-coc-bao-nhieu': paperworkGuide,
   'moi-co-bang-lai-co-thue-xe-tu-lai-duoc-khong': {
     title: 'Mới có bằng lái có thuê xe tự lái được không?',
@@ -57,8 +66,9 @@ const guides = {
       <p>Đọc thêm <a href="/blog/carnival-xpander-hay-limo-green">so sánh Carnival, Xpander và Limo Green</a> nếu đang cân nhắc cả ngân sách và không gian cho gia đình.</p>`,
   },
   'chi-phi-thue-xe-tu-lai-3-ngay-2-dem': {
-    excerpt: 'Một ví dụ tính tiền thuê 3 ngày, kèm cách dự trù sạc, cầu đường, gửi xe và các khoản cọc.',
-    seoDescription: 'Xem ví dụ tính tổng chi phí thuê VinFast VF3 trong 3 ngày 2 đêm, gồm tiền thuê, sạc, cầu đường, gửi xe và cách tính cọc.',
+    updatedAt: '2026-12-13T10:33:00+07:00',
+    excerpt: 'So tiền xe, xăng và phí đường cho nhóm 4 hoặc 6 người cùng đi 450 km. Xem riêng tiền cọc trước khi chia chi phí.',
+    seoDescription: 'Dự trù tiền thuê xe tự lái 3 ngày 2 đêm từ Hà Nội. So Fadil 4 người và Xpander 6 người trên cùng tuyến, gồm xăng, phí đường và tiền cọc.',
     ctaPrimaryUrl: '/xe',
     ctaPrimaryLabel: 'Xem giá xe theo ngày thuê',
     bodyHtml: `<p>Chi phí thuê xe tự lái 3 ngày 2 đêm gồm tiền thuê theo giờ nhận, trả xe và các khoản bạn dùng trong chuyến đi. Hãy chốt giờ trước để biết số ngày tính tiền, rồi cộng giao nhận, xăng hoặc sạc, cầu đường và gửi xe.</p>
@@ -71,6 +81,18 @@ const guides = {
         <tr><th scope="row">Cầu đường và gửi xe</th><td>260.000đ</td></tr>
         <tr><th scope="row">Tổng chi phí minh họa</th><td><strong>2.180.000đ</strong></td></tr>
       </tbody></table></div>
+      <h2>Cùng đi 450 km, nhóm 4 và 6 người chia tiền thế nào?</h2>
+      <p>Ví dụ hai nhóm cùng đi Hà Nội – Hạ Long, tổng cả chiều về và các điểm ghé giả định là 450 km. Nhận lúc 8h ngày đầu, trả 20h ngày thứ ba, tự lấy và trả xe. Giá cơ bản đối chiếu ngày 13/12/2026. Dự trù xăng Fadil 1.500đ/km, Xpander 1.800đ/km và 300.000đ mỗi xe cho cầu đường, gửi xe.</p>
+      <div class="table-wrap"><table><thead><tr><th>Khoản</th><th>Fadil · 4 người</th><th>Xpander · 6 người</th></tr></thead><tbody>
+        <tr><th scope="row">Thuê 3 ngày</th><td>1.800.000đ</td><td>3.000.000đ</td></tr>
+        <tr><th scope="row">Xăng dự trù</th><td>675.000đ</td><td>810.000đ</td></tr>
+        <tr><th scope="row">Đường và đỗ xe</th><td>300.000đ</td><td>300.000đ</td></tr>
+        <tr><th scope="row">Tổng cả nhóm</th><td>2.775.000đ</td><td>4.110.000đ</td></tr>
+        <tr><th scope="row">Mỗi người</th><td>693.750đ</td><td>685.000đ</td></tr>
+      </tbody></table></div>
+      <p>Đã tính cả người lái. Nhóm 6 người chia đều thì mỗi người ít hơn 8.750đ. Nếu chỉ có 5 người đi Xpander, mỗi người sẽ trả 822.000đ. Hãy chốt số người trước khi thu tiền.</p>
+      <p>Cọc giữ lịch dự kiến lần lượt là 540.000đ và 900.000đ, nằm trong tiền thuê ở dòng đầu. Tài sản bảo đảm theo điều kiện từng xe cần chuẩn bị riêng. Mở mục “So Fadil và Xpander” ở đầu bài để thử lại với quãng đường và chi phí xăng của bạn.</p>
+      <p>Đọc thêm <a href="/blog/thue-xe-tu-lai-cuoi-tuan-ha-noi">cách chọn giờ nhận xe cuối tuần</a> và <a href="/blog/chi-phi-thue-xe-tu-lai-di-ha-long">cách ước tính quãng đường đi Hạ Long</a>.</p>
       <h2>Cần kiểm tra thêm trước khi chốt</h2>
       <ul><li><strong>Giá thuê:</strong> chọn đúng ngày, giờ và điểm giao nhận để xem tổng giá cập nhật.</li><li><strong>Giới hạn km và giờ trả:</strong> đối chiếu tuyến đi với km được gồm, phí vượt km và phí trả muộn của xe.</li><li><strong>Tiền chuẩn bị:</strong> xem cọc giữ lịch và tài sản bảo đảm riêng. Tránh cộng lại cọc giữ lịch khi khoản đó đã được trừ vào tiền thuê.</li></ul>
       <p>Nếu thuê xe điện, xem thêm <a href="/blog/thue-xe-dien-ai-tra-phi-sac">cách đối chiếu phí sạc</a>. Dùng <a href="/lap-ke-hoach-chuyen-di">công cụ lập chuyến đi</a> để dự trù quãng đường và chi phí theo tuyến.</p>`,
@@ -92,7 +114,21 @@ const guides = {
   },
 };
 
+function weekendComparison(post) {
+  const updatedAt = '2026-12-13T10:33:00+07:00';
+  const heading = '<h2>Nhận tối thứ Sáu hay sáng thứ Bảy?</h2>';
+  const anchor = '<h2>Giá thuê xe tự lái cuối tuần ở Hà Nội tính thế nào?</h2>';
+  if (!post.bodyHtml?.includes(anchor) || post.bodyHtml.includes(heading)
+      || Date.parse(post.updatedAt || post.publishedAt) > Date.parse(updatedAt)) return post;
+  const comparison = `${heading}
+    <p>Với Fadil 2021 giá cơ bản 600.000đ/ngày, nhận lúc 19h thứ Sáu hoặc 8h thứ Bảy rồi cùng trả 20h Chủ nhật đều tính 2 ngày, tức 1.200.000đ. Nếu nhận lúc 18h thứ Sáu, lịch chạm cuối tuần nên tính 3 ngày và thêm 100.000đ nhận sớm, tổng 1.900.000đ.</p>
+    <p>Giá đối chiếu ngày 13/12/2026, chưa cộng giao nhận hoặc điều chỉnh dịp lễ. Nếu muốn đi từ 5h thứ Bảy, nhận tối hôm trước giúp chủ động xếp đồ. Hãy tính thêm tiền gửi xe qua đêm tại nhà và xác nhận chỗ đỗ.</p>
+    <p>Nếu chỉ dùng đến sáng thứ Bảy, xem <a href="/blog/thue-xe-tu-lai-qua-dem-tinh-gia">cách tính khi trả trước 12h</a>. Nếu xuất phát từ sáng thứ Sáu, xem <a href="/blog/chi-phi-thue-xe-tu-lai-3-ngay-2-dem">chi phí đi 3 ngày 2 đêm</a>.</p>`;
+  return { ...post, updatedAt, bodyHtml: post.bodyHtml.replace(anchor, comparison + anchor) };
+}
+
 export function refreshPriorityGuide(post) {
+  if (post.slug.current === 'thue-xe-tu-lai-cuoi-tuan-ha-noi') return weekendComparison(post);
   const guide = Object.hasOwn(guides, post.slug.current) ? guides[post.slug.current] : null;
   if (!guide) return post;
   const updatedAt = guide.updatedAt || revisedAt;
@@ -100,10 +136,21 @@ export function refreshPriorityGuide(post) {
   return { ...post, ...guide, updatedAt };
 }
 
+const standaloneGuides = new Set([airportPriceGuide, airportPickupGuide, driverComparisonGuide, monthlyInvoiceGuide]);
+
+export function airportGuideSummary(row) {
+  const guide = guides[row.slug];
+  if (!standaloneGuides.has(guide)) return {};
+  if (Date.parse(row.updated_at || row.published_at || row.created_at) > Date.parse(guide.updatedAt)) return {};
+  return { title: guide.title, excerpt: guide.excerpt, categories: guide.categories };
+}
+
 export function withGuideAction(post, bodyHtml) {
   const guide = Object.hasOwn(guides, post.slug.current) ? guides[post.slug.current] : null;
   if (!guide || post.ctaEnabled === false) return bodyHtml;
-  const action = `<p class="article-guide-action"><a class="button" href="${guide.ctaPrimaryUrl}" data-blog-action="inline_vehicle_schedule">${guide.ctaPrimaryLabel} →</a></p>`;
+  if (standaloneGuides.has(guide)) return bodyHtml;
+  const actionName = 'inline_vehicle_schedule';
+  const action = `<p class="article-guide-action"><a class="button" href="${guide.ctaPrimaryUrl}" data-blog-action="${actionName}">${guide.ctaPrimaryLabel} →</a></p>`;
   const end = bodyHtml.indexOf('</p>');
   return end < 0 ? bodyHtml + action : bodyHtml.slice(0, end + 4) + action + bodyHtml.slice(end + 4);
 }

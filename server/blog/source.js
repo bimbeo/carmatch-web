@@ -1,6 +1,8 @@
 import { createClient as createSupabaseClient } from '@supabase/supabase-js';
 import { sanitizeBlogHtml } from './sanitize.js';
-import { refreshPriorityGuide } from './priority-guides.js';
+import { withTetExample } from './tet-examples.js';
+import { electricSummary, refreshElectricPost } from './electric-revisions.js';
+import { airportGuideSummary, refreshPriorityGuide } from './priority-guides.js';
 import { applyBlogCover } from './cover-art.js';
 
 const supabaseUrl = process.env.VITE_SUPABASE_URL || process.env.SUPABASE_URL || '';
@@ -67,6 +69,8 @@ function mapSupabasePostSummary(row) {
     mainImageUrl: row.main_image_url || null,
     categories: row.category_slug ? [categoryLabel(row.category_slug)] : [],
     author: normalizeRequiredText(row.author, 'Car Match'),
+    ...electricSummary(row),
+    ...airportGuideSummary(row),
   };
 }
 
@@ -90,7 +94,7 @@ function mapSupabasePost(row) {
     relatedVehicleLinks: normalizeRelatedVehicleLinks(row.related_vehicle_links),
     relatedPostSlugs: row.related_post_slugs || [],
   });
-  return applyBlogCover(post, 'https://www.carmatch.vn');
+  return applyBlogCover(withTetExample(refreshElectricPost(post)), 'https://www.carmatch.vn');
 }
 
 export async function fetchPostSummaries() {

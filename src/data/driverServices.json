@@ -1,0 +1,157 @@
+[
+  {
+    "key": "day",
+    "path": "/thue-xe-co-tai-xe-ha-noi",
+    "title": "Thuê xe có tài xế Hà Nội theo ngày, đi nhiều điểm | Car Match",
+    "heading": "Thuê xe có tài xế tại Hà Nội",
+    "label": "Xe có lái theo ngày",
+    "description": "Đặt xe có lái theo ngày tại Hà Nội. Gửi giờ đón, các điểm dừng, thời gian chờ và số khách để Car Match kiểm tra xe và báo giá theo lịch trình.",
+    "intro": "Một ngày có nhiều cuộc hẹn? Gửi nơi đón, các điểm cần ghé và giờ kết thúc. Car Match kiểm tra xe và báo giá cho cả lịch trình.",
+    "image": "xe-co-lai-theo-ngay",
+    "alt": "Minh họa ô tô giữa các điểm hẹn trong thành phố Hà Nội",
+    "area": [
+      "Hà Nội"
+    ],
+    "section": "Một ngày đi ba điểm, tính thời gian chờ ra sao?",
+    "example": "Giả sử xe đón khách ở Cầu Giấy lúc 8h, ghé hai văn phòng rồi trả khách ở Hoàn Kiếm lúc 17h. Khoảng sử dụng xe là 9 giờ. Hãy tính cả thời gian họp nếu cần xe đợi tại chỗ.",
+    "stops": [
+      [
+        "08:00",
+        "Đón tại Cầu Giấy",
+        "Ghi rõ cổng tòa nhà và số người lên xe. Nếu đón thêm khách, ghi điểm thứ hai và giờ hẹn."
+      ],
+      [
+        "09:00 – 11:00",
+        "Họp tại Mỹ Đình",
+        "Cho biết có cần giữ xe chờ hay chỉ cần đón lại lúc 11h. Hỏi trước về tiền đỗ xe."
+      ],
+      [
+        "14:00 – 17:00",
+        "Làm việc và trả khách ở Hoàn Kiếm",
+        "Ghi giờ kết thúc dự kiến và cả giờ muộn nhất. Đề nghị báo riêng phần vượt giờ nếu buổi họp kéo dài."
+      ]
+    ],
+    "faq": [
+      [
+        "Giá thuê xe có tài xế theo ngày đã gồm những gì?",
+        "Car Match báo theo lịch bạn gửi. Hãy đối chiếu thời gian và số km trong gói, nhiên liệu, cầu đường, bãi đỗ, phí chờ và khoản tính thêm nếu về muộn."
+      ],
+      [
+        "Tôi có thể thay đổi điểm dừng giữa ngày không?",
+        "Báo điểm mới và giờ cần đến để Car Match kiểm tra với tài xế. Thống nhất lại chi phí và thời gian trước khi đổi lịch."
+      ],
+      [
+        "Nếu đi tỉnh và ngủ lại thì tính tiền tài xế thế nào?",
+        "Gửi ngày về dự kiến và nơi nghỉ để hỏi khả năng phục vụ. Yêu cầu ghi rõ bên lo bữa ăn, phòng nghỉ và các khoản đã tính trong giá."
+      ],
+      [
+        "Chỉ cần đón khách ở Nội Bài thì chọn gì?",
+        "Chọn xe sân bay theo chuyến nếu chỉ đi một chặng. Nếu cần ghé nhiều nơi sau khi đón, ghi thêm từng điểm và thời gian chờ để so hai phương án."
+      ]
+    ]
+  },
+  {
+    "key": "ninhbinh",
+    "path": "/xe-noi-bai-ninh-binh",
+    "title": "Xe Nội Bài đi Ninh Bình, Tràng An, Tam Cốc | Car Match",
+    "heading": "Xe Nội Bài đi Ninh Bình",
+    "label": "Nội Bài ↔ Ninh Bình",
+    "description": "Đặt xe riêng từ Nội Bài về Ninh Bình hoặc đi chiều ngược lại. Chọn Tràng An, Tam Cốc hay khách sạn, nhập giờ bay và số vali để nhận báo giá.",
+    "intro": "Car Match nhận đặt xe riêng hai chiều giữa Nội Bài và Ninh Bình. Chọn điểm trả tại Tràng An, Tam Cốc hoặc khu vực lưu trú để kiểm tra điểm dừng và giá chuyến.",
+    "image": "noi-bai-trang-an",
+    "alt": "Minh họa thuyền trên sông giữa núi đá vôi Ninh Bình và ô tô đón khách",
+    "area": [
+      "Nội Bài",
+      "Ninh Bình"
+    ],
+    "section": "Nên về khách sạn hay đi thẳng ra bến thuyền?",
+    "example": "Ví dụ, gia đình có 4 người và 3 vali lớn, đáp T2 rồi muốn đi Tràng An trước khi về Tam Cốc. Nếu xe chỉ trả ở bến, bạn cần thu xếp chỗ gửi đồ và chặng từ bến về nơi nghỉ.",
+    "stops": [
+      [
+        "01",
+        "Tràng An",
+        "Đi thẳng ra bến khi đã có phương án giữ hành lý. Hỏi xe trả một lần hay chờ đến lúc cả nhóm quay lại."
+      ],
+      [
+        "02",
+        "Tam Cốc",
+        "Phân biệt bến thuyền với homestay cùng khu vực. Gửi đúng tên nơi nghỉ và hỏi chủ nhà ô tô có vào được ngõ không."
+      ],
+      [
+        "03",
+        "Khách sạn tại Ninh Bình",
+        "Nếu đến trước giờ nhận phòng, hỏi trước về gửi vali. Muốn ghé thêm điểm sau khi gửi đồ, hãy đưa cả hai chặng vào yêu cầu."
+      ]
+    ],
+    "faq": [
+      [
+        "Có thể đi từ Nội Bài thẳng đến Tam Cốc hoặc Tràng An không?",
+        "Có thể gửi lịch đi thẳng. Chọn đúng khu vực, bổ sung tên bến hoặc nơi lưu trú và xác nhận chỗ ô tô được dừng trước khi chốt."
+      ],
+      [
+        "Đi Ninh Bình 4 người và 3 vali có cần xe 7 chỗ?",
+        "Nên hỏi xe 7 chỗ trước. Nếu có xe đẩy hoặc kiện dài, báo kích thước để Car Match kiểm tra cốp khi dựng đủ ghế."
+      ],
+      [
+        "Vé thuyền có nằm trong giá xe không?",
+        "Hãy dự trù vé tham quan riêng khi so giá. Nếu muốn tài xế chờ ở bến, hỏi thêm thời gian chờ và phí gửi xe."
+      ],
+      [
+        "Chiều Ninh Bình đi Nội Bài đặt giờ nào?",
+        "Chọn chiều ra sân bay rồi nhập giờ muốn xe đón tại nơi nghỉ. Lùi từ giờ cần đến nhà ga, trừ thời gian chạy xe từ đúng điểm đón và khoảng dự phòng."
+      ]
+    ]
+  },
+  {
+    "key": "halong",
+    "path": "/xe-noi-bai-ha-long",
+    "title": "Xe Nội Bài đi Hạ Long, Bãi Cháy, Tuần Châu | Car Match",
+    "heading": "Xe Nội Bài đi Hạ Long",
+    "label": "Nội Bài ↔ Hạ Long",
+    "description": "Đặt xe riêng Nội Bài đi Hạ Long và chiều về. Chọn Bãi Cháy hoặc Tuần Châu, đối chiếu giờ hạ cánh với giờ làm thủ tục lên tàu và hỏi giá theo chuyến.",
+    "intro": "Car Match nhận đặt xe riêng giữa Nội Bài và Hạ Long theo cả hai chiều. Nếu đi du thuyền, hãy gửi đúng tên cảng và giờ phải có mặt tại quầy làm thủ tục.",
+    "image": "noi-bai-ha-long",
+    "alt": "Minh họa tàu du lịch trên vịnh Hạ Long và ô tô bên bến cảng",
+    "area": [
+      "Nội Bài",
+      "Hạ Long"
+    ],
+    "section": "Hạ cánh buổi sáng có kịp lên tàu không?",
+    "example": "Ví dụ, máy bay dự kiến hạ cánh lúc 8h và hãng tàu yêu cầu có mặt lúc 11h30. Bạn có 3 giờ 30 phút cho cả thủ tục, nhận đồ, gặp xe, đi đường và tìm quầy. Nếu mất 50 phút mới lên xe và cần 20 phút từ điểm trả tới quầy, phần còn lại chỉ là 2 giờ 20 phút. Đây là quỹ thời gian, chưa phải dự báo thời gian xe chạy.",
+    "stops": [
+      [
+        "01",
+        "Bãi Cháy",
+        "Gửi tên khách sạn nếu về nơi nghỉ. Nếu đi tàu, chép đúng tên cảng trên phiếu đặt chỗ thay vì chỉ gửi tên khu vực."
+      ],
+      [
+        "02",
+        "Cảng tàu khách quốc tế Hạ Long",
+        "Hỏi hãng tàu tên quầy hoặc nhà chờ và hạn làm thủ tục. Thống nhất nơi dừng xe gần lối vào được phép."
+      ],
+      [
+        "03",
+        "Tuần Châu",
+        "Đối chiếu tên cảng, hãng tàu và số lô đón khách. Nếu máy bay trễ, báo cả nhà xe và hãng tàu để kiểm tra phương án tiếp theo."
+      ]
+    ],
+    "faq": [
+      [
+        "Có thể cam kết đến cảng đúng giờ tàu chạy không?",
+        "Giờ hạ cánh, nhận hành lý và giao thông có thể thay đổi. Hãy so quỹ thời gian với giờ phải có mặt tại quầy. Nếu sát giờ, hỏi hãng tàu về chuyến khác trước khi đặt."
+      ],
+      [
+        "Giá xe Nội Bài đi Hạ Long đã gồm phí đường chưa?",
+        "Car Match báo giá theo lịch, điểm trả, loại xe và hành lý. Đề nghị ghi rõ phí cao tốc, phí đỗ và thời gian chờ đã bao gồm trước khi chốt."
+      ],
+      [
+        "Chiều về đón ở cảng hay ở khách sạn?",
+        "Chọn Hạ Long đi Nội Bài và báo địa điểm sẽ lên xe. Nếu đón sau khi tàu cập bến, hãy cộng thời gian rời tàu và nhận đủ đồ trước khi hẹn xe."
+      ],
+      [
+        "Đổi cảng sau khi đã gửi lịch thì làm gì?",
+        "Liên hệ Car Match với mã yêu cầu, tên cảng mới và giờ làm thủ tục. Xác nhận lại đường đi, thời gian và giá trước khi đổi điểm trả."
+      ]
+    ]
+  }
+]

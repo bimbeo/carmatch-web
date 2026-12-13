@@ -14,14 +14,15 @@ export const tetRentalHero = {
 
 export const tetRentalCampaign = {
   year, season, timeZone, days, peak, newYear, path, canonical,
-  title: 'Thuê Xe Tự Lái Tết 2027 tại Hà Nội | Car Match',
-  description: 'Chọn lịch âm dương Tết 2027, xem xe tự lái 4–7 chỗ tại Hà Nội và gửi nhu cầu để Car Match báo giá riêng theo chuyến.',
+  title: 'Thuê xe tự lái Tết 2027 Hà Nội | Lịch và báo giá xe 4–7 chỗ',
+  description: 'Chọn ngày nhận, trả trên lịch âm dương Tết 2027. So xe 4–7 chỗ tại Hà Nội, gửi lịch 7 ngày, 10 ngày hoặc lịch riêng để hỏi giá trước khi cọc.',
   image: 'https://www.carmatch.vn' + tetOwnerCampaign.image,
   socialImage: tetOwnerCampaign.socialImage,
 };
 
 export const tetRentalPresets = [
-  { label: '28 Chạp – mùng 5', pickup: peak[0], returnDate: peak[1] },
+  { label: '7 ngày · 28 Chạp – mùng 5', pickup: peak[0], returnDate: peak[1] },
+  { label: '10 ngày · 28 Chạp – mùng 8', pickup: peak[0], returnDate: days[17][0] },
   { label: 'Xuyên Tết', pickup: days[7][0], returnDate: days[16][0] },
   { label: 'Du xuân sau Tết', pickup: days[13][0], returnDate: days[19][0] },
   { label: 'Trước Tết', pickup: days[3][0], returnDate: peak[0] },

@@ -29,6 +29,11 @@ import { getLocalHubData } from '@/data/localHubsData';
 import { BOOKING_PICKUP_LOCATIONS } from '@/data/bookingPickupLocations';
 import { groupLocalRentalCars } from '@/data/localRentalFleet.ts';
 import { LOCAL_RENTAL_MOBILE_HERO_MEDIA, LOCAL_RENTAL_MOBILE_HERO_SIZES, localRentalMobileHeroSrcSet } from '@/data/localRentalImages';
+import { initialHandover, meetingProfiles } from '@/data/localMeeting';
+import { handoverCost, setHandoverParams, type Handover } from '@/lib/rentalHandover';
+import { initialSchedule, isValidRange, planCost } from '@/lib/rentalPlanner';
+import { holidayPolicy, loadHolidayRules, type HolidayPricingRule } from '@/lib/rentalPricing';
+import LocalMeetingPanel, { meetingSummary } from '../components/LocalMeetingPanel';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
 import CarCard from '../components/CarCard';
@@ -56,7 +61,33 @@ function LocalRentalPage({ areaSlug }: { areaSlug: LocalRentalAreaSlug }) {
   if (!area) throw new Error(`Unknown local rental area: ${areaSlug}`);
 
   const hub = getLocalHubData(area.slug);
-  const compareSchedule = area.slug === 'vinhomes-ocean-park' || area.slug === 'cau-giay';
+  const profile = meetingProfiles[area.slug];
+  const compareSchedule = !!profile || area.slug === 'cau-giay';
+  // A prerendered select can otherwise accept a change before React has attached its handlers.
+  const [meetingReady, setMeetingReady] = useState(false);
+  const [zone, setZone] = useState(profile?.zones[0]);
+  const [handover, setHandover] = useState<Handover | undefined>(() => profile && initialHandover(profile));
+  const meeting = zone && handover ? { zone, handover, onChange: setHandover } : undefined;
+  const [savedSchedule, setSavedSchedule] = useState<RentalSchedule>();
+  const [rentalSchedule, setRentalSchedule] = useState<RentalSchedule>();
+  const [rules, setRules] = useState<HolidayPricingRule[] | null>();
+  useEffect(() => {
+    if (!profile) return;
+    const params = new URLSearchParams(window.location.search);
+    setHandover(initialHandover(profile, params));
+    const schedule = initialSchedule(params, 1);
+    if (schedule.pickupDate === params.get('from') && schedule.returnDate === params.get('to') && isValidRange(schedule)) {
+      setSavedSchedule(schedule);
+      setRentalSchedule(schedule);
+    }
+    const selectedZone = profile.zones.find(z => z.name === params.get('zone'));
+    if (selectedZone) setZone(selectedZone);
+    setMeetingReady(true);
+    let cancelled = false;
+    loadHolidayRules().then(data => { if (!cancelled) setRules(data); })
+      .catch(() => { if (!cancelled) setRules(null); });
+    return () => { cancelled = true; };
+  }, [profile]);
   const localPickup = BOOKING_PICKUP_LOCATIONS.find((location) => location.id === hub.selfPickupId);
   const areaMapHref = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${area.name}, ${area.slug === 'ecopark' ? 'Hưng Yên' : 'Hà Nội'}`)}`;
   const { cars: catalog, loading } = useVehicles();
@@ -66,7 +97,6 @@ function LocalRentalPage({ areaSlug }: { areaSlug: LocalRentalAreaSlug }) {
   const [selectedCarId, setSelectedCarId] = useState('');
   const [variantByModel, setVariantByModel] = useState<Record<string, string>>({});
   const [showAllModels, setShowAllModels] = useState(false);
-  const [rentalSchedule, setRentalSchedule] = useState<RentalSchedule>();
   const [availability, setAvailability] = useState<AvailabilityResult>({ unavailableVehicleIds: [], unavailableModels: [] });
   const [availabilityChecked, setAvailabilityChecked] = useState(false);
   const [dateRequest, setDateRequest] = useState<BookingOpenRequest | null>(null);
@@ -85,7 +115,9 @@ function LocalRentalPage({ areaSlug }: { areaSlug: LocalRentalAreaSlug }) {
     availability.unavailableVehicleIds.includes(car.id) || availability.unavailableModels.includes(car.name)
   );
   const fleetParams = new URLSearchParams();
-  if (compareSchedule && localPickup) fleetParams.set('hub', localPickup.id);
+  const canQuote = rules && pricedSchedule && holidayPolicy(rules, pricedSchedule.pickupDate, pricedSchedule.returnDate).allowed;
+  if (meeting) setHandoverParams(fleetParams, meeting.handover);
+  else if (compareSchedule && localPickup) fleetParams.set('hub', localPickup.id);
   if (pricedSchedule) {
     fleetParams.set('from', pricedSchedule.pickupDate);
     fleetParams.set('to', pricedSchedule.returnDate);
@@ -147,7 +179,7 @@ function LocalRentalPage({ areaSlug }: { areaSlug: LocalRentalAreaSlug }) {
     return () => observer.disconnect();
   }, [areaSlug, eligibleCars.length]);
   const zaloHref = `${ZALO_LINK}?text=${encodeURIComponent(
-    `Tôi muốn thuê ${selectedCarId && selectedCar ? selectedCar.name : 'xe tự lái'} tại ${area.name}. Nhờ Car Match kiểm tra lịch và cách nhận xe.`,
+    `Tôi muốn thuê ${selectedCarId && selectedCar ? selectedCar.name : 'xe tự lái'} tại ${area.name}. ${meeting ? meetingSummary(meeting) + '. ' : ''}Nhờ Car Match kiểm tra lịch và cách nhận xe.`,
   )}`;
   const handleSelectCar = (carId: string) => {
     const nextCar = eligibleCars.find(({ id }) => id === carId);
@@ -204,10 +236,10 @@ function LocalRentalPage({ areaSlug }: { areaSlug: LocalRentalAreaSlug }) {
             <div className="grid items-center gap-4 lg:grid-cols-[1.02fr_0.98fr] lg:gap-14">
               <div>
                 <div className="mb-5 hidden items-center gap-2 rounded-full border border-brand-200 bg-white/90 px-3.5 py-2 text-xs font-extrabold uppercase tracking-[0.12em] text-brand-700 shadow-sm lg:inline-flex">
-                  <MapPin className="h-4 w-4 shrink-0" /> Khu vực {area.shortName} · {area.slug === 'ecopark' ? 'Hưng Yên' : 'Hà Nội'}
+                  <MapPin className="h-4 w-4 shrink-0" /> Khu vực {area.shortName} · {area.slug === 'vinhomes-ocean-park' ? 'Hà Nội và Hưng Yên' : area.slug === 'ecopark' ? 'Hưng Yên' : 'Hà Nội'}
                 </div>
                 <h1 className="max-w-3xl text-[2.0625rem] font-black leading-[1.13] tracking-[-0.035em] sm:text-5xl lg:text-[4.15rem]">
-                  Thuê xe tự lái {area.name}{area.slug === 'ecopark' ? ', Hưng Yên' : ', Hà Nội'}
+                  Thuê xe tự lái {area.name}{area.slug === 'vinhomes-ocean-park' ? ' 1, 2 và 3' : area.slug === 'ecopark' ? ', Hưng Yên' : ', Hà Nội'}
                 </h1>
                 <div className="mt-2 text-base font-black leading-snug text-brand-700 sm:mt-4 sm:text-2xl">{area.heroSubhead}</div>
                 <p className="mt-2 max-w-2xl text-sm leading-snug text-slate-600 sm:mt-4 sm:text-lg sm:leading-7">{area.heroAnswer}</p>
@@ -217,7 +249,7 @@ function LocalRentalPage({ areaSlug }: { areaSlug: LocalRentalAreaSlug }) {
                     <span className="block text-xs text-slate-500">Giá trên danh mục 4–7 chỗ, chưa gồm giao nhận.</span>
                   </p>
                   <a href="#nhan-xe" className="mt-2 flex items-start gap-1.5 text-xs font-bold text-brand-800 underline-offset-4 hover:underline sm:text-sm">
-                    <MapPin className="h-4 w-4 shrink-0" /> {localPickup ? `Tự nhận tại điểm ${localPickup.name} hoặc yêu cầu giao xe` : 'Yêu cầu giao xe theo địa chỉ'}
+                    <MapPin className="h-4 w-4 shrink-0" /> {meeting ? 'Chọn điểm hẹn và xem phí từng chiều' : localPickup ? `Tự nhận tại điểm ${localPickup.name} hoặc yêu cầu giao xe` : 'Yêu cầu giao xe theo địa chỉ'}
                   </a>
                 </div>
                 <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 sm:mt-6">
@@ -275,7 +307,9 @@ function LocalRentalPage({ areaSlug }: { areaSlug: LocalRentalAreaSlug }) {
           </div>
         </section>
 
-        <LocalRentalQuickAnswer area={area} localPickup={localPickup} showDeliveryPrice={compareSchedule} />
+        {profile && meeting ? (
+          <LocalMeetingPanel ready={meetingReady} zones={profile.zones} meeting={meeting} onZone={setZone} />
+        ) : <LocalRentalQuickAnswer area={area} localPickup={localPickup} showDeliveryPrice={compareSchedule} />}
 
         <section id="xe-goi-y" ref={catalogRef} className="scroll-mt-24 py-10 sm:py-16">
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
@@ -295,23 +329,44 @@ function LocalRentalPage({ areaSlug }: { areaSlug: LocalRentalAreaSlug }) {
             </div>
 
             {compareSchedule && (
-              <div id="local-schedule-compare" className="mt-5 scroll-mt-24">
+              <fieldset id="local-schedule-compare" disabled={!!meeting && !meetingReady} className="mt-5 min-w-0 scroll-mt-24">
                 <h3 className="mb-2 font-black">Chọn ngày giờ để so giá xe</h3>
                 <DateRangeFilter
+                  key={savedSchedule?.pickupDate ?? 'empty'}
                   startEmpty
+                  initialPickupDate={savedSchedule?.pickupDate}
+                  initialReturnDate={savedSchedule?.returnDate}
+                  initialPickupHour={savedSchedule?.pickupHour}
+                  initialReturnHour={savedSchedule?.returnHour}
                   analyticsSource={source}
                   onFilter={setAvailability}
                   onActiveChange={setAvailabilityChecked}
                   onRangeChange={(pickupDate, returnDate, pickupHour, returnHour) => {
-                    setRentalSchedule({ pickupDate, returnDate, pickupHour, returnHour });
+                    const next = { pickupDate, returnDate, pickupHour, returnHour };
+                    setRentalSchedule(next);
+                    if (meeting && selectedCarId && isValidRange(next)) {
+                      setDateRequest({
+                        id: ++dateRequestId.current, source: source + '_price_compare',
+                        vehicleId: selectedCarId, action: 'quote', rentalSchedule: next,
+                      });
+                    }
                   }}
                 />
-                <p className="text-sm text-slate-600">Thẻ xe hiện tiền thuê tạm tính. Chọn xe để xem phí theo cách nhận và trả xe.</p>
-              </div>
+                {meeting ? (
+                  <div className="text-sm text-slate-700">
+                    <a href="#nhan-xe" className="inline-block py-2 font-bold text-brand-800 underline underline-offset-4">
+                      {meetingSummary(meeting)} · {formatPrice(handoverCost(meeting.handover))} · Đổi
+                    </a>
+                    <p aria-live="polite">{rules === null ? 'Chưa tải được giá ngày lễ. Chọn xe để kiểm tra lại tổng tiền.'
+                      : pricedSchedule && rules && !canQuote ? 'Lịch thuộc gói lễ. Chọn xe để xem khung ngày áp dụng.'
+                      : 'Tổng dự kiến gồm tiền thuê và phí giao nhận đã chọn. Car Match xác nhận điểm dừng và phí theo địa chỉ.'}</p>
+                  </div>
+                ) : <p className="text-sm text-slate-600">Thẻ xe hiện tiền thuê tạm tính. Chọn xe để xem phí theo cách nhận và trả xe.</p>}
+              </fieldset>
             )}
 
-            <div className="mt-5 rounded-2xl border border-slate-200 bg-[#f7f8fb] p-4 sm:p-5">
-              <h3 className="font-black">Gợi ý cho chuyến đi</h3>
+            <details open={!meeting} className="mt-5 rounded-2xl border border-slate-200 bg-[#f7f8fb] p-4 sm:p-5">
+              <summary className="cursor-pointer font-black">Gợi ý cho chuyến đi</summary>
               <div className="mt-3 grid gap-2 md:grid-cols-3">
                 {area.useCases.map((item, index) => {
                   const Icon = [Building2, Plane, Luggage][index] || Sparkles;
@@ -333,7 +388,7 @@ function LocalRentalPage({ areaSlug }: { areaSlug: LocalRentalAreaSlug }) {
                 })}
               </div>
               <p className="mt-3 text-sm text-slate-600">Đi 5 người kể cả tài xế, chọn xe từ 5 chỗ. Nếu mang nhiều đồ, hỏi sức chứa cốp theo số ghế sử dụng.</p>
-            </div>
+            </details>
 
             <div id="loc-xe" className="mt-5 flex scroll-mt-24 flex-wrap items-center gap-2" aria-label="Lọc đội xe">
               {FLEET_FILTERS.map(([value, label]) => (
@@ -363,6 +418,9 @@ function LocalRentalPage({ areaSlug }: { areaSlug: LocalRentalAreaSlug }) {
                         selected: selectedCarId === car.id,
                         onSelect: () => handleSelectCar(car.id),
                         localRentalAreaSlug: area.slug,
+                        handover,
+                        estimate: handover && pricedSchedule && rules && canQuote
+                          ? planCost(car, pricedSchedule, handover, rules) : undefined,
                         pickupHub: compareSchedule ? localPickup?.id : undefined,
                       }}
                     />
@@ -431,6 +489,8 @@ function LocalRentalPage({ areaSlug }: { areaSlug: LocalRentalAreaSlug }) {
         {selectedCar && (
           <LocalRentalPlanner
             area={area}
+            meeting={meeting}
+            detailSearch={meeting ? '?' + fleetParams.toString() : ''}
             preferredPickupId={localPickup?.id}
             pickupOrderHint={hub.hubSlug}
             cars={eligibleCars}
