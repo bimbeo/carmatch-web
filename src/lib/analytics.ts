@@ -1,5 +1,5 @@
 import { analyticsPagePath, createAnalyticsEventId, getAttributionSnapshot, type AttributionSnapshot } from './attribution';
-import { AIRPORT_EN_PATH, AIRPORT_PATH, AIRPORT_WEB_EVENTS } from '@/data/airportTransfer.mjs';
+import { AIRPORT_QUOTE_PATHS, AIRPORT_PATH, AIRPORT_WEB_EVENTS } from '@/data/airportTransfer.mjs';
 
 type AnalyticsPayload = Record<string, unknown>;
 
@@ -144,7 +144,8 @@ export function trackEvent(eventName: string, payload: AnalyticsPayload = {}) {
   if (typeof window === 'undefined') return;
 
   const airport = AIRPORT_WEB_EVENTS.includes(eventName);
-  const airportPage = window.location.pathname.replace(/\/+$/, '') === AIRPORT_EN_PATH ? AIRPORT_EN_PATH : AIRPORT_PATH;
+  const path = window.location.pathname.replace(/\/+$/, '');
+  const airportPage = AIRPORT_QUOTE_PATHS.includes(path) ? path : AIRPORT_PATH;
   const attribution = FIRST_PARTY_EVENTS.has(eventName) ? getAttributionSnapshot() : null;
   const eventPayload = cleanPayload({
     event_category: DEFAULT_CATEGORY,

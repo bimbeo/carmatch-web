@@ -21,6 +21,9 @@ import { useSEO } from '@/hooks/useSEO';
 import { trackCtaClick, trackPhoneClick, trackVehicleDetailView } from '@/lib/analytics';
 import { optimizedImageSrcSet, optimizedImageUrl } from '@/lib/imageUrl';
 import { formatRentalBillingDays } from '@/lib/rentalDuration';
+import ModelRental from './ModelRental';
+import { modelFamily, vehicleFocus } from '@/lib/rentalDiscovery';
+import { selectionQuery } from '@/lib/rentalPlanner';
 import { carnivalSeo } from '@/data/carnivalSeo.mjs';
 
 const ZALO_NUMBER = '0971163290';
@@ -309,6 +312,8 @@ function carnivalSeoForCar(car: Car) {
 }
 
 function vehicleSeoDescription(car: Car): string {
+  const focus = vehicleFocus(car.slug, car.price);
+  if (focus) return focus.description;
   const carnival = carnivalSeoForCar(car);
   if (carnival) return carnival.description;
   if (/\bvf3\b/i.test(`${car.slug} ${car.name}`)) {
@@ -321,6 +326,8 @@ function vehicleSeoDescription(car: Car): string {
 }
 
 function vehicleSeoTitle(car: Car): string {
+  const focus = vehicleFocus(car.slug, car.price);
+  if (focus) return focus.title;
   const identity = `${car.slug} ${car.name}`;
   const carnival = carnivalSeoForCar(car);
   if (carnival) return carnival.title;
@@ -489,7 +496,7 @@ function VehicleBookingPanel({
         originAreaSlug={typeof state?.localRentalAreaSlug === 'string' ? state.localRentalAreaSlug : undefined}
         relatedCars={relatedCars.slice(0, 3).map(c => ({ slug: c.slug, name: c.name, price: c.price }))}
         externalOpenRequest={externalOpenRequest}
-        requireScheduleSelection={Boolean(carnivalSeoForCar(car))}
+        requireScheduleSelection={Boolean(carnivalSeoForCar(car) || vehicleFocus(car.slug, car.price))}
         onExternalCalendarConfirm={() => document.getElementById('booking')?.scrollIntoView({ block: 'start' })}
         onAvailabilityStatusChange={onAvailabilityStatusChange}
         onBookingSummaryChange={onBookingSummaryChange}
@@ -594,7 +601,24 @@ function VehicleGuideLinks({ car }: { car: Car }) {
   );
 }
 
-function CarnivalDecisionPanel({ car }: { car: Car }) {
+function ElectricTripPanel({ car, query }: {car: Car; query: string}) {
+  const limo = car.slug === 'vinfast-limo-green-2025';
+  return <section className="rounded-2xl border border-slate-200 bg-white px-5 py-4">
+    <h2 className="font-bold">{limo ? 'Đi tỉnh bằng Limo Green với đủ 7 người?' : 'VF6 có hợp với gia đình 5 người?'}</h2>
+    <p className="mt-2 text-sm leading-6 text-slate-700">
+      {limo ? 'Khi dùng cả ba hàng ghế, hãy gửi kích thước vali lớn nhất để kiểm tra phần cốp còn lại.'
+        : `${car.variant ? 'Xe đang xem là VF6 ' + car.variant + '. ' : 'Cần xác nhận phiên bản trước khi đặt. '}Nếu cần bản Plus, hãy hỏi đúng phiên bản. Khi ngồi đủ 5 người, kiểm tra chỗ cho xe đẩy khi hàng ghế sau vẫn dựng.`}
+      {' '}Đối chiếu quãng đường khứ hồi với {car.kmPerDay} km/ngày. Xác nhận trụ sạc thuộc gói và mức pin khi trả xe.
+    </p>
+    <div className="mt-2 flex flex-wrap gap-x-4 text-sm font-bold text-brand-700">
+      <Link className="py-3" to={(limo ? '/blog/limo-green-cho-duoc-bao-nhieu-vali' : '/blog/vf6-co-phu-hop-gia-dinh-5-nguoi-khong') + query}>Ghế và hành lý</Link>
+      <Link className="py-3" to={'/tai-lieu/so-sanh-cop-xe-thue-theo-vali' + query}>Ước tính chỗ để vali</Link>
+      <Link className="py-3" to={(limo ? '/blog/chi-phi-sac-limo-green-di-300-km' : '/blog/chi-phi-sac-vf6-cho-chuyen-di-300-km') + query}>Dự toán sạc cho 300 km</Link>
+    </div>
+  </section>;
+}
+
+function CarnivalDecisionPanel({ car, query }: { car: Car; query: string }) {
   return (
     <section className="rounded-2xl border border-slate-200 bg-white px-5 py-4 shadow-sm" aria-labelledby="carnival-rental-heading">
       <h2 id="carnival-rental-heading" className="text-base font-black text-gray-950">Đi đủ {car.seats} người trên Kia Carnival?</h2>
@@ -602,8 +626,11 @@ function CarnivalDecisionPanel({ car }: { car: Car }) {
         Khi dùng đủ ghế, gửi số vali, kích thước món đồ lớn và nhu cầu ghế trẻ em để Car Match kiểm tra khoang hành lý trước khi bạn đặt cọc.
       </p>
       <div className="mt-3 flex flex-wrap gap-x-4 gap-y-2 text-xs font-bold text-brand-700">
+        <Link to={'/blog/carnival-di-6-nguoi-va-vali' + query} className="hover:underline">Đi 6 người và mang vali</Link>
+        <Link to={'/tai-lieu/so-sanh-cop-xe-thue-theo-vali' + query} className="hover:underline">Ước tính chỗ để vali</Link>
+        <Link to={'/thue-xe-co-tai-xe-ha-noi' + query} className="hover:underline">Cần tài xế? Hỏi giá riêng</Link>
         <Link to="/blog/thue-xe-7-cho-di-tinh-2-ngay-tu-ha-noi" className="hover:underline">Dự trù chi phí đi tỉnh hai ngày</Link>
-        <Link to="/thue-xe-7-cho-tu-lai-ha-noi" className="hover:underline">So sánh các mẫu xe 7 chỗ</Link>
+        <Link to={'/thue-xe-7-cho-tu-lai-ha-noi' + query} className="hover:underline">So sánh các mẫu xe 7 chỗ</Link>
         <Link to="/thue-xe-thang" className="hover:underline">Thuê xe theo tháng</Link>
       </div>
     </section>
@@ -676,8 +703,15 @@ function Vf3DecisionPanel({
 /* ─── Main ─── */
 export default function CarDetail() {
   const { slug } = useParams<{ slug: string }>();
-  const { hash } = useLocation();
-  const { cars, loading, fetched } = useVehicles();
+  const catalog = useVehicles();
+  const family = modelFamily(slug);
+  if (family) return <ModelRental key={slug} family={family} cars={catalog.cars} loading={catalog.loading} />;
+  return <VehicleDetail slug={slug} catalog={catalog} />;
+}
+
+function VehicleDetail({ slug, catalog }: { slug?: string; catalog: ReturnType<typeof useVehicles> }) {
+  const { hash, search } = useLocation();
+  const { cars, loading, fetched } = catalog;
   const car = findVehicleBySlug(cars, slug);
 
   useEffect(() => {
@@ -904,8 +938,13 @@ export default function CarDetail() {
   }
 
   const isCarnival = Boolean(carnivalSeoForCar(car));
-  const awaitingCarnivalSchedule = isCarnival && !bookingSummary?.hasSelectedSchedule;
-  const showsBookingTotal = !awaitingCarnivalSchedule && bookingSummary?.valid && bookingSummary.totalAmount > 0;
+  const focused = vehicleFocus(car.slug, car.price);
+  const bookingFirst = isCarnival || Boolean(focused);
+  const awaitingSchedule = bookingFirst && !bookingSummary?.hasSelectedSchedule;
+  const query = bookingSummary?.valid && bookingSummary.hasSelectedSchedule
+    ? '?' + selectionQuery(bookingSummary, {mode: bookingSummary.deliveryMode, direction: bookingSummary.deliveryDirection, point: bookingSummary.selectedLocationId}, new URLSearchParams(search))
+    : '';
+  const showsBookingTotal = !awaitingSchedule && bookingSummary?.valid && bookingSummary.totalAmount > 0;
   const isVf3 = isVf3Car(car);
   const vf5ComparisonCar = cars.find((candidate) => candidate.available && isVf5Car(candidate));
   const scrollToBooking = () => {
@@ -917,7 +956,7 @@ export default function CarDetail() {
     });
   };
   const openMobileBooking = () => {
-    if (awaitingCarnivalSchedule) {
+    if (awaitingSchedule) {
       trackCtaClick('car_detail_mobile_choose_dates', { vehicle_id: car.id, vehicle_slug: car.slug });
       setBookingOpenRequest((current) => ({
         id: (current?.id ?? 0) + 1,
@@ -952,7 +991,7 @@ export default function CarDetail() {
         notice: 'Xe này đang tạm ngừng nhận lịch mới. Bạn có thể chọn xe tương tự hoặc nhắn Zalo để được hỗ trợ.',
         noticeClassName: 'border-slate-200 bg-slate-50 text-slate-600',
       }
-    : awaitingCarnivalSchedule
+    : awaitingSchedule
       ? {
           label: 'Kiểm tra lịch theo ngày thuê',
           className: 'bg-slate-50 text-slate-600 border-slate-200',
@@ -1029,7 +1068,7 @@ export default function CarDetail() {
         <nav className="flex items-center gap-2 text-sm text-gray-400 mb-6">
           <Link to="/" className="hover:text-gray-600 transition-colors">Trang chủ</Link>
           <span>/</span>
-          <Link to="/xe" className="hover:text-gray-600 transition-colors">Thuê xe tự lái</Link>
+          <Link to={'/xe' + query} className="hover:text-gray-600 transition-colors">Danh sách xe</Link>
           <span>/</span>
           <span className="text-gray-700 font-medium truncate">{car.name}</span>
         </nav>
@@ -1092,7 +1131,7 @@ export default function CarDetail() {
               <Gallery images={car.images} name={car.name} />
             </section>
 
-            {!isCarnival && rentalDetails}
+            {!bookingFirst && rentalDetails}
 
           </div>
 
@@ -1121,8 +1160,11 @@ export default function CarDetail() {
 
           {/* ── LEFT COLUMN — supporting content ─────────────────────────── */}
           <div className="lg:col-span-2 space-y-6">
-            {isCarnival && rentalDetails}
-            {isCarnival && <CarnivalDecisionPanel car={car} />}
+            {bookingFirst && rentalDetails}
+            {isCarnival && <CarnivalDecisionPanel car={car} query={query} />}
+            {focused && <ElectricTripPanel car={car} query={query} />}
+            {(isVf3 || isVf5Car(car)) && <Link to={(isVf3 ? '/xe/vf3' : '/xe/vinfast-vf5') + query}
+              className="inline-flex min-h-11 items-center font-bold text-brand-700">So các xe {isVf3 ? 'VF3' : 'VF5'} cùng lịch →</Link>}
 
             {isVf3 ? <Vf3DecisionPanel car={car} vf5={vf5ComparisonCar} onCheckAvailability={scrollToBooking} /> : null}
 
@@ -1200,9 +1242,9 @@ export default function CarDetail() {
           ) : (
             <span className="text-base font-bold text-brand-600">Liên hệ báo giá</span>
           )}
-          {car.available && (awaitingCarnivalSchedule || !bookingSummary?.valid) && (
+          {car.available && (awaitingSchedule || !bookingSummary?.valid) && (
             <div className="text-xs text-gray-400">
-              {awaitingCarnivalSchedule || !bookingAvailabilityStatus.requiresConfirmation ? 'Chọn lịch để xem tổng giá' : 'Car Match sẽ liên hệ xác nhận'}
+              {awaitingSchedule || !bookingAvailabilityStatus.requiresConfirmation ? 'Chọn lịch để xem tổng giá' : 'Car Match sẽ liên hệ xác nhận'}
             </div>
           )}
         </div>
@@ -1224,7 +1266,7 @@ export default function CarDetail() {
             className="flex min-h-11 items-center gap-2 rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-bold text-white shadow-sm transition-colors hover:bg-brand-700"
           >
             <CalendarDays className="w-4 h-4" />
-            {awaitingCarnivalSchedule
+            {awaitingSchedule
               ? 'Chọn lịch'
               : bookingAvailabilityStatus.isLoading
                 ? 'Đang kiểm tra…'

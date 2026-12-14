@@ -82,16 +82,44 @@ export function ShipTiming({ landingTime, setLandingTime }: FlightTime) {
   </section>;
 }
 
-export function DayDriverQuote() {
-  const [date, setDate] = useState('');
-  const [start, setStart] = useState('08:00');
-  const [end, setEnd] = useState('17:00');
+export function useDriverRequest() {
   const [error, setError] = useState('');
   const [status, setStatus] = useState<'loading' | 'idle' | 'sending' | 'sent'>('loading');
   const pending = useRef(false);
   const last = useRef<{ identity: string; key: string } | null>(null);
   useEffect(() => {
     setStatus('idle');
+  }, []);
+  async function send(payload: LeadPayload) {
+    if (pending.current || status !== 'idle') return;
+    const form_type = payload.form_type;
+    const event = form_type === 'driver_day' ? 'driver_day_quote' : 'driver_plan_quote';
+    const identity = JSON.stringify(payload);
+    setStatus('sending');
+    setError('');
+    pending.current = true;
+    try {
+      if (last.current?.identity !== identity) last.current = { identity, key: crypto.randomUUID() };
+      trackEvent(event + '_attempt', { form_type });
+      const result = await submitLead({ ...payload, idempotency_key: last.current.key });
+      if (!result.ok) throw new Error();
+      setStatus('sent');
+      trackEvent(event + '_success', { form_type });
+    } catch {
+      setStatus('idle');
+      trackEvent(event + '_error', { form_type });
+      setError('Chưa xác nhận được yêu cầu. Hãy thử lại hoặc gọi Car Match.');
+    } finally { pending.current = false; }
+  }
+  return { status, error, setError, send };
+}
+
+export function DayDriverQuote() {
+  const [date, setDate] = useState('');
+  const [start, setStart] = useState('08:00');
+  const [end, setEnd] = useState('17:00');
+  const { status, error, setError, send } = useDriverRequest();
+  useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const day = params.get('date') || '', from = params.get('start') || '', to = params.get('end') || '';
     if (!dayDriverSchedule(day, from, to)) return;
@@ -102,7 +130,6 @@ export function DayDriverQuote() {
   const schedule = dayDriverSchedule(date, start, end);
   async function request(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (pending.current || status !== 'idle') return;
     const data = new FormData(e.currentTarget);
     const read = (key: string) => String(data.get(key) || '').trim();
     const phone = normalizeAirportPhone(read('phone'));
@@ -116,22 +143,7 @@ export function DayDriverQuote() {
       note: ['Xe có tài xế tại Hà Nội', duration, 'Đón tại ' + read('pickup'), 'Lịch trình và chờ xe · ' + read('stops'),
         read('passengers') + ' khách · ' + read('bags') + ' vali lớn'].join('\n'),
     };
-    const identity = JSON.stringify(payload);
-    setStatus('sending');
-    setError('');
-    pending.current = true;
-    try {
-      if (last.current?.identity !== identity) last.current = { identity, key: crypto.randomUUID() };
-      trackEvent('driver_day_quote_attempt', { form_type: 'driver_day' });
-      const result = await submitLead({ ...payload, idempotency_key: last.current.key });
-      if (!result.ok) throw new Error();
-      setStatus('sent');
-      trackEvent('driver_day_quote_success', { form_type: 'driver_day' });
-    } catch {
-      setStatus('idle');
-      trackEvent('driver_day_quote_error', { form_type: 'driver_day' });
-      setError('Chưa xác nhận được yêu cầu. Hãy thử lại hoặc gọi Car Match.');
-    } finally { pending.current = false; }
+    await send(payload);
   }
   if (status === 'sent') return <div role="status" className="grid gap-3">
     <CheckCircle2 className="text-green-700" aria-hidden />

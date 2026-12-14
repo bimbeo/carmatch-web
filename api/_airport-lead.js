@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import {
-  AIRPORT_DIRECTIONS, AIRPORT_EN_PATH, AIRPORT_PATH, AIRPORT_SERVICE, AIRPORT_TIME_ZONE, AIRPORT_VEHICLES,
+  AIRPORT_DIRECTIONS, AIRPORT_QUOTE_PATHS, AIRPORT_PATH, AIRPORT_SERVICE, AIRPORT_TIME_ZONE, AIRPORT_VEHICLES,
   airportLocalTime, normalizeAirportPhone, validateAirportContact, validateAirportTrip,
 } from '../src/data/airportTransfer.mjs';
 import { sanitizeAttribution } from './_conversion.js';
@@ -38,7 +38,7 @@ export async function storeAirportLead(supabase, request, key, { staging = false
     flight_code: clean(flight_code).toUpperCase() || null,
   }));
   const contact = { name: clean(request.name) || null, phone: normalizeAirportPhone(request.phone), email: clean(request.email) || null, channel: request.channel };
-  const sourcePage = request.source_page === AIRPORT_EN_PATH ? AIRPORT_EN_PATH : AIRPORT_PATH;
+  const sourcePage = AIRPORT_QUOTE_PATHS.includes(request.source_page) ? request.source_page : AIRPORT_PATH;
   const details = {
     service_type: AIRPORT_SERVICE, source: 'website', source_page: sourcePage, airport_code: 'HAN',
     time_zone: AIRPORT_TIME_ZONE, direction: request.direction, legs, passengers: request.passengers,

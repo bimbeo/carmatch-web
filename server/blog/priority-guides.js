@@ -34,7 +34,10 @@ export const paperworkGuide = {
     <p>Điều kiện hoàn cọc giữ lịch khi hủy và hoàn tài sản bảo đảm sau khi trả xe phụ thuộc xác nhận của chuyến thuê. Xem <a href="/chinh-sach">chính sách thuê xe</a> để biết các khoản thường cần đối soát. Với lịch Tết, <a href="/thue-xe-tu-lai-tet-ha-noi">kiểm tra xe và yêu cầu báo giá theo ngày</a> trước khi chuyển tiền.</p>`,
 };
 
+import { providerGuide, providerSlug } from './provider-guide.js';
+
 const guides = {
+  [providerSlug]: providerGuide,
   [invoiceSlug]: monthlyInvoiceGuide,
   'nen-thue-xe-tu-lai-hay-xe-co-tai-xe-taxi-xe-cong-nghe': driverComparisonGuide,
   'kinh-nghiem-don-khach-san-bay-noi-bai-t1-t2': airportPickupGuide,
@@ -136,7 +139,7 @@ export function refreshPriorityGuide(post) {
   return { ...post, ...guide, updatedAt };
 }
 
-const standaloneGuides = new Set([airportPriceGuide, airportPickupGuide, driverComparisonGuide, monthlyInvoiceGuide]);
+const standaloneGuides = new Set([providerGuide, airportPriceGuide, airportPickupGuide, driverComparisonGuide, monthlyInvoiceGuide]);
 
 export function airportGuideSummary(row) {
   const guide = guides[row.slug];

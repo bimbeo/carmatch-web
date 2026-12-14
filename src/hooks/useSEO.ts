@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { AIRPORT_PATH, AIRPORT_EN_PATH } from '@/data/airportTransfer.mjs';
+import { airportLanguages } from '@/data/airportTransfer.mjs';
 
 interface SEOProps {
   title: string;
@@ -67,8 +67,10 @@ export function useSEO({ title, description, canonical, ogImage, ogImageAlt, ogI
     const resolvedOgImage = ogImage ?? DEFAULT_IMAGE;
     const usesDefaultOgImage = resolvedOgImage === DEFAULT_IMAGE;
     const resolvedImageAlt = ogImageAlt ?? 'Car Match - thuê xe tự lái Hà Nội, giao xe tận sảnh chung cư';
-    const english = canonicalUrl === BASE_URL + AIRPORT_EN_PATH;
-    const vietnameseUrl = english ? BASE_URL + AIRPORT_PATH : canonicalUrl;
+    const english = canonicalUrl.startsWith(BASE_URL + '/en/');
+    const translations = airportLanguages(canonicalUrl.slice(BASE_URL.length));
+    const englishOnly = english && !translations;
+    const vietnameseUrl = translations ? BASE_URL + translations.vi : canonicalUrl;
     document.documentElement.lang = english ? 'en' : 'vi';
     document.title = fullTitle;
 
@@ -81,7 +83,7 @@ export function useSEO({ title, description, canonical, ogImage, ogImageAlt, ogI
     );
 
     // Open Graph
-    setMeta('og:type', 'website', 'property');
+    setMeta('og:type', canonicalUrl.startsWith(BASE_URL + '/en/guides/') ? 'article' : 'website', 'property');
     setMeta('og:site_name', 'Car Match', 'property');
     setMeta('og:locale', english ? 'en_US' : 'vi_VN', 'property');
     setMeta('og:title', fullTitle, 'property');
@@ -108,14 +110,17 @@ export function useSEO({ title, description, canonical, ogImage, ogImageAlt, ogI
 
     // Canonical
     setLink('canonical', canonicalUrl);
-    setAlternateLink('vi-VN', vietnameseUrl);
+    if (englishOnly) {
+      document.querySelector('link[rel="alternate"][hreflang="vi-VN"]')?.remove();
+      setAlternateLink('en', canonicalUrl);
+    } else setAlternateLink('vi-VN', vietnameseUrl);
     setAlternateLink('x-default', vietnameseUrl);
-    if (vietnameseUrl === BASE_URL + AIRPORT_PATH) setAlternateLink('en', BASE_URL + AIRPORT_EN_PATH);
+    if (translations) setAlternateLink('en', BASE_URL + translations.en);
 
     // Reset on unmount
     return () => {
       if (english) document.documentElement.lang = 'vi';
-      if (vietnameseUrl === BASE_URL + AIRPORT_PATH) document.querySelector('link[rel="alternate"][hreflang="en"]')?.remove();
+      if (englishOnly || translations) document.querySelector('link[rel="alternate"][hreflang="en"]')?.remove();
       document.title = 'Thuê Xe Tự Lái Hà Nội Từ 600K/Ngày | Car Match';
       setMeta('description', 'Thuê xe tự lái Hà Nội từ 600.000đ/ngày. Xem xe, giá theo lịch, giấy tờ, cọc và phí giao nhận trước khi gửi yêu cầu.');
     };

@@ -1,0 +1,72 @@
+[
+  {
+    "key": "cargo",
+    "path": "/tai-lieu/so-sanh-cop-xe-thue-theo-vali",
+    "heading": "So sánh cốp xe thuê theo vali",
+    "title": "So sánh cốp 6 mẫu xe thuê theo vali và xe đẩy | Car Match",
+    "description": "Nhập số người, kích thước vali và xe đẩy để ước tính diện tích cần xếp. So giá theo lịch của VF3, VF5, VF6, Xpander, Limo Green và Carnival.",
+    "lead": "Đi đủ 7 người thì phải giữ hàng ghế cuối. Hãy tính chỗ cần cho hành lý trước khi so giá và nhờ Car Match kiểm tra trên đúng chiếc xe bạn định thuê.",
+    "faq": [
+      [
+        "Xe 7 chỗ có chở được 4 vali lớn khi đủ 7 người không?",
+        "Cần đo phần cốp sau hàng ghế ba khi dựng đủ ghế. Bốn vali đặt nằm, mỗi chiếc 75 × 50 × 30 cm, xếp hai hàng hai cột sẽ cần mặt sàn 100 × 150 cm, cao 30 cm, chưa tính khe hở. Đây là kích thước của cách xếp đó."
+      ],
+      [
+        "So cốp VF3, VF5 và VF6 cho chuyến gia đình thế nào?",
+        "Đếm cả người lái và trẻ em. Nếu đi 5 người, loại VF3 4 chỗ. Với VF5 và VF6, giữ nguyên hàng ghế sau, đối chiếu bề ngang giữa hai hốc bánh, độ sâu tới lưng ghế và chiều cao dưới kính hậu."
+      ],
+      [
+        "Khi nào có thể gập ghế để thêm chỗ xếp đồ?",
+        "Chỉ tính ghế gập sau khi đã đủ chỗ ngồi cho mọi người. Với Xpander, Limo Green hoặc Carnival, hãy yêu cầu ảnh đúng cấu hình ghế sẽ dùng. Kiểm tra cả khẩu độ cửa cốp, độ nghiêng cửa và khoảng trống để đóng cốp."
+      ]
+    ]
+  },
+  {
+    "key": "handover",
+    "path": "/tai-lieu/mau-bien-ban-ban-giao-oto-tu-lai",
+    "title": "Mẫu biên bản bàn giao ô tô tự lái Word và PDF | Car Match",
+    "heading": "Mẫu biên bản bàn giao ô tô tự lái",
+    "lead": "Dùng một trang khi nhận xe và một trang khi trả. Ghi cùng mã chuyến trên cả hai trang để đối chiếu số km, mức xăng hoặc pin và ảnh từng vết xước.",
+    "description": "Tải mẫu biên bản nhận và trả xe thuê 2 trang A4. Điền ODO, xăng hoặc pin, mã ảnh vết xước, tiền cọc và xác nhận của hai bên trên Word hoặc in PDF.",
+    "faq": [
+      [
+        "Biên bản khác gì danh sách kiểm tra xe?",
+        "Danh sách giúp bạn nhớ việc cần làm. Biên bản lưu kết quả quan sát, ảnh đối chiếu, các khoản hai bên đã thống nhất và mục cần kiểm tra sau. Mỗi bên nên giữ một bản cùng bộ ảnh."
+      ],
+      [
+        "Ghi nhận vết xước có sẵn thế nào?",
+        "Chụp toàn bộ phần xe để xác định vị trí, sau đó chụp gần vết xước. Ghi mã hai ảnh vào cùng một dòng với vị trí và kích thước ước tính. Khi trả, chụp lại cùng góc và đối chiếu ngay tại điểm hẹn."
+      ],
+      [
+        "Chưa đối soát xong phí qua trạm thì ghi gì?",
+        "Ghi riêng khoản đang chờ, nguồn chứng từ, đầu mối và ngày hẹn kiểm tra. Tách số cọc đã hoàn khỏi số còn chờ. Hai bên cùng kiểm tra trước khi ký."
+      ]
+    ]
+  },
+  {
+    "key": "battery",
+    "path": "/cong-cu/du-toan-pin-xe-dien-di-tinh",
+    "heading": "Tính pin xe điện khi đi tỉnh",
+    "title": "Tính quãng đường, số lần sạc và chi phí xe điện | Car Match",
+    "description": "Nhập dung lượng pin hữu dụng, mức tiêu thụ và pin dự phòng để ước tính quãng đường, số lần sạc, tiền điện. So giá thuê xe điện Hà Nội theo lịch.",
+    "lead": "Đi được bao xa trước lần sạc đầu? Nhập số liệu của xe và quãng đường cả chuyến, kể cả đoạn vòng đón người hoặc đến trạm.",
+    "faq": [
+      [
+        "Còn 80% pin thì đi được bao nhiêu km?",
+        "Với pin hữu dụng 40 kWh, khởi hành ở 80% và giữ lại 20%, bạn có 24 kWh để đi. Nếu xe tiêu thụ 15–20 kWh/100 km thì quãng đường dự tính là 120–160 km. Đây là ví dụ, không phải thông số của một mẫu xe."
+      ],
+      [
+        "Ước tính pin VF5 đi xa bằng cách nào?",
+        "Xác nhận dung lượng hữu dụng của đúng phiên bản VF5. Nhập phần trăm pin khi bàn giao và mức tiêu thụ trên màn hình xe ở cung đường tương tự. Nếu thay đổi số người hoặc hành lý, hãy thử thêm một mức tiêu thụ cao hơn."
+      ],
+      [
+        "Số lần sạc dự kiến có tính phần pin phải trả cho Car Match không?",
+        "Công cụ tính số lần nạp tối thiểu để đi hết quãng đường và giữ mức dự phòng đã nhập. Nếu cần trả xe với nhiều pin hơn, tính thêm lần sạc cuối theo thỏa thuận bàn giao."
+      ],
+      [
+        "Khi nào cần cộng tiền sạc vào tiền thuê?",
+        "Xác nhận trụ và phạm vi gói sạc của xe trước khi đi. Chỉ tính phần tự trả ngoài gói. Kiểm tra hóa đơn tại trạm để đối chiếu điện năng thực tế và các khoản phí khác."
+      ]
+    ]
+  }
+]

@@ -291,6 +291,7 @@ function mapToCar(v: SupabaseVehicle): Car {
     name: (v.display_name || `${make} ${model}`.trim() || 'Xe').replace(/\bvinfast\b/gi, 'VinFast'),
     brand: make,
     model: [make, model].filter(Boolean).join(' '),
+    variant: variant.trim() || undefined,
     price: v.daily_base_price || 0,
     priceMonth: v.monthly_sale_price || undefined,
     seats,

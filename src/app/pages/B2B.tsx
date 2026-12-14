@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Link } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
+import { readHandover } from '@/lib/rentalHandover';
 import {
   ArrowRight, BriefcaseBusiness, Building2, CalendarDays, Car, Check, CheckCircle2,
   Copy, Gauge, Home, Mail, MessageCircle, Printer, RefreshCw, Send, ShieldCheck, Sparkles, Users, Wrench, Zap,
@@ -15,7 +16,8 @@ import { trackEvent, trackPhoneClick, trackZaloClick } from '@/lib/analytics';
 import { optimizedImageSrcSet, optimizedImageUrl } from '@/lib/imageUrl';
 import { estimatedMonthlyVat, monthlyDeposit, RENTAL_MONTH_OPTIONS } from '@/data/monthlyTerms.mjs';
 import { monthlyRequest } from '@/lib/monthlyGuide';
-import { initialSchedule, isValidRange } from '@/lib/rentalPlanner';
+import { rentalPages } from '@/lib/rentalDiscovery';
+import { initialSchedule, isValidRange, selectionQuery } from '@/lib/rentalPlanner';
 
 const ZALO_LINK = 'https://zalo.me/0971163290';
 const PHONE_LINK = 'tel:0971163290';
@@ -125,6 +127,7 @@ const personalProcess = [
 ];
 
 const monthlyGuides = [
+  ['/en/monthly-car-rental-hanoi', 'Monthly car rental in English'],
   ['/blog/thue-xe-3-6-12-thang-ha-noi', 'So giá thuê 3, 6 và 12 tháng'],
   ['/blog/thue-xe-cho-du-an-ngan-han-ha-noi', 'Xe cho dự án 2 tháng'],
   ['/blog/mau-yeu-cau-bao-gia-thue-xe-thang', 'Mẫu yêu cầu báo giá xe tháng'],
@@ -231,9 +234,13 @@ function formatBudget(value: number | null) {
 }
 
 export default function B2B() {
+  const [search] = useSearchParams();
+  const incoming = initialSchedule(search, 1);
+  const dailyQuery = incoming.pickupDate === search.get('from') && incoming.returnDate === search.get('to') && isValidRange(incoming)
+    ? '?' + selectionQuery(incoming, readHandover(search), search) : '';
   useSEO({
     title: 'Thuê Xe Tự Lái Theo Tháng Hà Nội Cho Công Ty & Cá Nhân',
-    description: 'Thuê xe tự lái theo tháng tại Hà Nội cho doanh nghiệp, cá nhân, gia đình và chuyên gia. Xem bảng giá theo xe, lập dự toán và gửi yêu cầu báo giá.',
+    description: rentalPages['/thue-xe-thang'].description,
     canonical: 'https://www.carmatch.vn/thue-xe-thang',
   });
 
@@ -259,7 +266,15 @@ export default function B2B() {
     }
   };
 
-  const uniqueCatalogCars = useMemo(() => uniqueMonthlyCars(cars), [cars]);
+  const requestedSlug = search.get('vehicle');
+  const uniqueCatalogCars = useMemo(() => {
+    const representatives = uniqueMonthlyCars(cars);
+    // Keep the exact model year selected on the daily page, even for a grouped family.
+    const preferred = cars.find(car => car.slug === requestedSlug && car.available && (car.priceMonth ?? 0) > 0);
+    return preferred ? representatives.map(car =>
+      monthlyCarFamily(car) === monthlyCarFamily(preferred) ? preferred : car
+    ) : representatives;
+  }, [cars, requestedSlug]);
   const sortedMonthlyCars = useMemo(
     () => uniqueCatalogCars
       .filter((car) => typeof car.priceMonth === 'number' && car.priceMonth > 0)
@@ -330,7 +345,12 @@ export default function B2B() {
       return;
     }
     const range = initialSchedule(params, 1);
-    if (!car || range.pickupDate !== params.get('from') || range.returnDate !== params.get('to') || !isValidRange(range)) return;
+    if (!params.has('vehicle')) return;
+    if (!car?.available || range.pickupDate !== params.get('from') || range.returnDate !== params.get('to') || !isValidRange(range)) {
+      setScheduleWarning('Chưa áp dụng được lịch hoặc xe đã chọn. Kiểm tra lại trước khi gửi yêu cầu.');
+      return;
+    }
+    setScheduleWarning('');
     appliedSchedule.current = true;
     const date = (iso: string) => iso.split('-').reverse().join('/');
     const notes = `Tôi cần xe từ ${range.pickupHour}h ngày ${date(range.pickupDate)} đến ${range.returnHour}h ngày ${date(range.returnDate)}. Nhờ so giá thuê theo ngày với gói một tháng.`;
@@ -494,8 +514,8 @@ export default function B2B() {
           <div className="relative mx-auto grid max-w-7xl items-center gap-10 lg:grid-cols-[1.03fr_0.97fr]">
             <div>
               <p className="text-xs font-black uppercase tracking-[0.22em] text-[#8cf0d3]">Thuê xe tự lái theo tháng · Hà Nội</p>
-              <h1 className="mt-5 max-w-3xl text-4xl font-black leading-[1.04] tracking-[-0.045em] sm:text-6xl">Thuê xe tự lái theo tháng tại Hà Nội.<span className="mt-2 block text-[#93f2d5]">Cho công việc và cuộc sống.</span></h1>
-              <p className="mt-6 max-w-2xl text-base leading-7 text-slate-300 sm:text-lg">Lựa chọn xe tháng cho công ty, cá nhân, gia đình và chuyên gia tại Hà Nội. Xem bảng giá niêm yết theo dòng xe, tự lập dự toán 1–12 tháng và nhận phương án tối ưu.</p>
+              <h1 className="mt-5 max-w-3xl text-4xl font-black leading-[1.04] tracking-[-0.045em] sm:text-6xl">Thuê xe tự lái theo tháng tại Hà Nội</h1>
+              <p className="mt-6 max-w-2xl text-base leading-7 text-slate-300 sm:text-lg">{startingPrice ? `Giá từ ${formatPrice(startingPrice)}/xe/tháng, chưa gồm VAT. ` : ''}Chọn mẫu xe và thời hạn từ 1 đến 12 tháng để xem tiền thuê, cọc dự kiến và hạn mức km.</p>
               <a href="/thue-xe-thang-cho-doanh-nghiep-ha-noi" className="mt-4 inline-flex items-center gap-2 font-bold text-white underline underline-offset-4">Lập dự toán nhiều xe cho doanh nghiệp <ArrowRight size={16} /></a>
               <div className="mt-7 flex flex-col gap-3 sm:flex-row"><a href="#monthly-audience" className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[#91f0d2] px-6 text-sm font-black text-[#0d1934] hover:bg-white">Lập dự toán <ArrowRight className="h-4 w-4" /></a><a href="#monthly-pricing" className="inline-flex min-h-12 items-center justify-center rounded-xl bg-white px-6 text-sm font-black text-[#0d1934] hover:bg-[#eefaf6]">Xem bảng giá theo xe</a></div>
               <div className="mt-7 flex flex-wrap gap-2 text-xs font-bold text-slate-200">{['Xe tháng cho công ty & cá nhân', 'Thuê từ 1–12 tháng', 'Giá, cọc & điều kiện rõ ràng'].map((item) => <span key={item} className="rounded-full border border-white/15 bg-white/5 px-3 py-2">✓ {item}</span>)}</div>
@@ -525,6 +545,10 @@ export default function B2B() {
                 </select>
               </label>
             </div>
+            <p className="mt-3 text-sm leading-6 text-slate-700">Chỉ cần xe vài ngày?{' '}
+              <Link className="font-bold text-emerald-800 underline" to="/xe">Xem giá theo lịch</Link> hoặc{' '}
+              <Link className="font-bold text-emerald-800 underline" to="/thue-xe-tu-lai-theo-tuan-ha-noi">so giá thuê theo tuần</Link>.
+            </p>
             <div className="mt-5 overflow-hidden rounded-2xl border border-slate-200">
               <table className="w-full table-fixed text-left text-sm" aria-labelledby="monthly-pricing-title" aria-describedby="monthly-pricing-note">
                 <thead className="bg-[#10483f] text-white">
@@ -543,6 +567,8 @@ export default function B2B() {
                         <th scope="row" className="px-3 py-3 font-normal sm:px-5">
                           <Link to={`/xe/${car.slug}`} className="font-black hover:underline">{displayVehicleName(car.name)}</Link>
                           <span className="mt-1 block text-xs text-slate-600">{car.seats} chỗ · {car.fuel}</span>
+                          {car.available && car.price > 0 && <Link className="mt-1 inline-block py-2 text-xs font-bold text-emerald-800 underline"
+                            to={`/xe/${car.slug}${dailyQuery}#booking`} aria-label={`Xem giá theo ngày của ${car.name}`}>So giá theo ngày</Link>}
                           <span className="mt-1 block text-xs text-slate-600">{deposit ? `Cọc tham khảo ${formatPrice(deposit)}/xe` : 'Cọc theo báo giá'}</span>
                         </th>
                         <td className="px-3 py-3 sm:px-5">
@@ -634,9 +660,9 @@ export default function B2B() {
 
 
         <section className="bg-[#eaf3ef] px-4 py-16">
-          <div className="mx-auto grid max-w-7xl items-center gap-8 lg:grid-cols-2">
+          <div className="mx-auto grid max-w-7xl grid-cols-1 items-center gap-8 lg:grid-cols-2">
             <div><p className="text-xs font-black uppercase tracking-[0.2em] text-[#07856e]">04 / Xe điện & ngân sách nhiên liệu</p><h2 className="mt-3 text-3xl font-black tracking-[-0.035em] sm:text-4xl">{customerType === 'business' ? 'Chạy nhiều km mỗi tháng? Hãy so chi phí xăng.' : 'Đi lại thường xuyên? Thử tính chi phí xăng.'}</h2><p className="mt-5 max-w-xl leading-7 text-slate-600">Nhập số km, mức tiêu hao và giá xăng để hình dung ngân sách xăng của xe tương đương. Đây không phải khoản tiết kiệm ròng và không tự cộng chi phí sạc ngoài hợp đồng.</p><div className="mt-7 rounded-2xl border border-slate-200 bg-white p-5"><Zap className="h-6 w-6 text-[#07856e]" /><p className="mt-3 font-black">Xe điện cho hành trình đều đặn</p><p className="mt-2 text-sm leading-6 text-slate-500">So giá thuê, phạm vi sạc, thời gian dừng và lịch đi tỉnh — không chỉ tiền xăng.</p><Link to="/thue-xe-dien-ha-noi" className="mt-3 inline-block text-sm font-black text-[#07856e]">Xem xe điện tự lái →</Link></div></div>
-            <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm"><h3 className="text-xl font-black">Tính nhanh cho 1 xe / tháng</h3><div className="mt-5 grid gap-4 sm:grid-cols-2"><label className="text-xs font-bold">Quãng đường (km/tháng)<input type="number" min={0} value={gasCalculator.km} onChange={(event) => setGasCalculator((current) => ({ ...current, km: Number(event.target.value) }))} className="mt-2 w-full rounded-xl border border-slate-200 px-4 py-3" /></label><label className="text-xs font-bold">Xe xăng (lít/100 km)<input type="number" min={0} step="0.1" value={gasCalculator.consumption} onChange={(event) => setGasCalculator((current) => ({ ...current, consumption: Number(event.target.value) }))} className="mt-2 w-full rounded-xl border border-slate-200 px-4 py-3" /></label><label className="text-xs font-bold sm:col-span-2">Giá xăng giả định (đồng/lít)<input type="number" min={0} step={100} value={gasCalculator.price} onChange={(event) => setGasCalculator((current) => ({ ...current, price: Number(event.target.value) }))} className="mt-2 w-full rounded-xl border border-slate-200 px-4 py-3" /></label></div><div className="mt-5 rounded-2xl bg-[#e7f7ef] p-5"><p className="text-xs text-slate-500">Ngân sách xăng tham khảo của xe xăng tương đương</p><p className="mt-2 text-3xl font-black text-[#087462]">{formatPrice(Math.round(fuelBudget))}/tháng</p><p className="mt-4 border-t border-[#b9e5d6] pt-4 text-sm font-bold leading-6 text-[#145d50]">💡 Với mức di chuyển này, riêng chi phí đổ xăng mỗi tháng đã tương đương {fuelToVf3Percent}% tiền thuê trọn tháng một chiếc VinFast VF3 ({formatPrice(vf3MonthlyPrice)}/tháng). Chuyển sang thuê xe điện có thể giúp tối ưu đáng kể ngân sách vận hành.</p></div><p className="mt-4 text-xs leading-5 text-slate-500">Không phải mức tiết kiệm ròng. Cần cộng chênh lệch tiền thuê xe, phí cầu đường, sạc ngoài phạm vi chính sách và thời gian dừng sạc nếu có.</p></div>
+            <div className="rounded-3xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6"><h3 className="text-xl font-black">Tính nhanh cho 1 xe / tháng</h3><div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2"><label className="text-xs font-bold">Quãng đường (km/tháng)<input type="number" min={0} value={gasCalculator.km} onChange={(event) => setGasCalculator((current) => ({ ...current, km: Number(event.target.value) }))} className="mt-2 w-full min-w-0 rounded-xl border border-slate-200 px-4 py-3" /></label><label className="text-xs font-bold">Xe xăng (lít/100 km)<input type="number" min={0} step="0.1" value={gasCalculator.consumption} onChange={(event) => setGasCalculator((current) => ({ ...current, consumption: Number(event.target.value) }))} className="mt-2 w-full min-w-0 rounded-xl border border-slate-200 px-4 py-3" /></label><label className="text-xs font-bold sm:col-span-2">Giá xăng giả định (đồng/lít)<input type="number" min={0} step={100} value={gasCalculator.price} onChange={(event) => setGasCalculator((current) => ({ ...current, price: Number(event.target.value) }))} className="mt-2 w-full min-w-0 rounded-xl border border-slate-200 px-4 py-3" /></label></div><div className="mt-5 rounded-2xl bg-[#e7f7ef] p-5"><p className="text-xs text-slate-500">Ngân sách xăng tham khảo của xe xăng tương đương</p><p className="mt-2 text-3xl font-black text-[#087462]">{formatPrice(Math.round(fuelBudget))}/tháng</p><p className="mt-4 border-t border-[#b9e5d6] pt-4 text-sm font-bold leading-6 text-[#145d50]">💡 Với mức di chuyển này, riêng chi phí đổ xăng mỗi tháng đã tương đương {fuelToVf3Percent}% tiền thuê trọn tháng một chiếc VinFast VF3 ({formatPrice(vf3MonthlyPrice)}/tháng). Chuyển sang thuê xe điện có thể giúp tối ưu đáng kể ngân sách vận hành.</p></div><p className="mt-4 text-xs leading-5 text-slate-500">Không phải mức tiết kiệm ròng. Cần cộng chênh lệch tiền thuê xe, phí cầu đường, sạc ngoài phạm vi chính sách và thời gian dừng sạc nếu có.</p></div>
           </div>
         </section>
 

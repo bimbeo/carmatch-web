@@ -91,6 +91,10 @@ function extractJsonLdTypes(html) {
           }
         } else if (node?.['@type']) {
           types.push(node['@type']);
+          if (node['@type'] === 'CollectionPage' && node.mainEntity?.['@type'] === 'ItemList' &&
+            node.mainEntity.itemListElement?.length > 0 && node.mainEntity.itemListElement.length === node.mainEntity.numberOfItems) {
+            types.push('ItemList');
+          }
         }
       }
     } catch {
@@ -136,6 +140,7 @@ function expectedJsonLdGroups(routePath) {
     return [['Organization'], ['WebSite'], ['AutoRental', 'LocalBusiness'], ['WebPage'], ['BreadcrumbList']];
   }
   if (routePath === '/xe') return [['AutoRental', 'LocalBusiness'], ['CollectionPage'], ['BreadcrumbList']];
+  if (routePath === '/xe/vf3' || routePath === '/xe/vinfast-vf5') return [['CollectionPage'], ['ItemList'], ['BreadcrumbList']];
   if (routePath.startsWith('/xe/')) return [['Product'], ['BreadcrumbList']];
   if (routePath === '/blog') return [['Blog'], ['BreadcrumbList']];
   if (routePath.startsWith('/blog/')) return [['BlogPosting', 'Article'], ['BreadcrumbList']];

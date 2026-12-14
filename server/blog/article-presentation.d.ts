@@ -1,3 +1,5 @@
+export const depositSlug: string;
+export const depositTitle: string;
 export function visibleArticleExcerpt(excerpt?: string, bodyHtml?: string): string;
 export function rentalArticleAction(post: {
   slug: { current: string };

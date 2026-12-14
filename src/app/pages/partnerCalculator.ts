@@ -9,7 +9,12 @@ export interface PartnerCalculatorInput {
   monthlyTarget: number;
   months: number;
   dailyRate: number;
+  /** Number of days actually rented in this scenario. */
   rentalDays: number;
+  availableDays?: number;
+  depreciation?: number;
+  /** Interest included in loanPayment. Principal affects cash only. */
+  interest?: number;
   ownerShare: number;
   fixedCost: number;
   loanPayment: number;
@@ -21,6 +26,11 @@ export interface PartnerCalculatorResult {
   cashflowAfterOperatingCost: number;
   cashflowAfterLoan: number;
   economicProfit: null;
+  estimatedBeforeTax: number | null;
+  costBreakEvenDays: number | null;
+  requiredMonthlyCash: number;
+  requiredMonthlyCost: number | null;
+  unusedDays: number | null;
   /** @deprecated Use cashflowAfterLoan. Kept for compatibility with existing callers. */
   monthlyCashflow: number;
   cashflowForPeriod: number;
@@ -67,7 +77,10 @@ export function sanitizePartnerInput(input: PartnerCalculatorInput): PartnerCalc
     monthlyTarget: nonNegative(input.monthlyTarget),
     months: whole(input.months, 36),
     dailyRate: nonNegative(input.dailyRate),
-    rentalDays: whole(input.rentalDays, 31),
+    availableDays: whole(input.availableDays ?? 31, 31),
+    rentalDays: whole(input.rentalDays, whole(input.availableDays ?? 31, 31)),
+    depreciation: input.depreciation == null ? undefined : nonNegative(input.depreciation),
+    interest: input.interest == null ? undefined : nonNegative(input.interest, nonNegative(input.loanPayment)),
     ownerShare: whole(input.ownerShare, 100),
     fixedCost: nonNegative(input.fixedCost),
     loanPayment: nonNegative(input.loanPayment),
@@ -79,20 +92,36 @@ export function calculatePartnerScenario(rawInput: PartnerCalculatorInput): Part
   const input = sanitizePartnerInput(rawInput);
   const fixedCost = input.fixedCost + input.loanPayment;
   const isDaily = input.mode === 'daily';
+  const receiptsPerDay = input.dailyRate * input.ownerShare / 100;
   const grossOwnerReceipts = isDaily
-    ? input.rentalDays * input.dailyRate * (input.ownerShare / 100)
+    ? input.rentalDays * receiptsPerDay
     : input.monthlyTarget;
   const variableCostTotal = isDaily ? input.rentalDays * input.variableCostPerDay : 0;
   const cashflowAfterOperatingCost = grossOwnerReceipts - input.fixedCost - variableCostTotal;
   const cashflowAfterLoan = cashflowAfterOperatingCost - input.loanPayment;
   const cashflowForPeriod = cashflowAfterLoan * (isDaily ? 1 : input.months);
-  const contributionPerDay = input.dailyRate * (input.ownerShare / 100) - input.variableCostPerDay;
+  const contributionPerDay = receiptsPerDay - input.variableCostPerDay;
+  const interest = input.loanPayment === 0 ? 0 : input.interest;
+  const requiredMonthlyCost = input.depreciation == null || interest == null
+    ? null : input.fixedCost + input.depreciation + interest;
+  // Work in hundredths of a đồng so an exact multiple never rounds up another day.
+  const margin = input.dailyRate * input.ownerShare - input.variableCostPerDay * 100;
+  const daysToCover = (amount: number | null) => {
+    if (!isDaily || amount == null) return null;
+    if (amount === 0) return 0;
+    return margin > 0 ? Math.ceil(amount * 100 / margin) : null;
+  };
 
   return {
     grossOwnerReceipts,
     cashflowAfterOperatingCost,
     cashflowAfterLoan,
     economicProfit: null,
+    requiredMonthlyCash: fixedCost,
+    requiredMonthlyCost,
+    estimatedBeforeTax: requiredMonthlyCost == null ? null : grossOwnerReceipts - variableCostTotal - requiredMonthlyCost,
+    costBreakEvenDays: daysToCover(requiredMonthlyCost),
+    unusedDays: isDaily ? (input.availableDays ?? 31) - input.rentalDays : null,
     monthlyCashflow: cashflowAfterLoan,
     cashflowForPeriod,
     fixedCost,
@@ -101,9 +130,19 @@ export function calculatePartnerScenario(rawInput: PartnerCalculatorInput): Part
     equivalentSelfRentalDays: !isDaily && input.dailyRate * (input.ownerShare / 100) > 0
       ? Math.ceil(input.monthlyTarget / (input.dailyRate * (input.ownerShare / 100)))
       : null,
-    breakEvenDays: isDaily && contributionPerDay > 0 ? Math.ceil(fixedCost / contributionPerDay) : null,
+    breakEvenDays: daysToCover(fixedCost),
     contributionPerDay,
   };
+}
+
+export function partnerScenarios(rawInput: PartnerCalculatorInput) {
+  const input = sanitizePartnerInput(rawInput);
+  if (input.mode !== 'daily') return [];
+  const days = input.availableDays ?? 31;
+  const points = new Set([Math.floor(days / 3), input.rentalDays, Math.round(days * 2 / 3), days]);
+  return [...points].sort((a, b) => a - b).map(rentalDays => ({
+    rentalDays, ...calculatePartnerScenario({ ...input, rentalDays }),
+  }));
 }
 
 export function formatPartnerMoney(value: number) {

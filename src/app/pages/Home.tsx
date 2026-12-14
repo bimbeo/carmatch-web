@@ -12,7 +12,7 @@ import { formatPrice, type Car as CarModel } from '@/data/cars';
 import { RENTAL_PICKUP_AREAS } from '@/data/rentalPickupAreas.mjs';
 import { wave2LocalRentalAreas } from '@/data/localRentalExpansionAreas';
 import {
-  calculateRentalBillingDays,
+  calculateRentalBillingDays, formatRentalBillingDays,
   DEFAULT_PICKUP_HOUR,
   DEFAULT_RETURN_HOUR,
 } from '@/lib/rentalDuration';
@@ -28,7 +28,7 @@ const ZALO_LINK = 'https://zalo.me/0971163290';
 // ── Date picker helpers ───────────────────────────────────────
 const DAY_NAMES = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
 const MONTH_NAMES = ['Tháng 1','Tháng 2','Tháng 3','Tháng 4','Tháng 5','Tháng 6','Tháng 7','Tháng 8','Tháng 9','Tháng 10','Tháng 11','Tháng 12'];
-const TIME_SLOTS = ['07:00','07:30','08:00','08:30','09:00','09:30','10:00','11:00','12:00','13:00','14:00','15:00','16:00','17:00','18:00','19:00','20:00','21:00','22:00'];
+const TIME_SLOTS = ['07:00','08:00','09:00','10:00','11:00','12:00','13:00','14:00','15:00','16:00','17:00','18:00','19:00','20:00','21:00','22:00'];
 
 function parseDateStr(s: string): Date | null {
   if (!s) return null;
@@ -309,7 +309,7 @@ export default function Home() {
     typeof window !== 'undefined'
       ? window.__CM_TOTAL_VEHICLES__
       : globalThis.__CM_TOTAL_VEHICLES__;
-  const readyCars = cars.filter((car) => car.price > 0);
+  const readyCars = cars.filter((car) => car.available && car.price > 0);
   const allCarsPreview = cars.slice(0, 6);
   const totalCars = Math.max(cars.length, totalVehicleHint ?? 0);
   const homeStats = stats.map((stat) => (
@@ -320,12 +320,12 @@ export default function Home() {
   const quickPickupHour = Number(quickFromTime.slice(0, 2));
   const quickReturnHour = Number(quickToTime.slice(0, 2));
   const rentalDays = useMemo(
-    () => Math.max(1, Math.ceil(calculateRentalBillingDays(
+    () => calculateRentalBillingDays(
       quickFromDate,
       quickPickupHour,
       quickToDate,
       quickReturnHour,
-    ))),
+    ),
     [quickFromDate, quickPickupHour, quickReturnHour, quickToDate],
   );
 
@@ -503,16 +503,14 @@ export default function Home() {
 
               <h1 className="cm-mobile-safe-width sm:max-w-none text-[1.875rem] min-[430px]:text-4xl sm:text-5xl lg:text-6xl font-bold text-gray-900 leading-tight mb-4">
                 Thuê xe tự lái Hà Nội
-                <br />
-                <span className="text-brand-600">giao tận sảnh theo lịch hẹn</span>
               </h1>
 
               <p className="cm-mobile-safe-width sm:max-w-none text-gray-600 text-lg sm:text-xl mb-3 leading-relaxed">
-                Giá từ 600.000đ/ngày. Chọn xe, ngày nhận/trả và xem tổng giá trước khi đặt.{' '}
-                <span className="text-gray-900 font-semibold">Có xe điện, xe 5–7 chỗ và gói thuê tháng.</span>
+                <strong className="text-brand-600">Từ 600.000đ/ngày.</strong> Chọn lịch để so giá xe 4–7 chỗ, xe điện và xe xăng trước khi đặt.
               </p>
               <p className="cm-mobile-safe-width sm:max-w-none text-gray-500 text-sm mb-7 leading-relaxed">
-                Giao nhận tại Ocean Park, Smart City, Times City, Ecopark và The Manor theo lịch đã xác nhận.
+                Tự nhận tại Times City, Ocean Park, The Manor Central Park hoặc Cầu Giấy. Giao tận nơi và sân bay Nội Bài có phí.{' '}
+                <a href="#khu-vuc-giao-xe" className="font-bold text-brand-700 underline">Xem khu vực giao xe</a>
               </p>
 
               <div className="cm-mobile-safe-width sm:max-w-none flex flex-col sm:flex-row gap-3">
@@ -552,7 +550,7 @@ export default function Home() {
             <div className="hidden lg:flex flex-col gap-3 w-[400px] min-h-[312px]">
               <div className="flex items-center justify-between mb-1">
                 <span className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Gợi ý xe tự lái</span>
-                <Link to="/xe" className="text-xs text-brand-600 font-semibold hover:underline flex items-center gap-1">
+                <Link to={pricingRowHref('/xe')} className="text-xs text-brand-600 font-semibold hover:underline flex items-center gap-1">
                   Xem toàn bộ đội xe <ArrowRight className="w-3 h-3" />
                 </Link>
               </div>
@@ -576,7 +574,7 @@ export default function Home() {
               ) : readyCars.slice(0, 2).map((car) => (
                 <Link
                   key={car.id}
-                  to={`/xe/${car.slug}`}
+                  to={pricingRowHref(`/xe/${car.slug}`)}
                   onClick={() => trackVehicleClick('home_ready_card_click', {
                     source: 'home_hero_ready_cars',
                     vehicle_id: car.id,
@@ -616,7 +614,7 @@ export default function Home() {
               ))}
 
               <Link
-                to="/xe"
+                to={pricingRowHref('/xe')}
                 onClick={() => trackCtaClick('home_ready_more_cars', { target_path: '/xe' })}
                 className="h-[60px] bg-brand-50 border border-brand-100 rounded-2xl p-3.5 flex items-center justify-between hover:bg-brand-100/60 transition-colors"
               >
@@ -723,7 +721,7 @@ export default function Home() {
                     {quickToDate ? `${quickToTime} ${formatShortDate(quickToDate)}` : 'Ngày trả xe'}
                   </span>
                   <span className="ml-auto bg-brand-50 text-brand-600 text-xs font-bold px-2.5 py-1 rounded-full">
-                    {hasQuickDateRange ? `${rentalDays} ngày` : 'Chọn lịch'}
+                    {hasQuickDateRange ? rentalDays > 0 ? formatRentalBillingDays(rentalDays) : 'Đổi giờ' : 'Chọn lịch'}
                   </span>
                 </div>
               </button>
@@ -772,11 +770,16 @@ export default function Home() {
                 </button>
               </div>
 
+              <nav aria-label="Xem mẫu xe theo lịch" className="mt-3 flex flex-wrap items-center gap-x-4 text-sm">
+                <span className="text-slate-600">Xem nhanh</span>
+                {[['VF3', '/xe/vf3'], ['VF5','/xe/vinfast-vf5'], ['VF6','/xe/vinfast-vf6'], ['Limo Green','/xe/vinfast-limo-green-2025'], ['Carnival','/xe/kia-carnival']].map(([name, href]) =>
+                  <Link className="inline-flex min-h-11 items-center font-bold text-brand-700 hover:underline" key={href} to={pricingRowHref(href)}>{name}</Link>)}
+              </nav>
               {/* Trust + Zalo */}
               <div className="mt-4 pt-4 border-t border-gray-100 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
                 <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-gray-500">
                   <CheckCircle2 className="w-3.5 h-3.5 text-brand-500" />
-                  Giá thuê theo lịch, phí giao nhận ở trang xe
+                  Xem tổng dự kiến trước khi gửi yêu cầu
                 </span>
                 <a
                   href={ZALO_LINK}
@@ -892,8 +895,7 @@ export default function Home() {
                     {quickFromTime} {formatShortDate(quickFromDate)} → {quickToTime} {formatShortDate(quickToDate)}
                   </p>
                   <p className="text-xs text-gray-500 mt-0.5">
-                    Thời gian thuê:{' '}
-                    <span className="font-bold text-brand-600">{rentalDays} ngày</span>
+                    <span className="font-bold text-brand-600">{rentalDays > 0 ? formatRentalBillingDays(rentalDays) : 'Chọn lịch thuê tối thiểu 4 giờ'}</span>
                   </p>
                 </div>
                 <button
@@ -1007,7 +1009,7 @@ export default function Home() {
             {priorityCommercialLinks.map((item) => (
               <Link
                 key={item.href}
-                to={item.href}
+                to={pricingRowHref(item.href)}
                 className="inline-flex items-center gap-2 rounded-full border border-gray-200 bg-white px-4 py-2.5 text-sm font-bold text-gray-700 hover:border-brand-200 hover:text-brand-700"
               >
                 {item.label}

@@ -94,6 +94,7 @@ export default function HandoverChecklist() {
           </figure>
           <div className="flex flex-wrap gap-x-6 gap-y-3 text-sm font-semibold text-brand-700 underline underline-offset-4 sm:col-span-2">
             <a href="/blog/can-chup-nhung-gi-khi-nhan-xe-tu-lai">Cách chụp ảnh lúc nhận xe</a>
+            <a href="/tai-lieu/mau-bien-ban-ban-giao-oto-tu-lai">Tải mẫu biên bản Word hoặc PDF</a>
             <a href="/blog/bien-ban-ban-giao-xe-thue-can-co-gi">Nội dung biên bản bàn giao</a>
           </div>
         </section>

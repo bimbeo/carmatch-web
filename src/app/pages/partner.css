@@ -79,3 +79,80 @@
 .hero-actions .btn:first-child{max-width:390px;line-height:1.35}
 @media(max-width:900px){.partner-preview-root .hero-grid{grid-template-columns:1fr;gap:34px}.partner-preview-root .hero-media{width:min(720px,100%);margin-inline:auto;height:420px}.partner-preview-root .hero h1{max-width:720px}.partner-preview-root .hero .intro{max-width:700px}}
 @media(max-width:760px){.partner-preview-root .hero h1{font-size:clamp(38px,11.5vw,50px);line-height:1.06;letter-spacing:-.058em}.partner-preview-root .hero-media{height:330px}.partner-preview-root .hero-float{bottom:8px;right:0;max-width:52%}.form-panel .fields{grid-template-columns:1fr}.section-cta{align-items:stretch;flex-direction:column;padding:18px}.section-cta .btn{width:100%}.mobile-cta{transition:opacity .2s ease,transform .2s ease}.mobile-cta.is-hidden{opacity:0;pointer-events:none;transform:translateY(110%)}}
+
+/* Owner income and cost comparison */
+#thu-nhap {padding-block: clamp(36px, 5vw, 68px)}
+#thu-nhap .heading {max-width: 24ch; text-wrap: balance}
+#thu-nhap .calc-grid {align-items: start; margin-top: 22px}
+#thu-nhap .fields {grid-template-columns: repeat(2,minmax(0,1fr)); margin-top: 16px; align-items:start}
+#thu-nhap .field, #thu-nhap .calc-grid > *, #thu-nhap input, #thu-nhap select {min-width:0}
+#thu-nhap .field small, #thu-nhap .note {color:#4a655d; font-size:13px; line-height:1.5}
+#thu-nhap .field input:not([type=checkbox]), #thu-nhap .field select {font-size:16px; padding:10px}
+#thu-nhap .loan-toggle input {flex:0 0 20px; width:20px; min-height:20px}
+#thu-nhap input[aria-invalid=true] {border-color:#bb4728}
+#thu-nhap .field .loan-toggle {margin-top: 8px}
+#thu-nhap .calc-card h3 {font-size:19px; border-top:1px solid var(--line); margin:20px 0 0; padding-top:18px}
+.income-modes {display:grid; grid-template-columns: 1fr 1fr; background:#eff4f1; padding:4px; gap:5px; border-radius:14px; margin-bottom:12px}
+.income-modes button {font-size:14px; font-weight:750; min-height:44px; border-radius:11px; background:transparent; color:var(--green); border:0}
+.income-modes button[aria-pressed=true] {background:var(--green); color:white}
+#thu-nhap .mini-quick {min-height:36px; font-size:12px}
+#thu-nhap .money-display {font-variant-numeric:tabular-nums; line-height:1.25}
+#thu-nhap .result-card {position:static}
+#thu-nhap .result-top {padding:22px 24px}
+#thu-nhap .result-top .tag {color:var(--mint); letter-spacing:.08em}
+#thu-nhap .result-top h3 {font-size:16px; margin:9px 0 4px; color:white}
+#thu-nhap .result-top p {color:#dae6ef; margin-top:5px}
+.income-total {display:block; font-size:clamp(27px,3vw,40px); line-height:1.2; letter-spacing:-.04em; overflow-wrap:anywhere}
+#thu-nhap .result-body, .income-actions {padding:12px 24px 18px}
+#thu-nhap .metric-line {padding-block:8px; align-items:baseline; gap:8px; font-size:14px}
+#thu-nhap .metric-line b {flex-shrink:0}
+#thu-nhap .break-even {margin:14px 0; background:#eff8f2; border:0}
+#thu-nhap .break-even h3 {font-size:17px; margin-bottom:6px; color:var(--green)}
+#incomeResult:not(:has(.result-top)) {padding:24px; color:#9d3519; font-weight:700}
+.income-scenarios {width:100%; border-spacing:0; font-size:14px; font-variant-numeric: tabular-nums; margin:16px 0}
+.income-scenarios caption {font-weight:750; text-align:left; font-size:16px; padding-bottom:8px}
+.income-scenarios th, .income-scenarios td {text-align:right; padding:7px 5px; border-bottom:1px solid var(--line)}
+.income-scenarios th:first-child {text-align:left}
+.income-scenarios .chosen {color:#085a48; background:#def4ec; font-weight:750}
+.income-actions {border-top:1px solid var(--line)}
+.income-actions .loan-toggle {font-size:14px}
+.income-actions .btn {margin-top:10px; padding:12px; min-height:44px; line-height:1.35; text-align:center}
+.income-actions > div {display:flex; gap:10px; flex-wrap:wrap}
+.income-actions > div .btn {flex:1 1 auto; font-size:13px}
+.income-help {max-width:830px; margin:24px auto 0; line-height:1.6}
+.income-help details {padding:14px 0; border-bottom:1px solid #c4d9ce}
+.income-help summary {cursor:pointer; font-weight:700}
+.income-help p {margin-top:8px}
+.income-help a {display:block; font-weight:700; color:#095744; text-decoration:underline; text-underline-offset:3px; padding-top:16px}
+#calcCarryoverText {white-space:pre-line; overflow-wrap:anywhere}
+#thu-nhap .income-jump {display:none}
+@media(max-width:920px) {
+  #thu-nhap .calc-grid {grid-template-columns:minmax(0,1fr);gap:16px}
+  #thu-nhap .income-jump {display:flex; margin-top:18px}
+  #thu-nhap .result-top, #thu-nhap .calc-card, #thu-nhap .result-body, .income-actions {padding:16px}
+  #thu-nhap .mini-quick {padding:4px 8px; min-height:40px}
+  #thu-nhap .fields {gap:12px}
+  #thu-nhap .quick-row {gap:5px}
+  #thu-nhap .metric-line {flex-wrap:wrap; font-size:13px}
+  .income-scenarios {font-size:13px; overflow-wrap:anywhere}
+  .income-scenarios th, .income-scenarios td {padding:7px 2px}
+}
+@media(max-width:540px) {
+  #thu-nhap .field label {display:flex;align-items:end;min-height:39px;line-height:1.35}
+  #thu-nhap .field.wide label {min-height:0}
+  #thu-nhap .field .loan-toggle {align-items:center}
+  #thu-nhap .field small {font-size:12px}
+  #thu-nhap .mini-quick {flex:auto; padding-inline:4px}
+  #thu-nhap .income-actions .btn {font-size:13px}
+  #thu-nhap .income-modes button {font-size:13px}
+}
+@media(max-width:365px) {
+  .income-scenarios {font-size:12px}
+  #thu-nhap .fields {gap:9px}
+  #thu-nhap .income-modes button {font-size:12px}
+  #thu-nhap .field label {font-size:12px}
+}
+#incomeError {margin-top:14px; font-size:14px; font-weight:700; color:#993b22}
+#thu-nhap input[aria-invalid=true] {outline:2px solid #bb4728}
+.partner-preview-root #thu-nhap .heading, .partner-preview-root #thu-nhap .income-total {letter-spacing:-.025em}
+.partner-preview-root .mobile-cta a {font-size:clamp(13px,3.9vw,16px)}

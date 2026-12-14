@@ -36,7 +36,8 @@ export function useServiceQuote() {
     setPending(true);
     setFailed(false);
     const airport = 'airport_transfer' in payload;
-    const properties = airport ? { direction: payload.airport_transfer.direction } : { customer_type: 'business', scenario: 'fleet' };
+    const properties = airport ? { direction: payload.airport_transfer.direction }
+      : { customer_type: payload.customer_type, scenario: payload.scenario };
     try {
       const identity = JSON.stringify(airport ? { ...payload.airport_transfer, attribution: undefined } : payload);
       if (last.current?.identity !== identity) last.current = { identity, key: crypto.randomUUID() };

@@ -1,5 +1,17 @@
 export const AIRPORT_PATH = '/xe-san-bay-noi-bai';
 export const AIRPORT_EN_PATH = '/en/hanoi-airport-transfer';
+export const NINH_BINH_EN_PATH = '/en/noi-bai-airport-to-ninh-binh-private-transfer';
+export const AIRPORT_QUOTE_PATHS = [AIRPORT_PATH, AIRPORT_EN_PATH, NINH_BINH_EN_PATH];
+
+const languagePairs = [
+  { vi: AIRPORT_PATH, en: AIRPORT_EN_PATH },
+  { vi: '/xe-noi-bai-ninh-binh', en: NINH_BINH_EN_PATH },
+];
+
+export function airportLanguages(path) {
+  return languagePairs.find(pair => path === pair.vi || path === pair.en);
+}
+
 export const AIRPORT_SERVICE = 'airport_transfer';
 export const AIRPORT_TIME_ZONE = 'Asia/Ho_Chi_Minh';
 export const AIRPORT_WEB_EVENTS = [

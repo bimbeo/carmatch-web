@@ -35,8 +35,10 @@ function preloadPrerenderedRoute(pathname = window.location.pathname): Promise<u
 
   if (document.getElementById('root')?.dataset.prerendered === 'driver-service') return import('./app/pages/DriverService')
   if (normalizedPathname === '/en/hanoi-airport-transfer') return import('./app/pages/HanoiAirportTransfer')
+  if (normalizedPathname.startsWith('/en/')) return import('./app/pages/InternationalRental')
   if (normalizedPathname === '/thue-xe-thang-cho-doanh-nghiep-ha-noi') return import('./app/pages/BusinessMonthly')
   if (normalizedPathname === '/tai-lieu/checklist-nhan-tra-xe-tu-lai') return import('./app/pages/HandoverChecklist')
+  if (normalizedPathname.startsWith('/tai-lieu/')) return import('./app/pages/RentalResources')
   if (document.getElementById('root')?.dataset.prerendered === 'rental-planner') return import('./app/pages/RentalPlanner')
   if (localRentalAreas.some(({ path }) => path === normalizedPathname)) return import('./app/pages/LocalRental')
   if (normalizedPathname === '/xe') return import('./app/pages/Fleet')

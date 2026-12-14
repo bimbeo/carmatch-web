@@ -15,6 +15,34 @@ const vf5 = ['vinfast-vf5-2024', 'VF 5 2024', 'Điện'];
 const limo = ['vinfast-limo-green-2025', 'Limo Green', 'Điện'];
 
 export const familyGuides = {
+  'thue-xe-tu-lai-quoc-khanh-2-9-ha-noi': {
+    heading: 'So giá xe dịp 2/9', days: 2, cars: [raize, xpander], season: 'september', delivery: true,
+  },
+  'thue-xe-tu-lai-tet-duong-lich-ha-noi': {
+    heading: 'Xem giá thuê xe dịp 1/1', days: 1, cars: [mazda, raize, xpander], season: 'january',
+  },
+  'thue-xe-tu-lai-di-le-dau-nam-tu-ha-noi': {
+    heading: 'So giờ nhận xe đi lễ', days: 1, cars: [raize, xpander, ['kia-carnival', 'Kia Carnival', 'Dầu']], season: 'pilgrimage',
+  },
+  'thue-xe-tu-lai-du-lich-he-gia-dinh': {
+    heading: 'So xe 7 chỗ đi biển', days: 2, cars: [xpander, limo, ['kia-carnival', 'Kia Carnival', 'Dầu']],
+    season: 'summer', luggage: [65, 42, 26],
+  },
+  'dat-xe-ma-mau-da-chon-khong-con': {
+    heading: 'So giá hai xe cho cùng lịch', days: 2, cars: [mazda, raize], fuel: [540, 7.5], sharedFuel: true,
+  },
+  'thue-xe-tu-lai-nhan-tra-xang-the-nao': {
+    heading: 'Tính tiền thuê và dự trù xăng', days: 1, cars: [mazda, xpander], fuel: [180, 7], sharedFuel: true,
+  },
+  'phi-ve-sinh-xe-tu-lai-tinh-khi-nao': {
+    heading: 'So giá xe cho chuyến đi biển', days: 2, cars: [mazda, xpander],
+  },
+  'de-quen-do-tren-xe-thue-tu-lai': {
+    heading: 'Xem xe cho chuyến đi tiếp theo', days: 1, cars: [xpander, ['kia-carnival', 'Kia Carnival', 'Dầu']],
+  },
+  'bao-hiem-xe-thue-chi-tra-nhung-gi': {
+    heading: 'Chọn xe để hỏi về bảo hiểm', days: 2, cars: [raize, xpander],
+  },
   'nen-thue-xe-tu-lai-hay-xe-co-tai-xe-taxi-xe-cong-nghe': {
     heading: 'So giá tự lái cho nhóm 5 người', days: 1, cars: [xpander, limo, ['kia-carnival', 'Kia Carnival', 'Dầu']],
   },
@@ -84,7 +112,7 @@ function hourOptions(selected) {
     .map(h => `<option value="${h}"${h === selected ? ' selected' : ''}>${h}h</option>`).join('');
 }
 
-function tripExample({ luggage, fuel, battery }) {
+function tripExample({ luggage, fuel, battery, sharedFuel }) {
   let title, fields, note;
   if (luggage) {
     title = 'Hai vali đặt nằm cần bao nhiêu chỗ?';
@@ -93,13 +121,15 @@ function tripExample({ luggage, fuel, battery }) {
   } else if (fuel) {
     title = 'Dự trù tiền xăng và km vượt';
     fields = [['Cả chuyến (km)', fuel[0], 9999], ['Lít/100 km', fuel[1], 99, 0.1], ['Giá xăng (đ/lít)', 22000, 99999]];
-    note = 'Thay số ví dụ theo xe và tuyến bạn đi. Chưa gồm phí đường và đỗ xe. Tiền cọc chỉ tính trên giá thuê.';
+    note = sharedFuel
+      ? 'Tạm tính cùng mức tiêu thụ cho hai xe. Bạn có thể chỉnh tiền xăng từng xe ở bảng so sánh. Chưa gồm phí đường và đỗ xe.'
+      : 'Thay số ví dụ theo xe và tuyến bạn đi. Chưa gồm phí đường và đỗ xe. Tiền cọc chỉ tính trên giá thuê.';
   } else if (battery) {
     title = 'Cần sạc thêm bao nhiêu pin?';
     fields = [['Cả chuyến (km)', 100, 9999], ['Pin khi nhận (%)', 80, 100], ['Pin hao mỗi 10 km (%)', 5, 100, 0.1], ['Pin muốn còn (%)', 20, 100]];
     note = 'Thay số ví dụ bằng mức hao pin thực tế của xe và mức cần có khi về. Nếu cần trả xe với nhiều pin hơn, nhập mức đã hẹn.';
   } else return '';
-  return `<details data-example="${luggage ? 'bags' : fuel ? 'fuel' : 'battery'}">
+  return `<details${sharedFuel ? ' data-shared-fuel' : ''} data-example="${luggage ? 'bags' : fuel ? 'fuel' : 'battery'}">
     <summary>${title}</summary>
     <div class="bay-size">${fields.map(([label, value, max = 300, step = 1]) =>
       `<label>${label}<input type="number" min="${step}" max="${max}" step="${step}" inputmode="${step < 1 ? 'decimal' : 'numeric'}" value="${value}" required></label>`).join('')}</div>
@@ -113,27 +143,29 @@ function tripExample({ luggage, fuel, battery }) {
 
 export function familyForm(slug) {
   if (!Object.hasOwn(familyGuides, slug)) return '';
-  const { heading, cars, days, parking, ev, hotel } = familyGuides[slug];
-  return `<cm-trip-guide class="rental-price-guide family-guide" data-tool="family" data-days="${days}" id="lich-thue">
+  const { heading, cars, days, parking, ev, hotel, season, delivery } = familyGuides[slug];
+  const handover = hotel || delivery;
+  return `<cm-trip-guide class="rental-price-guide family-guide" data-tool="family" data-days="${days}"${season ? ` data-season="${season}"` : ''} id="lich-thue">
     <h2>${heading}</h2>
     <form hidden>
+      ${season ? '<div data-presets role="group" aria-label="Lịch tham khảo"></div>' : ''}
       ${ev ? electricExample(ev) : ''}
       <label>Ngày nhận<input type="date" name="from" required></label>
       <label>Giờ nhận<select name="pickupHour">${hourOptions(8)}</select></label>
       <label>Ngày trả<input type="date" name="to" required></label>
       <label>Giờ trả<select name="returnHour">${hourOptions(20)}</select></label>
-      ${hotel ? `<label class="hotel-option">Giao nhận tại khách sạn
+      ${handover ? `<label class="hotel-option">${hotel ? 'Giao nhận tại khách sạn' : 'Cách nhận và trả xe'}
         <select name="handover">
-          <option value="pickup">Chỉ giao đến khách sạn</option>
-          <option value="return">Chỉ nhận lại tại khách sạn</option>
+          <option value="pickup">${hotel ? 'Chỉ giao đến khách sạn' : 'Chỉ giao xe tận nơi'}</option>
+          <option value="return">${hotel ? 'Chỉ nhận lại tại khách sạn' : 'Chỉ nhận lại xe tận nơi'}</option>
           <option value="roundtrip">Giao nhận hai chiều</option>
-          <option value="self">Tự nhận và trả tại điểm</option>
+          <option value="self"${delivery ? ' selected' : ''}>Tự nhận và trả tại điểm</option>
         </select>
       </label>
       <label class="hotel-option"><span data-point-label>Điểm bạn tự trả xe</span>
         <select name="point">${BOOKING_PICKUP_LOCATIONS.map(loc => `<option value="${loc.id}">${loc.name}${loc.id === 'ocean-park' ? ' · Gia Lâm' : ''}</option>`).join('')}</select>
       </label>` : ''}
-      <fieldset><legend>Chọn xe · ${hotel ? 'Tổng gồm phí giao nhận dự kiến' : 'Tổng tiền thuê dự kiến'}</legend>
+      <fieldset><legend>Chọn xe · ${handover ? 'Tổng gồm phí giao nhận dự kiến' : 'Tổng tiền thuê dự kiến'}</legend>
         ${cars.map(([slug, name, fuel, length, width, height], i) => `
           <label class="family-car">
             <input type="radio" name="car" value="${slug}" data-name="${name}" ${i === 0 ? 'checked' : ''}
@@ -153,10 +185,11 @@ export function familyForm(slug) {
       </details>` : ''}
       ${ev ? '' : tripExample(familyGuides[slug])}
       <output aria-live="polite"></output>
+      ${season ? '<div data-windows role="group" aria-label="Chọn gói lễ theo ngày nhận và trả" hidden></div>' : ''}
       <a class="family-book" data-blog-action="family_book" href="/xe">Xem xe và đặt</a>
       <div data-compare>${cars.map(([slug, name]) => `<a data-other="${slug}" data-blog-action="family_compare" href="/cong-cu/tinh-chi-phi-thue-xe-tu-lai">So với ${name} →</a>`).join('')}</div>
     </form>
-    <p>${hotel ? 'Nhập địa chỉ ở bước đặt xe. Car Match xác nhận lịch, chỗ dừng và phí trước khi giao.' : 'Tự nhận và trả xe tại điểm hẹn. Kiểm tra lịch trống và phí giao tận nơi trên trang xe.'}</p>
+    <p>${season ? (delivery ? 'Nhập địa chỉ giao tận nơi ở bước đặt xe. ' : '') + 'Lịch mẫu có thể thay đổi. Kiểm tra xe trống và xác nhận giá, phụ phí trước khi cọc.' : hotel ? 'Nhập địa chỉ ở bước đặt xe. Car Match xác nhận lịch, chỗ dừng và phí trước khi giao.' : 'Tự nhận và trả xe tại điểm hẹn. Kiểm tra lịch trống và phí giao tận nơi trên trang xe.'}</p>
     <a data-fallback href="/xe">Chọn xe và xem giá theo lịch →</a>
   </cm-trip-guide>`;
 }

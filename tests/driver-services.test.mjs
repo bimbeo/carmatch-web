@@ -17,15 +17,15 @@ const fee = driverFeePost(site);
 const comparison = { slug: { current: 'nen-thue-xe-tu-lai-hay-xe-co-tai-xe-taxi-xe-cong-nghe' }, publishedAt: '2026-06-21' };
 const now = new Date('2026-12-13T15:00:00+07:00');
 
-test('two guides and three distinct services have an answer and contextual links', () => {
+test('two guides and eight distinct services have an answer and contextual links', () => {
   const paths = [fee, comparison].map(post => '/blog/' + post.slug.current).concat(services.map(s => s.path));
-  assert.equal(new Set(paths).size, 5);
+  assert.equal(new Set(paths).size, 10);
   for (const path of paths) {
     const matches = geoPriorityPages.filter(item => item.path === path);
     assert.equal(matches.length, 1);
     assert.ok(matches[0].internalLinks.length >= 2 && matches[0].directAnswer);
   }
-  assert.equal(new Set(services.map(s => s.image)).size, 3);
+  assert.equal(new Set(services.map(s => s.image)).size, 8);
   for (const page of services) {
     assert.ok(page.title && page.description.length <= 160 && page.faq.length >= 2);
     assert.match(sanitizeBlogHtml(fee.bodyHtml), new RegExp(page.path));

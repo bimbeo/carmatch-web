@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router';
-import { ArrowRight, BatteryCharging, CalendarCheck2, CheckCircle2, ExternalLink, MapPin, MessageCircle, Phone, PlugZap, Route, ShieldCheck, Users, WalletCards } from 'lucide-react';
+import { Link, useSearchParams } from 'react-router';
+import { useDailyRates } from '@/hooks/useDailyRates';
+import { modelFamily, rentalPages, scheduledOffer } from '@/lib/rentalDiscovery';
+import { ArrowRight, BatteryCharging, CalendarCheck2, ExternalLink, MapPin, MessageCircle, Phone, PlugZap, Route, ShieldCheck, Users, WalletCards } from 'lucide-react';
 import { useVehicles } from '@/hooks/useVehicles';
 import { cars as fallbackCars, formatPrice, type Car as CarModel } from '@/data/cars';
 import { EV_FAMILIES, evFamilyFromCar, exactSpecForCar } from '@/data/evVehicleSpecs';
@@ -80,25 +82,35 @@ function pickRepresentativeCars(cars: CarModel[]) {
 
 export default function ElectricRental() {
   useSEO({
-    title: 'Thuê Xe Điện Tự Lái Hà Nội | Car Match',
-    description: 'Khám phá xe điện VinFast tại Hà Nội, so sánh pin và phiên bản, lập kế hoạch chuyến đi, kiểm tra lịch và gửi yêu cầu thuê ngay trên Car Match.',
+    ...rentalPages['/thue-xe-dien-ha-noi'],
     canonical: 'https://www.carmatch.vn/thue-xe-dien-ha-noi',
   });
 
   const { cars } = useVehicles();
   const availableCatalog = cars.length > 0 ? cars : fallbackCars;
-  const electricCars = useMemo(() => availableCatalog.filter((car) => car.fuel === 'Điện' && car.price > 0).sort((a, b) => a.price - b.price), [availableCatalog]);
-  const bookableCars = useMemo(() => electricCars.filter((car) => car.available !== false), [electricCars]);
-  const showroomCars = useMemo(() => pickRepresentativeCars(bookableCars), [bookableCars]);
-  const initialCar = bookableCars.find((car) => evFamilyFromCar(car) === 'VF5') ?? bookableCars[0] ?? electricCars[0] ?? fallbackCars[0];
+  const electricCars = useMemo(() => availableCatalog
+    .filter((car) => car.fuel === 'Điện' && car.price > 0 && car.available && !modelFamily(car.slug))
+    .sort((a, b) => a.price - b.price), [availableCatalog]);
+  const showroomCars = useMemo(() => pickRepresentativeCars(electricCars), [electricCars]);
+  const initialCar = electricCars.find((car) => evFamilyFromCar(car) === 'VF5') ?? electricCars[0] ?? fallbackCars[0];
   const [selectedVehicleId, setSelectedVehicleId] = useState(initialCar.id);
   const [bookingOpenRequest, setBookingOpenRequest] = useState<BookingOpenRequest | null>(null);
   const [bookingSummary, setBookingSummary] = useState<BookingSummary | null>(null);
   const [tripPlanSummary, setTripPlanSummary] = useState('');
   const [showroomImageIndex, setShowroomImageIndex] = useState(0);
-  const selectedCar = bookableCars.find((car) => car.id === selectedVehicleId) ?? bookableCars[0] ?? initialCar;
+  const selectedCar = electricCars.find((car) => car.id === selectedVehicleId) ?? electricCars[0] ?? initialCar;
   const selectedSpec = exactSpecForCar(selectedCar);
   const selectedImages = selectedCar.images?.slice(0, 4) ?? [];
+  const [params] = useSearchParams();
+  const {rules, failed} = useDailyRates();
+  const comparisons = showroomCars.map(representative => {
+    const car = evFamilyFromCar(representative) === evFamilyFromCar(selectedCar) ? selectedCar : representative;
+    const offer = bookingSummary?.valid ? scheduledOffer(car, bookingSummary, {
+      mode: bookingSummary.deliveryMode, direction: bookingSummary.deliveryDirection, point: bookingSummary.selectedLocationId,
+    }, rules, params) : null;
+    return { car, offer };
+  });
+  const schedule = comparisons[0]?.offer?.query;
   const startingPrice = electricCars.length > 0 ? Math.min(...electricCars.map((car) => car.price)) : null;
   const zaloHref = `${ZALO_LINK}?text=${encodeURIComponent('Tôi muốn thuê xe điện tự lái tại Hà Nội. Nhờ Car Match kiểm tra mẫu xe và lịch phù hợp.')}`;
 
@@ -113,6 +125,16 @@ export default function ElectricRental() {
     requestAnimationFrame(() => document.getElementById('reserve')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
   };
 
+  if (!electricCars.length) return <>
+    <Navbar />
+    <main id="main-content" className="mx-auto max-w-4xl px-4 py-32">
+      <h1 className="text-3xl font-bold">Thuê xe điện tự lái tại Hà Nội</h1>
+      <p className="my-4">Chưa có xe điện niêm yết giá. Vui lòng kiểm tra lại danh mục xe.</p>
+      <Link className="font-bold underline" to="/xe">Xem xe theo lịch</Link>
+    </main>
+    <Footer />
+  </>;
+
   return (
     <div className="min-h-screen bg-[#f8f6ef] pb-28 text-slate-950 sm:pb-0">
       <Navbar />
@@ -123,8 +145,8 @@ export default function ElectricRental() {
           <div className="relative mx-auto grid min-h-[640px] max-w-7xl items-center gap-10 px-4 py-20 sm:px-6 lg:grid-cols-[1.05fr_0.95fr] lg:px-8">
             <div className="max-w-3xl">
               <p className="text-xs font-black uppercase tracking-[0.25em] text-emerald-300">Car Match / Khám phá xe điện</p>
-              <h1 aria-label="Thuê xe điện tự lái tại Hà Nội" className="mt-5 text-5xl font-black tracking-[-0.04em] sm:text-6xl lg:text-7xl">Thuê xe điện<br /><span className="text-emerald-300">tự lái tại Hà Nội.</span></h1>
-              <p className="mt-7 max-w-2xl text-lg leading-8 text-slate-300">Khám phá VF3–VF8 và Limo Green, so sánh phiên bản, lập kế hoạch pin–sạc, kiểm tra lịch và gửi yêu cầu thuê ngay trên trang.</p>
+              <h1 aria-label="Thuê xe điện tự lái tại Hà Nội" className="mt-5 text-5xl font-black tracking-[-0.04em] sm:text-6xl lg:text-7xl">Thuê xe điện{' '}<br /><span className="text-emerald-300">tự lái tại Hà Nội.</span></h1>
+              <p className="mt-7 max-w-2xl text-lg leading-8 text-slate-300">So giá xe 4–7 chỗ cùng ngày giờ nhận trả. Xem hạn mức km, kiểm tra chỗ ngồi và lên kế hoạch sạc trước khi đặt.</p>
               <div className="mt-9 flex flex-col gap-3 sm:flex-row">
                 <a href="#fleet" onClick={() => trackCtaClick('electric_v5_explore', { target_path: '#fleet' })} className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-emerald-300 px-6 font-black text-slate-950 hover:bg-emerald-200">Chọn xe & xem lịch <ArrowRight className="h-4 w-4" /></a>
                 <a href="#route-planner" className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-white/20 bg-white/10 px-6 font-black text-white hover:bg-white/15">Tìm hiểu pin & sạc <BatteryCharging className="h-4 w-4" /></a>
@@ -173,15 +195,44 @@ export default function ElectricRental() {
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <p className="text-xs font-black uppercase tracking-[0.22em] text-emerald-700">02 / Chọn lịch và chi phí</p>
             <div className="mt-4 grid gap-8 lg:grid-cols-[0.68fr_1.32fr] lg:items-start">
-              <div className="lg:sticky lg:top-24"><h2 className="text-4xl font-black tracking-tight sm:text-5xl">Chọn lịch thuê.<br />Tự tin trước khi đặt.</h2><p className="mt-4 leading-7 text-slate-600">Chọn ngày giờ, điểm nhận xe và xem chi phí dự kiến trước khi gửi yêu cầu thuê.</p><div className="mt-6 overflow-hidden rounded-3xl border border-slate-200 bg-[#f8f6ef]">{selectedCar.images?.[0] ? <img src={selectedCar.images[0]} alt={`Xe ${selectedCar.name} đang chọn đặt`} className="aspect-[16/9] w-full bg-slate-200 object-contain p-2" loading="lazy" decoding="async" /> : null}<div className="p-4"><strong className="text-xl">{selectedCar.name}</strong><span className="mt-1 block text-sm text-slate-600">{bookingSummary ? `${bookingSummary.pickupDate} ${bookingSummary.pickupHour}:00 → ${bookingSummary.returnDate} ${bookingSummary.returnHour}:00` : `${selectedCar.seats} chỗ · Giá từ ${formatPrice(selectedCar.price)}/ngày`}</span>{tripPlanSummary && <span className="mt-3 flex items-center gap-2 rounded-xl bg-emerald-50 p-3 text-xs font-bold leading-5 text-emerald-900"><Route className="h-4 w-4 flex-none" />Hành trình đã được giữ trong yêu cầu đặt xe.</span>}</div></div><div className="mt-5 grid gap-3">{[[CalendarCheck2, 'Chọn lịch', 'Chọn ngày, giờ và điểm nhận xe.'], [WalletCards, 'Xem chi phí dự kiến', 'Giá và phụ phí được đối chiếu theo lựa chọn.'], [CheckCircle2, 'Gửi yêu cầu', 'Car Match kiểm tra lịch trước khi xác nhận cọc.']].map(([Icon, title, note], index) => <div key={String(title)} className="flex items-start gap-3 rounded-2xl border border-slate-200 bg-white p-4"><span className="flex h-9 w-9 flex-none items-center justify-center rounded-full bg-emerald-100 text-emerald-800"><Icon className="h-4 w-4" /></span><div><span className="text-[10px] font-black uppercase tracking-wider text-emerald-700">Bước {index + 1}</span><strong className="block">{String(title)}</strong><p className="mt-1 text-xs leading-5 text-slate-500">{String(note)}</p></div></div>)}</div></div>
-              <div className="min-w-0"><BookingWidget basePrice={selectedCar.price} carName={selectedCar.name} carSlug={selectedCar.slug} priceMonth={selectedCar.priceMonth} vehicleId={selectedCar.id} kmPerDay={selectedCar.kmPerDay} kmSurcharge={selectedCar.kmSurcharge} relatedCars={bookableCars.filter((car) => car.id !== selectedCar.id).slice(0, 3).map((car) => ({ slug: car.slug, name: car.name, price: car.price }))} externalOpenRequest={bookingOpenRequest} onBookingSummaryChange={setBookingSummary} onBookingSubmitted={({ bookingRef, requiresConfirmation }) => { if (typeof window !== 'undefined') sessionStorage.setItem('carmatch_ev_booking_ref', bookingRef); trackEvent('booking_request_success', { vehicle_id: selectedCar.id, booking_ref: bookingRef, requires_confirmation: requiresConfirmation }); }} /></div>
+              <div className="lg:sticky lg:top-24">
+                <h2 className="text-3xl font-black tracking-tight">So giá cùng lịch thuê</h2>
+                <p className="mt-3 text-sm leading-6 text-slate-600">
+                  {schedule && bookingSummary
+                    ? `${bookingSummary.pickupHour}h ngày ${bookingSummary.pickupDate.split('-').reverse().join('/')} đến ${bookingSummary.returnHour}h ngày ${bookingSummary.returnDate.split('-').reverse().join('/')}. Tổng tạm tính gồm phí giao nhận đã chọn, chưa trừ ưu đãi.`
+                    : 'Chọn ngày giờ nhận và trả xe để so tổng chi phí. Giá theo ngày dưới đây là giá cơ bản.'}
+                </p>
+                <p className="mt-2 text-sm font-bold">Đang chọn {selectedCar.name}</p>
+                {tripPlanSummary && <span className="mt-3 flex items-center gap-2 rounded-xl bg-emerald-50 p-3 text-xs font-bold leading-5 text-emerald-900"><Route className="h-4 w-4 flex-none" />Hành trình đã được giữ trong yêu cầu đặt xe.</span>}
+                <div className="mt-4 divide-y divide-slate-100 overflow-hidden rounded-2xl border border-slate-200 bg-white">
+                  {comparisons.map(({car, offer}) => (
+                    <Link key={car.slug} to={offer?.href ?? '/xe/' + car.slug}
+                      className="flex flex-wrap items-center justify-between gap-2 p-3 text-sm hover:bg-emerald-50">
+                      <span className="font-bold">{car.name}<span className="block text-xs font-normal text-slate-600">
+                        {car.seats} chỗ{car.kmPerDay ? ` · ${car.kmPerDay} km/ngày` : ''}
+                      </span></span>
+                      <span className="inline-flex items-center gap-1 font-bold text-emerald-800">
+                        {offer?.cost ? formatPrice(offer.cost.total) : !offer ? formatPrice(car.price) + '/ngày'
+                          : offer.restricted ? 'Đổi lịch' : failed ? 'Kiểm tra giá' : 'Đang tính…'}
+                        <ArrowRight className="h-4 w-4" />
+                      </span>
+                    </Link>
+                  ))}
+                </div>
+                <Link className="mt-2 inline-flex min-h-11 items-center text-sm font-bold text-emerald-800 underline" to={'/cong-cu/du-toan-pin-xe-dien-di-tinh' + (schedule ? '?' + schedule : '')}>Tính pin và số lần sạc cho chuyến đi →</Link>
+                <p className="mt-3 text-sm text-slate-600">Mở từng xe để kiểm tra lịch trống. So thêm các phiên bản
+                  {' '}<Link className="font-bold underline" to={'/xe/vf3' + (schedule ? '?' + schedule : '')}>VF3</Link> và
+                  {' '}<Link className="font-bold underline" to={'/xe/vinfast-vf5' + (schedule ? '?' + schedule : '')}>VF5</Link>.
+                </p>
+              </div>
+              <div className="min-w-0"><BookingWidget basePrice={selectedCar.price} carName={selectedCar.name} carSlug={selectedCar.slug} priceMonth={selectedCar.priceMonth} vehicleId={selectedCar.id} kmPerDay={selectedCar.kmPerDay} kmSurcharge={selectedCar.kmSurcharge} relatedCars={electricCars.filter((car) => car.id !== selectedCar.id).slice(0, 3).map((car) => ({ slug: car.slug, name: car.name, price: car.price }))} externalOpenRequest={bookingOpenRequest} onBookingSummaryChange={setBookingSummary} onBookingSubmitted={({ bookingRef, requiresConfirmation }) => { if (typeof window !== 'undefined') sessionStorage.setItem('carmatch_ev_booking_ref', bookingRef); trackEvent('booking_request_success', { vehicle_id: selectedCar.id, booking_ref: bookingRef, requires_confirmation: requiresConfirmation }); }} /></div>
             </div>
           </div>
         </section>
 
-        <EvRecommendationQuiz cars={bookableCars} onSelect={chooseForBooking} />
-        <EvVehicleComparison cars={bookableCars} onSelect={chooseForBooking} />
-        <EvRoutePlanner cars={bookableCars} selectedCar={selectedCar} bookingSummary={bookingSummary} onSelect={chooseForBooking} onTripPlanChange={setTripPlanSummary} />
+        <EvRecommendationQuiz cars={electricCars} onSelect={chooseForBooking} />
+        <EvVehicleComparison cars={electricCars} onSelect={chooseForBooking} />
+        <EvRoutePlanner cars={electricCars} selectedCar={selectedCar} bookingSummary={bookingSummary} onSelect={chooseForBooking} onTripPlanChange={setTripPlanSummary} />
 
         <section className="bg-emerald-50 py-16 sm:py-20"><div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8"><div className="grid gap-10 lg:grid-cols-[0.85fr_1.15fr]"><div><p className="text-xs font-black uppercase tracking-[0.22em] text-emerald-700">Chi phí minh bạch</p><h2 className="mt-3 text-4xl font-black tracking-tight">Thuê xe điện cần tính những chi phí gì?</h2><p className="mt-4 leading-7 text-slate-600">Không lấy khoản tiền điện ước tính từ công cụ hành trình để cộng vào giá thuê. Hệ thống đặt xe vẫn là nguồn xác thực cuối cùng về giá và trạng thái yêu cầu.</p></div><div className="grid gap-3 sm:grid-cols-2">{costItems.map(([Icon, title, note]) => <article key={String(title)} className="group rounded-2xl border border-emerald-100 bg-white p-5 transition hover:-translate-y-1 hover:shadow-lg"><span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-800"><Icon className="h-5 w-5" /></span><h3 className="mt-4 font-black">{String(title)}</h3><p className="mt-2 text-sm leading-6 text-slate-600">{String(note)}</p></article>)}</div></div></div></section>
 

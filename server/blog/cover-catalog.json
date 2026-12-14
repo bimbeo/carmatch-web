@@ -1,4 +1,169 @@
 {
+  "thue-xe-thang-nhieu-nguoi-lai": {
+    "file": "giao-ca-xe-thang",
+    "alt": "Hai đồng nghiệp bàn giao chìa khóa và sổ theo dõi xe giữa hai ca",
+    "sources": [{ "title": "Hai đồng nghiệp bàn giao chìa khóa và sổ theo dõi xe giữa hai ca", "artist": "Ban biên tập Car Match" }]
+  },
+  "di-thung-nai-bang-o-to-tu-lai": {
+    "file": "ben-tau-thung-nai",
+    "alt": "Minh họa ô tô trên bờ và tàu rời bến Thung Nai trên hồ Hòa Bình",
+    "sources": [{ "title": "Minh họa ô tô trên bờ và tàu rời bến Thung Nai trên hồ Hòa Bình", "artist": "Ban biên tập Car Match" }]
+  },
+  "thue-xe-tu-lai-di-san-may-mua-lua": {
+    "file": "duong-deo-mua-lua",
+    "alt": "Minh họa đường đèo bên ruộng bậc thang và mây trên núi Tây Bắc",
+    "sources": [{ "title": "Minh họa đường đèo bên ruộng bậc thang và mây trên núi Tây Bắc", "artist": "Ban biên tập Car Match" }]
+  },
+  "xe-tu-lai-4-cho-hay-5-cho": {
+    "file": "bon-hay-nam-cho",
+    "alt": "Sơ đồ hai cách bố trí ghế 2+2 và 2+3 cho gia đình mang hai vali",
+    "sources": [{ "title": "So sánh xe 4 chỗ và 5 chỗ", "artist": "Ban biên tập Car Match" }]
+  },
+  "ban-giao-xe-nhan-roi-cho-thue-quanh-nam": {
+    "file": "lich-ranh-chu-xe",
+    "alt": "Lịch mẫu bốn tuần, mỗi tuần mở ba ngày đầu tuần và giữ cuối tuần cho gia đình",
+    "sources": [{ "title": "Lịch rảnh 12 ngày của chủ xe", "artist": "Ban biên tập Car Match" }]
+  },
+  "thue-xe-tu-lai-quoc-khanh-2-9-ha-noi": {
+    "file": "nghi-le-2-9",
+    "alt": "Minh họa · Cờ đỏ sao vàng bên đường tới những dãy núi đá vôi Ninh Bình",
+    "sources": [
+      {
+        "title": "Cờ đỏ sao vàng bên đường tới những dãy núi đá vôi Ninh Bình",
+        "artist": "Ban biên tập Car Match"
+      }
+    ]
+  },
+  "thue-xe-tu-lai-tet-duong-lich-ha-noi": {
+    "file": "dau-nam-moi",
+    "alt": "Minh họa · Pháo hoa đêm giao thừa bên hồ và tờ lịch ngày 1 tháng 1",
+    "sources": [
+      {
+        "title": "Pháo hoa đêm giao thừa bên hồ và tờ lịch ngày 1 tháng 1",
+        "artist": "Ban biên tập Car Match"
+      }
+    ]
+  },
+  "thue-xe-tu-lai-di-le-dau-nam-tu-ha-noi": {
+    "file": "di-le-dau-xuan",
+    "alt": "Minh họa · Đò trên suối giữa núi và mái chùa mùa xuân",
+    "sources": [
+      {
+        "title": "Đò trên suối giữa núi và mái chùa mùa xuân",
+        "artist": "Ban biên tập Car Match"
+      }
+    ]
+  },
+  "thue-xe-tu-lai-du-lich-he-gia-dinh": {
+    "file": "gia-dinh-di-bien",
+    "alt": "Minh họa · Hai vali và ô che nắng bên bãi biển mùa hè",
+    "sources": [
+      {
+        "title": "Hai vali và ô che nắng bên bãi biển mùa hè",
+        "artist": "Ban biên tập Car Match"
+      }
+    ]
+  },
+  "dat-xe-ma-mau-da-chon-khong-con": {
+    "file": "doi-mau-xe",
+    "alt": "Minh họa · Hai mẫu xe khác nhau và mũi tên đổi xe",
+    "sources": [
+      {
+        "title": "Hai mẫu xe khác nhau và mũi tên đổi xe",
+        "artist": "Ban biên tập Car Match"
+      }
+    ]
+  },
+  "thue-xe-tu-lai-nhan-tra-xang-the-nao": {
+    "file": "vach-xang",
+    "alt": "Minh họa · Đồng hồ xăng hiển thị bốn trên tám vạch",
+    "sources": [
+      {
+        "title": "Đồng hồ xăng hiển thị bốn trên tám vạch",
+        "artist": "Ban biên tập Car Match"
+      }
+    ]
+  },
+  "phi-ve-sinh-xe-tu-lai-tinh-khi-nao": {
+    "file": "ve-sinh-tham",
+    "alt": "Minh họa · Chổi và cát trên thảm sàn xe",
+    "sources": [
+      {
+        "title": "Chổi và cát trên thảm sàn xe",
+        "artist": "Ban biên tập Car Match"
+      }
+    ]
+  },
+  "de-quen-do-tren-xe-thue-tu-lai": {
+    "file": "tui-de-quen",
+    "alt": "Minh họa · Túi xách và chìa khóa để quên ở hàng ghế sau",
+    "sources": [
+      {
+        "title": "Túi xách và chìa khóa để quên ở hàng ghế sau",
+        "artist": "Ban biên tập Car Match"
+      }
+    ]
+  },
+  "chi-phi-thue-xe-tu-lai-di-pu-luong": {
+    "file": "tuyen-pu-luong",
+    "alt": "Minh họa · Ruộng bậc thang và nhà sàn giữa thung lũng Pù Luông",
+    "sources": [
+      {
+        "title": "Ruộng bậc thang và nhà sàn giữa thung lũng Pù Luông",
+        "artist": "Ban biên tập Car Match"
+      }
+    ]
+  },
+  "chi-phi-thue-xe-tu-lai-di-ba-be": {
+    "file": "tuyen-ba-be",
+    "alt": "Minh họa · Thuyền nhỏ trên hồ Ba Bể giữa núi rừng",
+    "sources": [
+      {
+        "title": "Thuyền nhỏ trên hồ Ba Bể giữa núi rừng",
+        "artist": "Ban biên tập Car Match"
+      }
+    ]
+  },
+  "chi-phi-thue-xe-tu-lai-di-thac-ban-gioc": {
+    "file": "tuyen-thac-ban-gioc",
+    "alt": "Minh họa · Các tầng nước thác Bản Giốc đổ xuống mặt sông",
+    "sources": [
+      {
+        "title": "Các tầng nước thác Bản Giốc đổ xuống mặt sông",
+        "artist": "Ban biên tập Car Match"
+      }
+    ]
+  },
+  "chi-phi-thue-xe-tu-lai-di-yen-tu": {
+    "file": "tuyen-yen-tu",
+    "alt": "Minh họa · Mái chùa và hàng tùng trên sườn núi Yên Tử",
+    "sources": [
+      {
+        "title": "Mái chùa và hàng tùng trên sườn núi Yên Tử",
+        "artist": "Ban biên tập Car Match"
+      }
+    ]
+  },
+  "chi-phi-thue-xe-tu-lai-di-do-son": {
+    "file": "tuyen-do-son",
+    "alt": "Minh họa · Đường ven biển Đồ Sơn uốn quanh ngọn đồi",
+    "sources": [
+      {
+        "title": "Đường ven biển Đồ Sơn uốn quanh ngọn đồi",
+        "artist": "Ban biên tập Car Match"
+      }
+    ]
+  },
+  "chi-phi-thue-xe-tu-lai-di-sam-son": {
+    "file": "tuyen-sam-son",
+    "alt": "Minh họa · Bãi cát Sầm Sơn với ô che nắng và sóng biển",
+    "sources": [
+      {
+        "title": "Bãi cát Sầm Sơn với ô che nắng và sóng biển",
+        "artist": "Ban biên tập Car Match"
+      }
+    ]
+  },
   "thue-xe-3-6-12-thang-ha-noi": {
     "file": "so-tay-ky-han-thue",
     "alt": "Minh họa · Lịch nhiều kỳ cạnh các chồng đồng xu mô tả ngân sách thuê xe",

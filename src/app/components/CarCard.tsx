@@ -1,3 +1,4 @@
+import type { scheduledOffer } from '@/lib/rentalDiscovery';
 import { setHandoverParams, type Handover } from '@/lib/rentalHandover';
 import { Link, useLocation } from 'react-router';
 import { ArrowRight, CalendarDays, Fuel, Gauge, Truck, Users, Zap } from 'lucide-react';
@@ -28,6 +29,8 @@ interface CarCardProps {
   mode?: 'standard' | 'listing';
   source?: string;
   rentalRange?: RentalSchedule;
+  offer?: ReturnType<typeof scheduledOffer>;
+  pricingUnavailable?: boolean;
   availabilityChecked?: boolean;
   unavailableForRange?: boolean;
   selectionAction?: {
@@ -85,6 +88,8 @@ export default function CarCard({
   mode = 'standard',
   source = 'vehicle_card',
   rentalRange,
+  offer,
+  pricingUnavailable,
   availabilityChecked = false,
   unavailableForRange = false,
   selectionAction,
@@ -218,7 +223,7 @@ export default function CarCard({
           ) : availabilityChecked && (
             <div className="mt-3 inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700">
               <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-              Còn lịch ngày đã chọn
+              Có thể gửi yêu cầu
             </div>
           )}
 
@@ -230,7 +235,16 @@ export default function CarCard({
                     <span className="text-xl font-semibold tracking-tight text-brand-600">{formatPrice(car.price)}</span>
                     <span className="text-sm font-medium text-slate-500">/ngày</span>
                   </div>
-                  {selectionAction?.estimate ? (
+                  {offer !== undefined ? (
+                    <div className="mt-2 text-sm text-brand-900">
+                      {offer?.cost ? <>
+                        <strong>Tổng dự kiến {formatPrice(offer.cost.total)}</strong>
+                        <p className="mt-0.5 text-xs leading-5 text-slate-600">
+                          {formatRentalBillingDays(offer.cost.billingDays)} · {offer.cost.delivery ? 'Gồm giao nhận ' + formatPrice(offer.cost.delivery) : 'Tự nhận miễn phí'}{offer.cost.holiday ? ' · Đã tính giá lễ' : ''}
+                        </p>
+                      </> : <p className="text-xs text-slate-600">{!offer ? 'Kiểm tra lại ngày và giờ' : offer.restricted ? 'Xem gói lễ trên trang xe' : pricingUnavailable ? 'Kiểm tra giá trên trang xe' : 'Đang tính theo lịch…'}</p>}
+                    </div>
+                  ) : selectionAction?.estimate ? (
                     <div className="mt-2 text-sm text-brand-900">
                       <strong>Tổng dự kiến {formatPrice(selectionAction.estimate.total)}</strong>
                       <p className="text-xs text-slate-600">Giao nhận {formatPrice(selectionAction.estimate.delivery)} · Cọc dự kiến {formatPrice(selectionAction.estimate.deposit)}</p>
@@ -283,7 +297,7 @@ export default function CarCard({
                   className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-brand-600 px-3 text-sm font-semibold text-white transition-colors hover:bg-brand-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 focus-visible:ring-offset-2"
                 >
                   <CalendarDays className="h-4 w-4" />
-                  {unavailableForRange ? 'Đổi lịch' : 'Đặt giữ xe'}
+                  {unavailableForRange || offer === null ? 'Đổi lịch' : 'Xem giá và đặt'}
                 </Link>
               </div>
             )}

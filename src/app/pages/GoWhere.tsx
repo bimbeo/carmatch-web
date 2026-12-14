@@ -794,6 +794,27 @@ export default function GoWhere() {
           </div>
         </section>
 
+        <section className="mx-auto max-w-7xl px-4 pb-10 sm:px-6 lg:px-8" aria-labelledby="trip-costs">
+          <h2 id="trip-costs" className="text-xl font-black tracking-tight sm:text-2xl">Tính tiền xe đi tỉnh từ Hà Nội</h2>
+          <p className="mt-2 text-sm text-slate-600">Chọn tuyến để so tiền thuê, xăng, phí đường và gửi xe theo ngày đi.</p>
+          <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
+            {[
+              ['yen-tu', 'Yên Tử', 'Trong ngày'],
+              ['do-son', 'Đồ Sơn', 'Trong ngày'],
+              ['pu-luong', 'Pù Luông', '2 ngày'],
+              ['ba-be', 'Ba Bể', '2 ngày'],
+              ['thac-ban-gioc', 'Bản Giốc', '3 ngày'],
+              ['sam-son', 'Sầm Sơn', '3 ngày'],
+            ].map(([id, name, duration]) => (
+              <a key={id} href={'/blog/chi-phi-thue-xe-tu-lai-di-' + id}
+                className="flex items-center justify-between rounded-xl border border-slate-200 px-3 py-3 text-sm font-bold text-brand-700 hover:bg-brand-50">
+                <span>{name}<span className="mt-1 block text-xs font-medium text-slate-600">{duration}</span></span>
+                <ChevronRight className="size-4" aria-hidden="true" />
+              </a>
+            ))}
+          </div>
+        </section>
+
         <section className="border-t border-slate-200 bg-[#f4f6fa] py-10 sm:py-16">
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <TravelAssistant pageType="go_where" />

@@ -22,6 +22,16 @@ export const meetingProfiles: Record<string, MeetingProfile | undefined> = {
       { name: 'Ocean Park 3 · The Crown', hint: 'Ghi phân khu, tên đường nội khu và lối vào. Nếu trả ở dãy khác, điền riêng địa chỉ trả xe.' },
     ],
   },
+  'hai-ba-trung': {
+    point: 'times-city',
+    zones: [
+      { name: 'Minh Khai · Hai Bà Trưng', hint: 'Ghim đúng phía đường ô tô vào được, kèm số nhà. Nếu đón người ở địa chỉ khác, chỉ ghi nơi bàn giao xe tại đây.' },
+      { name: 'Imperia Sky Garden', hint: 'Ghi mã tòa và sảnh. Hỏi lễ tân nơi xe ngoài có thể dừng để kiểm tra xe, rồi gửi ghim vị trí.' },
+      { name: 'Hinode City', hint: 'Gửi vị trí ô tô đến được. Nếu lối vào bãi xe và lối tới sảnh khác nhau, ghi rõ bạn đợi ở đâu.' },
+      { name: 'Sun Grand City Ancora', hint: 'Xác nhận với tòa nhà nơi xe khách có thể đỗ, kèm tên sảnh và thời gian bạn muốn bàn giao.' },
+      { name: 'Bạch Mai · Hai Bà Trưng', hint: 'Nếu đường vào nhà hẹp, đề xuất một bãi xe gần đó và gửi cả vị trí đi bộ ra gặp người giao.' },
+    ],
+  },
   'vinhomes-smart-city': {
     point: 'trung-lan',
     zones: [
