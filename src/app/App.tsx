@@ -6,11 +6,15 @@ import { trackPageView } from '../lib/analytics';
 import { wave2LocalRentalAreas } from '../data/localRentalExpansionAreas';
 
 import driverServices from '../data/driverServices.json';
+import rentalResources from '../data/rentalResources.json';
+import internationalPages from '../data/internationalPages.json';
+const InternationalRental = lazy(() => import('./pages/InternationalRental'));
 import rentalPages from '../data/rentalPages.json';
 const DriverService = lazy(() => import('./pages/DriverService'));
 const RentalPlanner = lazy(() => import('./pages/RentalPlanner'));
 const HanoiAirportTransfer = lazy(() => import('./pages/HanoiAirportTransfer'));
 const BusinessMonthly = lazy(() => import('./pages/BusinessMonthly'));
+const RentalResources = lazy(() => import('./pages/RentalResources'));
 const HandoverChecklist = lazy(() => import('./pages/HandoverChecklist'));
 const Fleet = lazy(() => import('./pages/Fleet'));
 const CarDetail = lazy(() => import('./pages/CarDetail'));
@@ -176,7 +180,13 @@ export default function App() {
             <Route path="/" element={<Home />} />
             <Route path="/xe" element={<Fleet />} />
             <Route path="/en/hanoi-airport-transfer" element={<HanoiAirportTransfer />} />
+            {internationalPages.map(page => (
+              <Route key={page.key} path={page.path} element={<InternationalRental key={page.key} page={page} />} />
+            ))}
             <Route path="/thue-xe-thang-cho-doanh-nghiep-ha-noi" element={<BusinessMonthly />} />
+            {rentalResources.map(page => (
+              <Route key={page.key} path={page.path} element={<RentalResources key={page.key} page={page} />} />
+            ))}
             <Route path="/tai-lieu/checklist-nhan-tra-xe-tu-lai" element={<HandoverChecklist />} />
             {rentalPages.map(page => (
               <Route key={page.key} path={page.path} element={<RentalPlanner key={page.key} page={page} />} />

@@ -1,0 +1,19 @@
+{
+  "title": "Hợp tác chủ xe Hà Nội | Tính thu nhập xe nhàn rỗi | Car Match",
+  "description": "Xe rảnh 8–12 ngày mỗi tháng? Ước tính thu nhập cho thuê ô tô sau chi phí, trả góp và khấu hao. So ngày hòa vốn và đăng ký hợp tác chủ xe tại Hà Nội.",
+  "guide": "/blog/ban-giao-xe-nhan-roi-cho-thue-quanh-nam",
+  "faq": [
+    {
+      "question": "Cho thuê VF5 8 ngày trong tháng thì còn lại bao nhiêu?",
+      "answer": "Ví dụ xe rảnh 12 ngày, có khách 8 ngày. Giả sử giá 800.000đ/ngày, chủ xe nhận 75% và chi 100.000đ mỗi ngày thuê. Sau 2.500.000đ chi phí cố định, còn 1.500.000đ trước trả góp. Nếu khấu hao 1.500.000đ/tháng và không vay, kết quả trước thuế là 0đ. Các mức này chỉ dùng để thử phép tính."
+    },
+    {
+      "question": "Cần bao nhiêu ngày thuê để hòa vốn?",
+      "answer": "Lấy phần chủ xe nhận mỗi ngày trừ chi phí phát sinh ngày đó. Nếu còn dương, chia tổng cần bù trong tháng cho phần còn lại mỗi ngày và làm tròn lên. Trong ví dụ VF5, mỗi ngày còn 500.000đ nên cần 5 ngày để bù chi tiền mặt và 8 ngày để bù cả khấu hao."
+    },
+    {
+      "question": "Nên tính chi phí nuôi xe và khấu hao thế nào?",
+      "answer": "Cộng phí gửi xe, bảo hiểm phân bổ theo tháng và bảo dưỡng định kỳ. Chỉ tính phí vệ sinh, giao nhận do bạn chịu một lần. Có thể ước tính khấu hao bằng chênh lệch giữa giá trị xe hiện tại và giá bán dự kiến chia cho số tháng sử dụng còn lại. Khi có khoản vay, dòng tiền trừ cả gốc và lãi. Kết quả trước thuế chỉ trừ phần lãi cùng khấu hao và chi phí vận hành."
+    }
+  ]
+}

@@ -27,11 +27,14 @@ import MobileConversionBar from '../components/MobileConversionBar';
 import CarCard from '../components/CarCard';
 import DateRangeFilter, { type AvailabilityResult } from '../components/DateRangeFilter';
 import { calculateRentalPricingUnits, DEFAULT_PICKUP_HOUR, DEFAULT_RETURN_HOUR, type RentalSchedule } from '@/lib/rentalDuration';
-import { RENTAL_PICKUP_AREAS } from '@/data/rentalPickupAreas.mjs';
+import { readHandover, setHandoverParams } from '@/lib/rentalHandover';
+import { selectionQuery } from '@/lib/rentalPlanner';
+import { rentalPages, scheduledOffer } from '@/lib/rentalDiscovery';
+import { useDailyRates } from '@/hooks/useDailyRates';
 
 const ZALO_LINK = 'https://zalo.me/0971163290';
 const PHONE_LINK = 'tel:0971163290';
-const SEVEN_SEAT_FAMILIES = ['Carnival', 'Xpander', 'Limo Green'] as const;
+const SEVEN_SEAT_FAMILIES = ['Xpander', 'Limo Green', 'Carnival'] as const;
 
 const serviceAreas = [
   'Vinhomes Ocean Park',
@@ -136,8 +139,7 @@ function monthlyPriceLabel(car: CarModel) {
 
 export default function SevenSeatRental() {
   useSEO({
-    title: 'Thuê Xe 7 Chỗ Tự Lái Hà Nội | Car Match',
-    description: 'Thuê xe 7 chỗ tự lái tại Hà Nội. So sánh Carnival, Xpander và Limo Green theo giá ngày, hành lý, hành trình và tổng chi phí.',
+    ...rentalPages['/thue-xe-7-cho-tu-lai-ha-noi'],
     canonical: 'https://www.carmatch.vn/thue-xe-7-cho-tu-lai-ha-noi',
   });
 
@@ -145,11 +147,14 @@ export default function SevenSeatRental() {
   const [rentalRange, setRentalRange] = useState(() => readSelectedRange(searchParams));
   const [availability, setAvailability] = useState<AvailabilityResult>({ unavailableVehicleIds: [], unavailableModels: [] });
   const [availabilityChecked, setAvailabilityChecked] = useState(false);
-  const hub = searchParams.get('hub');
+  const handover = readHandover(searchParams);
+  const { rules, failed } = useDailyRates();
+  const [people, setPeople] = useState(6);
+  const [bags, setBags] = useState(3);
   const { cars, loading } = useVehicles();
   const catalog = cars.length > 0 ? cars : fallbackCars;
   const sevenSeatCars = catalog
-    .filter((car) => car.seats === 7 && car.price > 0)
+    .filter((car) => car.seats === 7 && car.price > 0 && car.available)
     .sort((a, b) => a.price - b.price);
   const representativeCars = SEVEN_SEAT_FAMILIES
     .map((family) => sevenSeatCars.find((car) => sevenSeatFamily(car) === family))
@@ -161,14 +166,8 @@ export default function SevenSeatRental() {
     rentalRange.returnHour,
   );
   const pricedRange = rentalPricing && rentalPricing.priceDays > 0 ? rentalRange : undefined;
-  const selectedParams = new URLSearchParams();
-  if (hub && RENTAL_PICKUP_AREAS.some((area) => area.id === hub)) selectedParams.set('hub', hub);
-  if (pricedRange) {
-    selectedParams.set('from', pricedRange.pickupDate);
-    selectedParams.set('to', pricedRange.returnDate);
-    selectedParams.set('pickupHour', String(pricedRange.pickupHour));
-    selectedParams.set('returnHour', String(pricedRange.returnHour));
-  }
+  const selectedParams = pricedRange ? selectionQuery(pricedRange, handover, searchParams) : new URLSearchParams();
+  if (!pricedRange && searchParams.has('hub')) setHandoverParams(selectedParams, handover);
   const selectedQuery = selectedParams.toString();
   const fleetHref = `/xe?seatFilter=7${selectedQuery ? `&${selectedQuery}` : ''}`;
   const hasLiveAvailability = availabilityChecked && !loading && cars.length > 0;
@@ -193,7 +192,7 @@ export default function SevenSeatRental() {
                 Thuê xe 7 chỗ tự lái tại Hà Nội
               </h1>
               <p className="mt-6 max-w-2xl text-lg leading-8 text-slate-300">
-                So sánh Kia Carnival, Mitsubishi Xpander và VinFast Limo Green theo giá thuê, hành lý và hành trình. Chọn xe từ dữ liệu thực tế, sau đó xác nhận lịch và điểm giao nhận trước khi đặt cọc.
+                So giá 3 mẫu MPV cho gia đình đi từ Hà Nội. Chọn ngày giờ, xem tổng tiền và kiểm tra chỗ cho vali trước khi đặt Xpander, Limo Green hoặc Carnival.
               </p>
               <div className="mt-8 flex flex-col gap-3 sm:flex-row">
                 <a
@@ -236,9 +235,9 @@ export default function SevenSeatRental() {
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <div className="flex flex-col justify-between gap-5 md:flex-row md:items-end">
               <div className="max-w-3xl">
-                <p className="text-sm font-black uppercase tracking-[0.18em] text-brand-600">Chọn xe từ dữ liệu thực tế</p>
+                <p className="text-sm font-black uppercase tracking-[0.18em] text-brand-600">Xem giá theo lịch</p>
                 <h2 className="mt-3 text-3xl font-black tracking-tight sm:text-4xl">Carnival, Xpander và Limo Green</h2>
-                <p className="mt-3 text-slate-600">Chọn một lịch để so tiền thuê và kiểm tra xe trống. Chọn xe để xem tổng dự kiến và phí giao nhận.</p>
+                <p className="mt-3 text-slate-600">Chọn ngày giờ nhận và trả để so tổng tiền cả chuyến.</p>
               </div>
               <Link
                 to={fleetHref}
@@ -264,7 +263,56 @@ export default function SevenSeatRental() {
                 }}
               />
             </div>
-            <p className="text-sm text-slate-600">Tiền thuê tạm tính theo ngày giờ đã chọn. Phí giao nhận, phụ thu và ưu đãi được đối chiếu trên trang xe.</p>
+            <section aria-labelledby="family-fit" className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-6">
+              <h3 id="family-fit" className="text-xl font-black">Chọn MPV cho gia đình</h3>
+              <div className="mt-4 grid gap-5 md:grid-cols-2 md:gap-8">
+                <div>
+                  <div className="grid grid-cols-2 gap-3 text-sm font-bold">
+                    <label>Người (cả lái xe)
+                      <select className="mt-1 block min-h-11 w-full rounded-lg border border-slate-200 bg-white px-2" value={people} onChange={e => setPeople(+e.target.value)}>
+                        {[4, 5, 6, 7].map(n => <option key={n}>{n}</option>)}
+                      </select>
+                    </label>
+                    <label>Số vali
+                      <select className="mt-1 block min-h-11 w-full rounded-lg border border-slate-200 bg-white px-2" value={bags} onChange={e => setBags(+e.target.value)}>
+                        {[0, 1, 2, 3, 4, 5].map(n => <option value={n} key={n}>{n === 5 ? '5 trở lên' : n}</option>)}
+                      </select>
+                    </label>
+                  </div>
+                  <p aria-live="polite" className="mt-3 text-sm leading-6 text-slate-700">
+                    {people === 7 ? 'Cần dùng đủ ba hàng ghế. Hãy xem ảnh cốp khi tất cả ghế đều dựng.'
+                      : people === 6 ? 'Cần dùng hàng ba. Hỏi xem phần ghế trống có gập riêng được trên đúng xe đã chọn không.'
+                      : 'Hỏi số ghế ở hai hàng đầu. Nếu đủ chỗ cho cả nhà, bạn có thể gập hàng ba để tăng chỗ chứa.'}
+                    {' '}{bags >= 3 ? 'Gửi kích thước từng vali tính cả bánh xe và tay cầm để đối chiếu trước khi cọc.'
+                      : bags ? 'Đo cả chiều cao dưới cửa cốp khi đóng.' : 'Nhớ tính cả xe đẩy và túi xách nếu có.'}
+                  </p>
+                  <div className="mt-2 flex flex-wrap gap-x-4 text-sm font-bold text-brand-700 underline">
+                    <Link className="py-2" to={'/tai-lieu/so-sanh-cop-xe-thue-theo-vali' + (selectedQuery && '?' + selectedQuery)}>Ước tính chỗ cho vali</Link>
+                    <Link className="py-2" to={'/blog/xe-tu-lai-4-cho-hay-5-cho' + (selectedQuery && '?' + selectedQuery)}>Đi 4 người, cần mấy chỗ?</Link>
+                  </div>
+                </div>
+                <div>
+                  <p className="text-sm font-bold">{pricedRange ? 'Tổng dự kiến theo lịch' : 'Giá ngày tham khảo'}</p>
+                  <div className="mt-1 divide-y divide-slate-100">
+                    {representativeCars.map(car => {
+                      const offer = pricedRange && scheduledOffer(car, pricedRange, handover, rules, searchParams);
+                      const busy = isBusy(car);
+                      const amount = !pricedRange ? formatPrice(car.price) + '/ngày' : busy ? 'Bận lịch'
+                        : offer?.cost ? formatPrice(offer.cost.total) : offer?.restricted ? 'Xem gói lễ'
+                        : !offer ? 'Đổi lịch' : failed ? 'Hỏi giá' : 'Đang tính…';
+                      const row = <><span>{sevenSeatFamily(car)}</span><span>{amount}</span></>;
+                      const style = 'flex min-h-11 flex-wrap items-center justify-between gap-x-2 py-2 text-sm font-bold';
+                      return busy || (pricedRange && !offer)
+                        ? <div key={car.id} className={style + ' text-slate-500'}>{row}</div>
+                        : <Link key={car.id} className={style + ' text-brand-700 hover:underline'}
+                            to={offer?.href ?? '/xe/' + car.slug + (selectedQuery && '?' + selectedQuery) + '#booking'}
+                            onClick={() => trackCtaClick('seven_seat_compare_booking', { target_path: '/xe/' + car.slug })}>{row}<ArrowRight className="h-4 w-4" /></Link>;
+                    })}
+                  </div>
+                  <p className="mt-2 text-xs leading-5 text-slate-600">{pricedRange ? 'Tổng gồm phí giao nhận theo lựa chọn, chưa trừ ưu đãi. Mở từng xe để kiểm tra lịch và đặt.' : 'Chọn giờ nhận và trả ở trên để so tổng tiền của cả chuyến.'}</p>
+                </div>
+              </div>
+            </section>
 
             {representativeCars.length > 0 ? (
               <div className="mt-8 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
@@ -275,6 +323,8 @@ export default function SevenSeatRental() {
                     mode="listing"
                     source="seven_seat_hub"
                     rentalRange={pricedRange}
+                    offer={pricedRange ? scheduledOffer(car, pricedRange, handover, rules, searchParams) : undefined}
+                    pricingUnavailable={failed}
                     availabilityChecked={hasLiveAvailability && car.available}
                     unavailableForRange={isBusy(car)}
                   />
@@ -294,29 +344,33 @@ export default function SevenSeatRental() {
             <div className="max-w-3xl">
               <p className="text-sm font-black uppercase tracking-[0.18em] text-brand-600">Bảng chọn nhanh</p>
               <h2 className="mt-3 text-3xl font-black tracking-tight sm:text-4xl">Nên chọn Carnival, Xpander hay Limo Green?</h2>
-              <p className="mt-4 text-slate-600">Giá lấy từ xe đang có trong dữ liệu. Giá tháng chỉ hiển thị khi đã được xác nhận.</p>
+              <p className="mt-4 text-slate-600">Giá ngày và giá tháng dưới đây dùng để tham khảo. Kiểm tra cốp trên đúng xe bạn định thuê.</p>
             </div>
             <div className="mt-8 overflow-x-auto rounded-2xl border border-slate-200">
-              <table className="w-full min-w-[800px] text-left text-sm">
-                <thead className="bg-slate-950 text-white">
+              <table className="block w-full text-left text-sm lg:table">
+                <thead className="sr-only bg-slate-950 text-white lg:not-sr-only">
                   <tr>
                     <th className="px-5 py-4 font-black">Mẫu xe</th>
                     <th className="px-5 py-4 font-black">Nhiên liệu</th>
                     <th className="px-5 py-4 font-black">Giá ngày</th>
                     <th className="px-5 py-4 font-black">Giá tháng</th>
-                    <th className="px-5 py-4 font-black">Phù hợp</th>
+                    <th className="px-5 py-4 font-black">Nhu cầu và cách kiểm tra cốp</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-200 bg-white">
+                <tbody className="block divide-y divide-slate-200 bg-white lg:table-row-group">
                   {representativeCars.map((car) => {
                     const family = sevenSeatFamily(car);
                     return (
-                      <tr key={`compare-${car.id}`}>
-                        <td className="px-5 py-4 font-black"><Link to={`/xe/${car.slug}${selectedQuery ? `?${selectedQuery}` : ''}`} className="text-brand-700 hover:underline">{family}</Link></td>
-                        <td className="px-5 py-4 text-slate-600">{car.fuel}</td>
-                        <td className="px-5 py-4 font-bold">{formatPrice(car.price)}/ngày</td>
-                        <td className="px-5 py-4 text-slate-600">{monthlyPriceLabel(car)}</td>
-                        <td className="px-5 py-4 text-slate-600">{familyFit(family)}</td>
+                      <tr className="grid grid-cols-2 gap-2 p-4 lg:table-row lg:p-0" key={`compare-${car.id}`}>
+                        <td className="font-black lg:px-5 lg:py-4"><Link to={`/xe/${car.slug}${selectedQuery ? `?${selectedQuery}` : ''}`} className="text-brand-700 hover:underline">{family}</Link></td>
+                        <td className="text-slate-600 lg:px-5 lg:py-4">{car.fuel}</td>
+                        <td className="font-bold lg:px-5 lg:py-4">{formatPrice(car.price)}/ngày</td>
+                        <td className="text-slate-600 lg:px-5 lg:py-4">{monthlyPriceLabel(car)}</td>
+                        <td className="col-span-2 text-slate-600 lg:px-5 lg:py-4">{familyFit(family)}
+                          <p className="mt-2 text-sm">{family === 'Carnival' ? 'Đối chiếu chiều sâu sau hàng ba với cạnh dài nhất của vali.'
+                            : family === 'Xpander' ? 'Nếu đi 6 người, thử gập riêng phần ghế trống trước khi xếp hành lý.'
+                            : 'Kiểm tra chỗ cho hành lý khi dựng hàng ba và lên lịch dừng sạc.'}</p>
+                        </td>
                       </tr>
                     );
                   })}

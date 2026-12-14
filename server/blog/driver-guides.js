@@ -10,7 +10,7 @@ export function driverFeePost(siteUrl) {
     seoTitle: 'Thuê xe có tài xế tính giá thế nào? So phí chờ và điểm dừng',
     seoDescription: 'So hai báo giá xe có lái theo chuyến và theo giờ. Tự cộng phí chờ, điểm dừng, ăn nghỉ của tài xế và gửi lịch để hỏi giá tại Hà Nội.',
     excerpt: 'Hỏi giá theo chuyến khi đi thẳng. Nếu cần xe chờ qua nhiều cuộc hẹn, hãy so thêm gói giờ. Thử tính xem khi nào gói giờ rẻ hơn.',
-    categories: ['Xe và chi phí'], author: 'Car Match', publishedAt: revised, updatedAt: revised,
+    categories: ['Xe và chi phí'], author: 'Car Match', publishedAt: revised, updatedAt: '2026-12-14T10:00:00+07:00',
     relatedDestinationSlugs: [], relatedVehicleLinks: [],
     relatedPostSlugs: [comparisonSlug, 'taxi-san-bay-noi-bai-gia-bao-nhieu'],
     ctaEnabled: true, ctaTitle: 'Bạn cần xe trong ngày?',
@@ -29,11 +29,13 @@ export function driverFeePost(siteUrl) {
         <tr><td>Tổng cộng</td><td>1.240.000đ</td><td>1.200.000đ</td></tr>
       </tbody></table></div>
       <p>Nếu chỉ chờ 2 giờ, phương án theo chuyến còn 1.120.000đ, rẻ hơn 80.000đ. Chờ thêm một giờ thì gói 8 giờ rẻ hơn 40.000đ. Nếu họp đến 16h30 mới lên xe về, cần tính cả chặng về khi hỏi phí vượt giờ.</p>
+      <p>Thử nhập <a href="/thue-xe-co-tai-xe-theo-gio-ha-noi">lịch thuê xe theo giờ</a> để biết thời lượng từ lúc đón đến lúc trả. Với <a href="/xe-cong-tac-khu-cong-nghiep">xe đi nhà máy</a>, cần tính cả thời gian làm thủ tục tại cổng.</p>
       <h2>Chờ ở đâu và tính từ lúc nào?</h2>
       <p>Khi <a href="/thue-xe-co-tai-xe-ha-noi">thuê xe có lái theo ngày tại Hà Nội</a>, hỏi mốc tính giờ ở điểm đón hay từ bãi xe, cách làm tròn 15 phút lẻ, hạn mức km và cách tính nếu vượt cả giờ lẫn km. Làm rõ tài xế chờ tại chỗ hay quay lại theo giờ hẹn.</p>
       <p>Với <a href="/xe-san-bay-noi-bai#dat-xe">xe đón tại Nội Bài</a>, hỏi thời gian chờ tính từ giờ bay dự kiến, giờ hạ cánh thực tế hay giờ hẹn ở sảnh. Nếu <a href="/xe-noi-bai-ninh-binh">đi Ninh Bình</a>, tách giá đưa tới khách sạn và giá giữ xe đi Tràng An. Nếu <a href="/xe-noi-bai-ha-long">đi Hạ Long</a>, ghi đúng cảng trên vé.</p>
+      <p>Khi <a href="/xe-dua-don-khach-doan-noi-bai">đón đoàn tại Nội Bài</a>, so thêm chi phí chia xe theo mỗi giờ hạ cánh. Với <a href="/thue-xe-co-lai-su-kien-ha-noi">xe hội nghị</a>, tách giờ đưa khách đến sảnh và giờ đón sau sự kiện.</p>
       <h2>Đi tỉnh qua đêm có phải lo ăn nghỉ cho tài xế?</h2>
-      <p>Hỏi xem giá đã bao gồm tiền ăn, phòng nghỉ và gửi xe qua đêm chưa. Nếu khách tự lo, xin mức dự kiến từng khoản và số đêm. So thêm phương án đặt hai lượt riêng khi xe chỉ đưa đi hôm trước và đón về hôm sau.</p>
+      <p>Hỏi xem giá đã bao gồm tiền ăn, phòng nghỉ và gửi xe qua đêm chưa. Nếu khách tự lo, xin mức dự kiến từng khoản và số đêm. Khi <a href="/xe-co-tai-xe-ha-noi-di-tinh">thuê xe có lái đi tỉnh từ Hà Nội</a>, so thêm phương án đặt hai lượt riêng khi xe chỉ đưa đi hôm trước và đón về hôm sau.</p>
       <p>Còn người trong nhóm có thể lái? <a href="/blog/${comparisonSlug}">So tổng tiền tự lái, thuê xe riêng, đi ghép và gọi xe</a> trước khi chốt.</p>`,
   };
 }

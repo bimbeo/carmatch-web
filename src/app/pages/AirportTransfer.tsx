@@ -250,6 +250,7 @@ export default function AirportTransfer() {
       <section className="airport-section" aria-labelledby="tuyen-di-tinh">
         <div className="airport-wrap">
           <h2 id="tuyen-di-tinh">Đi thẳng từ Nội Bài hay cần xe cả ngày?</h2>
+          <p className="mb-5">Đoàn cần xe 16 chỗ hoặc đến hai nhà ga? <a className="font-bold underline" href="/xe-dua-don-khach-doan-noi-bai">Gửi lịch đón đoàn theo từng đợt →</a></p>
           <div className="airport-cards airport-guides">
             <article className="airport-card"><h3><a href="/xe-noi-bai-ninh-binh">Nội Bài ↔ Ninh Bình →</a></h3><p>Đến Tràng An, Tam Cốc hoặc về nơi nghỉ. Chọn điểm dừng theo số vali.</p></article>
             <article className="airport-card"><h3><a href="/xe-noi-bai-ha-long">Nội Bài ↔ Hạ Long →</a></h3><p>Chọn Bãi Cháy, Tuần Châu hoặc cảng trên vé. Tính thời gian còn lại trước giờ lên tàu.</p></article>
@@ -372,6 +373,7 @@ export default function AirportTransfer() {
               </article>
             ))}
           </div>
+          <p className="airport-sources" lang="en"><a href="/en/guides/noi-bai-airport-to-old-quarter" hrefLang="en">Noi Bai to the Old Quarter by bus, taxi or private car</a></p>
           <p className="airport-sources">Cần xe nhiều ngày hoặc đi thêm nhiều nơi? <a href="/xe">Xem xe thuê tự lái tại Hà Nội</a>.</p>
         </div>
       </section>

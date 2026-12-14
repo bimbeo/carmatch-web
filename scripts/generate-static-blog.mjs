@@ -1,10 +1,11 @@
+import { rentalPages as discoveryMeta, modelFamily, modelMeta, modelOptions, vehicleFocus } from '../src/lib/rentalDiscovery.ts';
 import { carnivalSeo } from '../src/data/carnivalSeo.mjs';
-import { AIRPORT_PATH } from '../src/data/airportTransfer.mjs';
+import { AIRPORT_PATH, airportLanguages } from '../src/data/airportTransfer.mjs';
 import { blogHubTitle, blogHubDescription, blogHubFaqItems, renderBlogHub } from '../server/blog/hub.js';
 import { withTetExample } from '../server/blog/tet-examples.js';
 import { refreshPriorityGuide } from '../server/blog/priority-guides.js';
 import { airportPriceGuide } from '../server/blog/airport-price-guide.js';
-import { renderArticleBody, renderPriceGuideSchedule, visibleArticleExcerpt } from '../server/blog/article-presentation.js';
+import { depositSlug, depositTitle, renderArticleBody, renderPriceGuideSchedule, visibleArticleExcerpt } from '../server/blog/article-presentation.js';
 import { blogArtworkSize, renderBlogCoverFigure } from '../server/blog/cover-presentation.js';
 import { createClient as createSupabaseClient } from '@supabase/supabase-js';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
@@ -58,6 +59,11 @@ import { createModelKeywordBatch2Posts } from './model-keyword-posts-batch2.mjs'
 import { createDestinationCostPosts } from './destination-cost-posts.mjs';
 import rentalPages from '../src/data/rentalPages.json' with { type: 'json' };
 import { airportHandoverPost } from './airport-handover-post.mjs';
+import { itineraryPosts, refreshItinerary } from '../server/blog/itinerary-guides.js';
+import { familyChoicePost, refreshChoiceGuide } from '../server/blog/choice-guides.js';
+import { ownerAvailabilityPost } from './owner-availability-post.mjs';
+import ownerIncome from '../src/data/ownerIncome.json' with { type: 'json' };
+import { provincialCostPosts } from './provincial-cost-posts.mjs';
 import { tripGuides } from './trip-guides.mjs';
 import { familyPosts } from './family-posts.mjs';
 import { driverComparisonGuide, driverFeePost } from '../server/blog/driver-guides.js';
@@ -65,12 +71,18 @@ import { airportCityPosts } from './airport-city-posts.mjs';
 import { airportPickupGuide } from '../server/blog/airport-pickup-guide.js';
 import { hotelPosts } from './hotel-post.mjs';
 import { electricPosts } from './electric-posts.mjs';
+import { cleaningPolicy, insurancePolicy, lostItemPolicy, scheduleAfterArticle, supportGuides } from '../src/data/rentalSupport.mjs';
+import { refreshInsurancePost } from '../server/blog/insurance-revision.js';
+import { supportPosts } from './rental-support-posts.mjs';
+import { seasonalPosts } from './seasonal-posts.mjs';
 import { chargingFeeFallback, refreshElectricPost } from '../server/blog/electric-revisions.js';
 import { modelPosts, refreshJ7Comparison } from './model-posts.mjs';
 import { durationPosts } from './duration-posts.mjs';
 import { rentalDecisions } from './rental-decisions.mjs';
 import driverServices from '../src/data/driverServices.json' with { type: 'json' };
 import servicePages from '../src/data/servicePages.json' with { type: 'json' };
+import rentalResources from '../src/data/rentalResources.json' with { type: 'json' };
+import internationalPages from '../src/data/internationalPages.json' with { type: 'json' };
 import checklist from '../src/data/handoverChecklist.json' with { type: 'json' };
 import { createRentalCostPosts } from './rental-cost-posts.mjs';
 import { createSupportAeoPosts } from './support-aeo-posts.mjs';
@@ -392,6 +404,7 @@ const blogMeta = {
 const routeMeta = [
   {
     path: '/',
+    lastmod: '2026-12-14',
     title: 'Thuê Xe Tự Lái Hà Nội Từ 600K/Ngày | Car Match',
     description:
       'Thuê xe tự lái Hà Nội từ 600.000đ/ngày. Xem xe, giá theo lịch, giấy tờ, cọc và phí giao nhận trước khi gửi yêu cầu.',
@@ -401,9 +414,8 @@ const routeMeta = [
   },
   {
     path: '/xe',
-    title: 'Danh Sách Xe Tự Lái Hà Nội | Car Match',
-    description:
-      'Xem danh sách xe tự lái Hà Nội đang hoạt động, giá từ 600.000đ/ngày. Lọc theo lịch, loại xe và mức giá trước khi gửi yêu cầu.',
+    ...discoveryMeta['/xe'],
+    lastmod: '2026-12-14',
     canonical: `${siteUrl}/xe`,
     priority: '0.9',
     changefreq: 'daily',
@@ -416,7 +428,7 @@ const routeMeta = [
     image: siteUrl + '/airport/noi-bai-t2-social.jpg',
     imageSize: { width: 1200, height: 630, type: 'image/jpeg' },
     imageAlt: 'Mặt ngoài nhà ga quốc tế T2 Nội Bài lúc lên đèn',
-    lastmod: '2026-12-13',
+    lastmod: '2026-12-14',
     noIndex: process.env.VERCEL_ENV !== 'production',
     priority: '0.86',
     changefreq: 'weekly',
@@ -703,26 +715,24 @@ const routeMeta = [
   {
     path: '/thue-xe-thang',
     title: 'Thuê Xe Tự Lái Theo Tháng Hà Nội Cho Công Ty & Cá Nhân | Car Match',
-    description:
-      'Thuê xe tự lái theo tháng tại Hà Nội cho doanh nghiệp, cá nhân, gia đình và chuyên gia. Xem bảng giá theo xe, lập dự toán và gửi yêu cầu báo giá.',
+    description: discoveryMeta['/thue-xe-thang'].description,
+    lastmod: '2026-12-14',
     canonical: `${siteUrl}/thue-xe-thang`,
     priority: '0.8',
     changefreq: 'monthly',
   },
   {
     path: '/thue-xe-dien-ha-noi',
-    title: 'Thuê Xe Điện Tự Lái Hà Nội | Car Match',
-    description:
-      'Khám phá xe điện VinFast tại Hà Nội, so sánh pin và phiên bản, lập kế hoạch chuyến đi, kiểm tra lịch và gửi yêu cầu thuê ngay trên Car Match.',
+    ...discoveryMeta['/thue-xe-dien-ha-noi'],
+    lastmod: '2026-12-14',
     canonical: `${siteUrl}/thue-xe-dien-ha-noi`,
     priority: '0.85',
     changefreq: 'weekly',
   },
   {
     path: '/thue-xe-7-cho-tu-lai-ha-noi',
-    title: 'Thuê Xe 7 Chỗ Tự Lái Hà Nội | Car Match',
-    description:
-      'Thuê xe 7 chỗ tự lái tại Hà Nội. So sánh Carnival, Xpander và Limo Green theo giá ngày, hành lý, hành trình và tổng chi phí.',
+    ...discoveryMeta['/thue-xe-7-cho-tu-lai-ha-noi'],
+    lastmod: '2026-12-14',
     canonical: `${siteUrl}/thue-xe-7-cho-tu-lai-ha-noi`,
     priority: '0.85',
     changefreq: 'weekly',
@@ -734,7 +744,18 @@ const routeMeta = [
   ...driverServices.map(({ path, title, description, image, alt }) => ({
     path, title, description, canonical: siteUrl + path,
     image: siteUrl + '/driver/' + image + '.webp', imageAlt: alt, imageSize: { width: 1200, height: 675, type: 'image/webp' },
-    priority: '0.82', changefreq: 'weekly', lastmod: '2026-12-13',
+    priority: '0.82', changefreq: 'weekly', lastmod: '2026-12-14',
+  })),
+  ...rentalResources.map(({path, title, description, key}) => ({
+    path, title, description, canonical: siteUrl + path, priority: '0.76', changefreq: 'monthly', lastmod: key === 'battery' ? '2026-12-14' : '2026-12-13',
+  })),
+  ...internationalPages.map(({ path, title, description, image, alt, width, height, key, imageFolder = 'generated/blog-artwork' }) => ({
+    path, title, description, canonical: siteUrl + path,
+    image: siteUrl + '/' + imageFolder + '/' + image + '.webp', imageAlt: alt,
+    imageSize: { width, height, type: 'image/webp' },
+    priority: key === 'month' || key === 'ninhbinh' ? '0.82' : '0.72', changefreq: 'weekly',
+    lastmod: ['ninhbinh', 'compare'].includes(key) ? '2026-12-14' : '2026-12-13',
+    noIndex: process.env.VERCEL_ENV !== 'production',
   })),
   ...Object.values(servicePages).map(({ path, title, description }) => ({
     path, title, description, canonical: siteUrl + path,
@@ -757,7 +778,8 @@ const routeMeta = [
     canonical: `${siteUrl}${area.path}`,
     priority: '0.82',
     changefreq: 'weekly',
-    lastmod: ['vinhomes-ocean-park', 'vinhomes-smart-city', 'tay-ho', 'hoan-kiem'].includes(area.slug)
+    lastmod: area.slug === 'hai-ba-trung' ? '2026-12-14'
+      : ['vinhomes-ocean-park', 'vinhomes-smart-city', 'tay-ho', 'hoan-kiem'].includes(area.slug)
       ? '2026-12-13' : '2026-11-25',
   })),
   {
@@ -789,10 +811,10 @@ const routeMeta = [
   },
   {
     path: '/hop-tac',
-    title: 'Hợp Tác Chủ Xe Tại Hà Nội | Car Match',
-    description:
-      'Chủ xe tại Hà Nội có thể gửi thông tin xe để Car Match thẩm định phương án hợp tác, lịch khai thác, điều kiện vận hành và đối soát doanh thu.',
+    title: ownerIncome.title,
+    description: ownerIncome.description,
     canonical: `${siteUrl}/hop-tac`,
+    lastmod: '2026-12-13',
     priority: '0.7',
     changefreq: 'monthly',
   },
@@ -873,6 +895,7 @@ const descriptionOverrides = {
 };
 
 const postTitleOverrides = {
+  [depositSlug]: depositTitle,
   'kinh-nghiem-thue-xe-tu-lai-ha-noi': 'Kinh Nghiệm Thuê Xe Tự Lái Hà Nội | Car Match',
 };
 
@@ -1691,12 +1714,16 @@ const roadmapContentPosts = createRoadmapContentPosts({ siteUrl, brandSocialImag
 const modelKeywordPosts = createModelKeywordPosts({ siteUrl, brandSocialImage });
 const modelKeywordBatch2Posts = createModelKeywordBatch2Posts({ siteUrl, brandSocialImage });
 const destinationCostPosts = createDestinationCostPosts({ siteUrl, brandSocialImage });
-const supportAeoPosts = createSupportAeoPosts({ siteUrl, brandSocialImage });
+const supportAeoPosts = createSupportAeoPosts({ siteUrl, brandSocialImage }).map(refreshInsurancePost);
 const monthlyB2bPosts = createMonthlyB2bPosts({ siteUrl, brandSocialImage });
 const tet2027Posts = createTet2027Posts({ siteUrl, brandSocialImage });
 const staticBlogPosts = [
   ...durationPosts(siteUrl),
   ...rentalDecisions(siteUrl),
+  ...itineraryPosts(siteUrl),
+  familyChoicePost(siteUrl),
+  ownerAvailabilityPost(siteUrl),
+  ...provincialCostPosts(siteUrl),
   ...tripGuides(siteUrl),
   airportHandoverPost(siteUrl),
   ...createRentalCostPosts({ siteUrl, brandSocialImage }),
@@ -1722,6 +1749,8 @@ function mergeStaticBlogPosts(posts) {
       ...airportCityPosts(siteUrl),
       ...hotelPosts(siteUrl),
       ...electricPosts(siteUrl, vehicleGalleryCacheUrls),
+      ...seasonalPosts(siteUrl, vehicleGalleryCacheUrls),
+      ...supportPosts(siteUrl, vehicleGalleryCacheUrls),
       ...modelPosts(siteUrl, vehicleGalleryCacheUrls),
       ...familyPosts(siteUrl, vehicleGalleryCacheUrls),
       ...staticBlogPosts,
@@ -1738,13 +1767,14 @@ function escapeHtml(value = '') {
     .replaceAll("'", '&#39;');
 }
 
-function staticMobileConversionBar(source = 'static', zaloLabel = 'Nhắn Zalo') {
+function staticMobileConversionBar(source = 'static', zaloLabel = 'Nhắn Zalo', ownerPost = false) {
   const safeSource = escapeHtml(source);
   const safeZaloLabel = escapeHtml(zaloLabel);
   return `<div class="cm-static-mobile-conversion" aria-label="Liên hệ nhanh Car Match">
     <div class="cm-static-mobile-conversion-row">
       <a href="tel:0971163290" data-cta="${safeSource}-mobile-phone">Gọi</a>
-      <a class="primary" href="https://zalo.me/0971163290" data-cta="${safeSource}-mobile-zalo">${safeZaloLabel}</a>
+      ${ownerPost ? '<a class="primary" href="/hop-tac#dang-ky" data-cta="blog_post-owner-registration">Đăng ký hợp tác</a>' :
+        `<a class="primary" href="https://zalo.me/0971163290" data-cta="${safeSource}-mobile-zalo">${safeZaloLabel}</a>`}
     </div>
     <p>Hỗ trợ 7h-22h</p>
   </div>`;
@@ -2036,6 +2066,8 @@ function getVehicleName(vehicle) {
 }
 
 function vehicleSeoTitle(vehicle) {
+  const focus = vehicleFocus(vehicle.slug, vehicle.daily_base_price);
+  if (focus) return focus.title;
   const name = getVehicleName(vehicle);
   const carnival = carnivalSeo({ slug: vehicle.slug, name, dailyPrice: vehicle.daily_base_price });
   if (carnival) return `${carnival.title} | Car Match`;
@@ -2049,6 +2081,8 @@ function vehicleSeoTitle(vehicle) {
 }
 
 function vehicleDescription(vehicle) {
+  const focus = vehicleFocus(vehicle.slug, vehicle.daily_base_price);
+  if (focus) return focus.description;
   const model = vehicle.vehicle_models || {};
   const carnival = carnivalSeo({
     slug: vehicle.slug, name: getVehicleName(vehicle), seats: model.seats, dailyPrice: vehicle.daily_base_price,
@@ -2839,14 +2873,40 @@ function routeStructuredData(meta, vehicles) {
     return [
       organizationData(), webPageData(meta, { fields: { inLanguage: 'vi-VN', mainEntity: { '@id': id } } }),
       buildServiceSchema(meta, {
-        serviceType: driver.key === 'day' ? 'Thuê xe có tài xế theo ngày' : 'Xe riêng đưa đón sân bay Nội Bài',
+        serviceType: driver.plan ? driver.heading : driver.key === 'day' ? 'Thuê xe có tài xế theo ngày' : 'Xe riêng đưa đón sân bay Nội Bài',
         name: driver.heading, areaServed: driver.area.map(name => ({ '@type': 'Place', name })),
         fields: { '@id': id, inLanguage: 'vi-VN', provider: { '@id': siteUrl + '/#organization' } },
       }, seoSchemaConfig),
       buildFAQSchema(meta, driver.faq.map(([question, answer]) => ({ question, answer })), seoSchemaConfig, meta.canonical + '#hoi-dap'),
       breadcrumbData([{ name: 'Trang chủ', path: '/' },
-        ...(driver.key === 'day' ? [] : [{ name: 'Xe sân bay', path: AIRPORT_PATH }]),
+        ...(driver.key === 'day' ? [] : driver.plan && driver.key !== 'group'
+          ? [{ name: 'Xe có tài xế', path: '/thue-xe-co-tai-xe-ha-noi' }]
+          : [{ name: 'Xe sân bay', path: AIRPORT_PATH }]),
         { name: driver.label, path: driver.path }]),
+    ];
+  }
+  const international = internationalPages.find(page => page.path === meta.path);
+  if (international) {
+    const transfer = international.key === 'ninhbinh';
+    const servicePage = transfer || international.key === 'month';
+    const provider = airportOrganization();
+    const publisher = { '@id': siteUrl + '/#organization' };
+    const id = meta.canonical + (servicePage ? '#service' : '#article');
+    return [
+      provider, webPageData(meta, { fields: { inLanguage: 'en', mainEntity: { '@id': id } } }),
+      servicePage ? buildServiceSchema(meta, {
+        name: international.heading, serviceType: transfer ? 'Private airport transfer' : 'Monthly self-drive car rental',
+        areaServed: transfer ? [{ '@type': 'Airport', name: 'Noi Bai International Airport', iataCode: 'HAN' },
+          { '@type': 'Place', name: 'Ninh Binh' }] : { '@type': 'City', name: 'Hanoi' },
+        fields: { '@id': id, inLanguage: 'en', provider: publisher },
+      }, seoSchemaConfig) : {
+        '@context': 'https://schema.org', '@type': 'Article', '@id': id, inLanguage: 'en',
+        url: meta.canonical, headline: international.heading, description: meta.description,
+        mainEntityOfPage: meta.canonical, image: meta.image, datePublished: meta.lastmod,
+        dateModified: meta.lastmod, author: publisher, publisher,
+      },
+      { ...buildFAQSchema(meta, international.faq.map(([question, answer]) => ({ question, answer })), seoSchemaConfig, meta.canonical + '#faq'), inLanguage: 'en' },
+      breadcrumbData([{ name: 'Home', path: '/' }, { name: international.label, path: meta.path }]),
     ];
   }
   const service = Object.values(servicePages).find(page => page.path === meta.path);
@@ -2866,6 +2926,27 @@ function routeStructuredData(meta, vehicles) {
       breadcrumbData([{ name: english ? 'Home' : 'Trang chủ', path: '/' },
         ...(english ? [] : [{ name: 'Thuê xe tháng', path: '/thue-xe-thang' }]),
         { name: service.heading, path: meta.path }]),
+    ];
+  }
+  const resource = rentalResources.find(page => page.path === meta.path);
+  if (resource) {
+    const calculator = ['cargo', 'battery'].includes(resource.key);
+    const id = meta.canonical + (calculator ? '#calculator' : '#document');
+    return [
+      organizationData(), webPageData(meta, { fields: { mainEntity: { '@id': id } } }),
+      {
+        '@context': 'https://schema.org', '@type': calculator ? 'WebApplication' : 'DigitalDocument', '@id': id,
+        name: resource.heading, description: resource.description, inLanguage: 'vi-VN', url: meta.canonical,
+        author: { '@id': siteUrl + '/#organization' },
+        ...(calculator ? { applicationCategory: 'UtilitiesApplication', operatingSystem: 'Web' } : {
+          encoding: [
+            { '@type': 'MediaObject', contentUrl: meta.canonical + '.pdf', encodingFormat: 'application/pdf' },
+            { '@type': 'MediaObject', contentUrl: meta.canonical + '.docx', encodingFormat: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' },
+          ],
+        }),
+      },
+      buildFAQSchema(meta, resource.faq.map(([question, answer]) => ({ question, answer })), seoSchemaConfig, meta.canonical + '#faq'),
+      breadcrumbData([{ name: 'Trang chủ', path: '/' }, { name: 'Thuê xe tự lái', path: '/xe' }, { name: resource.heading, path: meta.path }]),
     ];
   }
   if (meta.path === checklist.path) {
@@ -2950,6 +3031,7 @@ function routeStructuredData(meta, vehicles) {
     organizationData(),
     webPageData(meta, {
       fields: {
+        '@id': meta.canonical + '#webpage',
         about: 'Hợp tác với chủ xe có xe nhàn rỗi tại Hà Nội',
         mainEntity: { '@type': 'Service', '@id': `${meta.canonical}#service` },
       },
@@ -2964,6 +3046,14 @@ function routeStructuredData(meta, vehicles) {
         serviceOutput: 'Phương án hợp tác theo tháng hoặc ủy thác theo ngày rảnh',
       },
     }, seoSchemaConfig),
+    ...(prerenderedPartnerRoot ? [{
+      '@context': 'https://schema.org', '@type': 'WebApplication',
+      '@id': meta.canonical + '#thu-nhap', url: meta.canonical + '#thu-nhap',
+      name: 'Tính thu nhập cho thuê xe nhàn rỗi',
+      description: 'So sánh dòng tiền, chi phí, khấu hao và số ngày thuê cần để hòa vốn theo giả định của chủ xe.',
+      applicationCategory: 'BusinessApplication', operatingSystem: 'Web', inLanguage: 'vi-VN',
+      isPartOf: { '@id': meta.canonical + '#webpage' }, provider: { '@id': siteUrl + '/#organization' },
+    }, buildFAQSchema(meta, ownerIncome.faq, seoSchemaConfig, meta.canonical + '#cach-tinh')] : []),
     breadcrumbData([
       { name: 'Trang chủ', path: '/' },
       { name: 'Hợp tác chủ xe', path: meta.path },
@@ -3015,7 +3105,7 @@ async function fetchVehicles() {
   }
 
   const baseSelect =
-    'id,display_name,color,model_year,daily_base_price,monthly_sale_price,external_refs,website_description,km_per_day,km_surcharge,rental_conditions,status,published,vehicle_models(make,model,variant,seats,fuel_type,transmission)';
+    'id,display_name,color,model_year,daily_base_price,monthly_sale_price,external_refs,website_description,km_per_day,km_surcharge,rental_conditions,status,published,ownership_type,vehicle_models(make,model,variant,seats,fuel_type,transmission)';
   const datedSelect = `created_at,updated_at,${baseSelect}`;
   let result = await supabase
     .from('vehicles')
@@ -3049,7 +3139,10 @@ async function fetchVehicles() {
     return [];
   }
 
-  return collapseVehiclesToSeoPages(data || []);
+  // Match the availability API's confirmation policy without serializing ownership details.
+  return collapseVehiclesToSeoPages((data || []).map(({ ownership_type, ...vehicle }) => ({
+    ...vehicle, requires_confirmation: ownership_type === 'partner',
+  })));
 }
 
 async function fetchSeoVehicles(fallbackVehicles = []) {
@@ -3190,6 +3283,7 @@ function pruneVehicleForClient(vehicle) {
     slugAliases: Array.isArray(vehicle.slugAliases) ? vehicle.slugAliases : [],
     inventory_count: vehicle.inventory_count ?? 1,
     available_inventory_count: vehicle.available_inventory_count ?? 0,
+    requires_confirmation: vehicle.requires_confirmation !== false,
     ...(thumbnailCoverUrl ? { thumbnailCoverUrl, thumbnailSourceUrl } : {}),
     external_refs: {
       ...(coverImageUrl ? { coverImageUrl } : {}),
@@ -4508,11 +4602,12 @@ function policyStaticShell() {
     cards: [
       { title: 'Hủy chuyến và hoàn cọc', text: 'Điều kiện hoàn cọc phụ thuộc thời điểm hủy, mẫu xe và lịch đã giữ. Khách nên báo hủy qua hotline hoặc Zalo để Car Match xác nhận phương án xử lý cụ thể.' },
       { title: 'Giấy tờ và đặt cọc', text: 'Khách thường cần CCCD bản gốc, giấy phép lái xe hạng B còn hiệu lực và khoản đặt cọc theo mẫu xe. Điều kiện cọc được xác nhận trước khi giao xe.' },
-      { title: 'Phụ phí phát sinh', text: 'Các phụ phí có thể gồm vượt km, trả xe muộn, vệ sinh xe, nhiên liệu hoặc pin thiếu, phí giao nhận và các chi phí khác theo biên bản bàn giao.' },
-      { title: 'Trách nhiệm và xử lý sự cố', text: 'Trách nhiệm sử dụng xe được ghi trong hợp đồng hoặc biên bản bàn giao. Khách cần liên hệ Car Match ngay khi có sự cố.' },
+      { title: 'Phụ phí phát sinh', text: 'Kiểm tra phí vượt km, trả muộn, nhiên liệu hoặc pin thiếu và phí giao nhận. ' + cleaningPolicy },
+      { title: 'Trách nhiệm và xử lý sự cố', text: insurancePolicy + ' Khi có sự cố, liên hệ Car Match ngay.' },
       { title: 'Quy định sử dụng xe', text: 'Không sử dụng xe cho mục đích vận tải thương mại, không để người không có tên trong hợp đồng lái xe và không dùng xe khi đã uống rượu bia.' },
       { title: 'Giao nhận xe', text: 'Khi nhận và trả xe, hai bên kiểm tra tình trạng xe, chụp ảnh hiện trạng, ghi nhận km, nhiên liệu hoặc pin và đối soát chi phí phát sinh.' },
     ],
+    guideLinks: supportGuides.map(({ slug, title, text }) => ({ href: '/blog/' + slug, title, text })),
     stepsTitle: 'Cách đọc chính sách trước khi chốt xe',
     stepsLead: 'Chính sách nên được dùng như checklist để khách hỏi rõ trước khi đặt cọc, không phải đọc sau khi phát sinh vấn đề.',
     steps: [
@@ -4522,6 +4617,7 @@ function policyStaticShell() {
       { title: 'Lưu biên bản bàn giao', text: 'Giữ thông tin bàn giao, ảnh xe, hợp đồng và nội dung trao đổi Zalo để hai bên dễ đối chiếu.' },
     ],
     faqs: [
+      { q: 'Tôi quên đồ trên xe sau khi trả, báo cho ai?', a: lostItemPolicy },
       { q: 'Chính sách có giống nhau cho mọi xe không?', a: 'Không nhất thiết. Một số điều kiện có thể thay đổi theo mẫu xe, thời điểm thuê, lịch xe, khu vực giao nhận và thỏa thuận trong hợp đồng.' },
       { q: 'Nếu có khác biệt giữa website và hợp đồng thì sao?', a: 'Nội dung trong hợp đồng thuê xe và biên bản bàn giao là căn cứ áp dụng cuối cùng. Website dùng để khách chuẩn bị câu hỏi trước khi chốt xe.' },
     ],
@@ -4931,15 +5027,19 @@ function renderSpaShell(baseHtml, meta, vehicles = []) {
   html = replaceOrInsertHead(html, /<meta name="referrer" content="[^"]*"\s*\/>/, '<meta name="referrer" content="strict-origin-when-cross-origin" />');
   html = replaceOrInsertHead(html, /<link rel="canonical" href="[^"]*"\s*\/>/, `<link rel="canonical" href="${canonical}" />`);
   const englishTransfer = meta.path === servicePages.english.path;
-  const vietnameseUrl = englishTransfer ? siteUrl + AIRPORT_PATH : canonical;
-  if (englishTransfer) {
+  const translations = airportLanguages(meta.path);
+  const vietnameseUrl = translations ? siteUrl + translations.vi : canonical;
+  const standaloneEnglish = internationalPages.some(page => page.path === meta.path);
+  if (englishTransfer || standaloneEnglish) {
     html = html.replace(/<html lang="[^"]*"/, '<html lang="en"').replace(/\s*<meta name="keywords"[^>]*>/, '');
   }
-  if (englishTransfer || meta.path === AIRPORT_PATH) {
-    html = html.replace('</head>', '<link rel="alternate" hreflang="en" href="' + siteUrl + servicePages.english.path + '" />\n</head>');
+  if (translations) {
+    html = html.replace('</head>', '<link rel="alternate" hreflang="en" href="' + siteUrl + translations.en + '" />\n</head>');
   }
   html = replaceOrInsertHead(html, /<link rel="alternate" hreflang="vi-VN" href="[^"]*"\s*\/>/, `<link rel="alternate" hreflang="vi-VN" href="${vietnameseUrl}" />`);
   html = replaceOrInsertHead(html, /<link rel="alternate" hreflang="x-default" href="[^"]*"\s*\/>/, `<link rel="alternate" hreflang="x-default" href="${vietnameseUrl}" />`);
+  // Only equivalent airport services have a Vietnamese translation.
+  if (standaloneEnglish && !translations) html = html.replace('hreflang="vi-VN"', 'hreflang="en"');
   if (mobileHeroSrcSet || meta.responsivePreload) {
     html = html
       .replace(/<link rel="preload" as="image" href="[^"]*"\s*\/>/, '')
@@ -4948,9 +5048,9 @@ function renderSpaShell(baseHtml, meta, vehicles = []) {
   } else {
     html = replaceOrInsertHead(html, /<link rel="preload" as="image" href="[^"]*"\s*\/>/, imagePreload);
   }
-  html = replaceOrInsertHead(html, /<meta property="og:type" content="[^"]*"\s*\/>/, '<meta property="og:type" content="website" />');
+  html = replaceOrInsertHead(html, /<meta property="og:type" content="[^"]*"\s*\/>/, `<meta property="og:type" content="${meta.path.startsWith('/en/guides/') ? 'article' : 'website'}" />`);
   html = replaceOrInsertHead(html, /<meta property="og:site_name" content="[^"]*"\s*\/>/, '<meta property="og:site_name" content="Car Match" />');
-  html = replaceOrInsertHead(html, /<meta property="og:locale" content="[^"]*"\s*\/>/, `<meta property="og:locale" content="${englishTransfer ? 'en_US' : 'vi_VN'}" />`);
+  html = replaceOrInsertHead(html, /<meta property="og:locale" content="[^"]*"\s*\/>/, `<meta property="og:locale" content="${englishTransfer || standaloneEnglish ? 'en_US' : 'vi_VN'}" />`);
   html = replaceOrInsertHead(html, /<meta property="og:title" content="[^"]*"\s*\/>/, `<meta property="og:title" content="${title}" />`);
   html = replaceOrInsertHead(html, /<meta property="og:description" content="[^"]*"\s*\/>/, `<meta property="og:description" content="${description}" />`);
   html = replaceOrInsertHead(html, /<meta property="og:url" content="[^"]*"\s*\/>/, `<meta property="og:url" content="${canonical}" />`);
@@ -5239,9 +5339,9 @@ async function writeStaticRouteShells(vehicles, seoVehicles = vehicles) {
     for (const page of driverServices) {
       plannerRoots.set(page.path, '<div id="root" data-prerendered="driver-service">' + renderDriverService(page) + '</div>');
     }
-    for (const page of Object.values(servicePages)) {
+    for (const page of [...Object.values(servicePages), ...internationalPages, ...rentalResources]) {
       const body = renderServicePage(page.path, initial);
-      const snapshot = page === servicePages.business ? `<script>window.__CM_INITIAL_VEHICLES__=${data};</script>` : '';
+      const snapshot = page.key === 'cargo' || page === servicePages.business || (internationalPages.includes(page) && !['airport', 'ninhbinh'].includes(page.key)) ? `<script>window.__CM_INITIAL_VEHICLES__=${data};</script>` : '';
       plannerRoots.set(page.path, `<div id="root" data-prerendered="service-page">${body}</div>${snapshot}`);
     }
     for (const page of rentalPages) {
@@ -5342,6 +5442,34 @@ async function writeStaticRouteShells(vehicles, seoVehicles = vehicles) {
     for (const vehicle of seoVehicles) {
       const name = getVehicleName(vehicle);
       const routePath = `/xe/${vehicle.slug}`;
+      const family = modelFamily(vehicle.slug);
+      if (family) {
+        // These slugs are model selectors. Historical CMS records can be inactive or unpriced.
+        const variants = modelOptions(family, vehicles.map(row => ({
+          row, slug: row.slug, name: getVehicleName(row), price: Number(row.daily_base_price),
+          available: row.published !== false && row.status === 'available',
+        })));
+        const meta = modelMeta(family, variants[0]?.price);
+        const canonical = siteUrl + routePath;
+        const rendered = safeRenderReactVehicleRoot(vehicleRenderer, routePath, vehicle, vehicles);
+        if (!rendered) throw new Error('Missing model selector ' + routePath);
+        await writeSpaShell(baseHtml, {
+          path: routePath, title: meta.title, description: meta.description, canonical,
+          image: getVehicleImage(variants[0]?.row ?? vehicle), prerenderedRoot: rendered,
+          staticH1: meta.heading, staticLead: meta.description,
+          structuredData: [organizationData(), {
+            '@context': 'https://schema.org', '@type': 'CollectionPage', url: canonical,
+            name: meta.heading, description: meta.description, inLanguage: 'vi-VN',
+            mainEntity: {
+              '@type': 'ItemList', numberOfItems: variants.length,
+              itemListElement: variants.map(({slug, name}, i) => ({
+                '@type': 'ListItem', position: i+1, name, url: siteUrl + '/xe/' + slug,
+              })),
+            },
+          }, breadcrumbData([{name:'Trang chủ', path:'/'}, {name:'Danh sách xe', path:'/xe'}, {name:family, path:routePath}])],
+        }, vehicles);
+        continue;
+      }
       await writeSpaShell(baseHtml, {
         path: routePath,
         title: vehicleSeoTitle(vehicle),
@@ -5468,7 +5596,7 @@ function renderPortableText(blocks = []) {
   return html.join('\n');
 }
 
-function layout({ title, description, canonical, image, imageAlt, imageSize, type = 'article', body, structuredData, publishedAt, modifiedAt, blogHub = false }) {
+function layout({ title, description, canonical, image, imageAlt, imageSize, type = 'article', body, structuredData, publishedAt, modifiedAt, blogHub = false, mobileZaloLabel, ownerPost = false }) {
   const ogImage = image || brandSocialImage;
   const hasKnownSocialImageSize = ogImage === brandSocialImage || /\/(?:blog|seo)\/covers\//.test(ogImage);
   const socialImageSize = imageSize || (hasKnownSocialImageSize
@@ -5630,7 +5758,7 @@ function layout({ title, description, canonical, image, imageAlt, imageSize, typ
           <a class="nav-account" href="/tai-khoan" aria-label="Tài khoản của tôi">
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M20 21a8 8 0 1 0-16 0"/></svg>
           </a>
-          <a class="nav-cta" href="https://zalo.me/0971163290" rel="me noopener noreferrer">Đặt xe qua Zalo</a>
+          ${ownerPost ? '<a class="nav-cta" href="/hop-tac#dang-ky">Đăng ký hợp tác</a>' : '<a class="nav-cta" href="https://zalo.me/0971163290" rel="me noopener noreferrer">Đặt xe qua Zalo</a>'}
         </div>
       </nav>
     </header>
@@ -5708,7 +5836,7 @@ function layout({ title, description, canonical, image, imageAlt, imageSize, typ
         </div>
       </div>
     </footer>
-    ${blogHub ? '' : staticMobileConversionBar('blog_post', body.includes('data-tool="airport"') ? 'Hỏi xe sân bay' : 'Hỏi thuê xe')}
+    ${blogHub ? '' : staticMobileConversionBar('blog_post', mobileZaloLabel || (body.includes('data-tool="airport"') ? 'Hỏi xe sân bay' : 'Hỏi thuê xe'), ownerPost)}
   </body>
 </html>`;
 }
@@ -5731,6 +5859,9 @@ function postAuthor(post) {
 
 function renderInternalLinks(post, contentIndex) {
   const configuredLinks = [
+    ...(['hop-dong-hop-tac-cho-thue-xe-can-dieu-khoan-gi', 'doanh-thu-xe-nhan-roi-dip-tet-tinh-the-nao'].includes(post.slug.current)
+      ? [{ href: ownerIncome.guide, label: 'Cách mở lịch cho thuê xe quanh năm và giữ xe cuối tuần', action: 'related_post' },
+        { href: '/hop-tac#thu-nhap', label: 'Tính thu nhập và điểm hòa vốn theo ngày rảnh', action: 'related_service' }] : []),
     ...(post.relatedDestinationSlugs || []).slice(0, 2).map((slug) => ({ href: `/di-dau/${slug}`, label: `Đi ${contentIndex.destinationNames.get(slug) || categoryLabel(slug)} bằng xe tự lái`, action: 'related_destination' })),
     ...(post.relatedVehicleLinks || []).slice(0, 1).map((link) => ({ href: link.url, label: link.label, action: 'related_vehicle' })),
     ...(post.relatedPostSlugs || []).slice(0, 1).map((slug) => ({ href: `/blog/${slug}`, label: contentIndex.postTitles.get(slug) || categoryLabel(slug), action: 'related_post' })),
@@ -5820,6 +5951,7 @@ function renderPost(post, contentIndex) {
   const bodyHtml = post.bodyHtml ? deTemplateDirectAnswer(sanitizeBlogHtml(optimizeStaticBodyImages(normalizeCustomerText(post.bodyHtml), post.title))) : '';
   const articleBody = bodyHtml || renderPortableText(post.body);
   const schedule = renderPriceGuideSchedule(post);
+  const afterBody = scheduleAfterArticle(post);
   const excerpt = visibleArticleExcerpt(post.excerpt, articleBody);
   const hasInlineBodyImages = /<img\b/i.test(bodyHtml);
 
@@ -5828,6 +5960,9 @@ function renderPost(post, contentIndex) {
     description,
     canonical,
     image,
+    ownerPost: canonical === siteUrl + ownerIncome.guide,
+    mobileZaloLabel: post.ctaPrimaryUrl?.startsWith('/hop-tac') ? 'Hỏi về hợp tác'
+      : post.ctaPrimaryUrl?.startsWith('tel:') ? post.ctaZaloLabel || 'Nhắn Zalo' : undefined,
     imageAlt: post.editorialCover?.alt,
     imageSize: post.editorialCover ? blogArtworkSize : undefined,
     publishedAt: post.publishedAt,
@@ -5839,9 +5974,10 @@ function renderPost(post, contentIndex) {
         <p class="meta">${escapeHtml(postAuthor(post))}${post.publishedAt ? ` · ${escapeHtml(formatDate(post.publishedAt))}` : ''}${modifiedAt && modifiedAt !== post.publishedAt ? ` · Cập nhật ${escapeHtml(formatDate(modifiedAt))}` : ''}</p>
         ${excerpt ? `<p>${escapeHtml(excerpt)}</p>` : ''}
         ${renderBlogCoverFigure(post.editorialCover) || (post.mainImageUrl && !hasInlineBodyImages ? `<img class="hero" src="${escapeHtml(optimizedStaticImageUrl(post.mainImageUrl, 1200, 68))}" srcset="${escapeHtml(optimizedStaticImageSrcSet(post.mainImageUrl, [720, 960, 1200, 1600], 68))}" sizes="(min-width: 1024px) 760px, 100vw" alt="${escapeHtml(post.title)}" loading="eager" decoding="async" fetchpriority="high" width="1200" height="675" />` : '')}
-        ${schedule}
+        ${afterBody ? '' : schedule}
         ${schedule.includes('<cm-trip-guide') ? '<script type="module" src="/' + tripGuideModule + '"></script>' : ''}
         ${renderArticleBody(post, articleBody)}
+        ${afterBody ? schedule : ''}
         ${renderInternalLinks(post, contentIndex)}
         ${renderPostCta(post)}
       </article>
@@ -5881,7 +6017,7 @@ function collectSitemapEntries(posts, vehicles, landingPages = [], travelCollect
       changefreq: 'weekly',
       lastmod: dateOnly(page.updated_at || page.published_at) || contentLastModified,
     })),
-    ...routeMeta.filter((meta) => ![AIRPORT_PATH, servicePages.english.path].includes(meta.path) || !meta.noIndex).map((meta) => ({
+    ...routeMeta.filter((meta) => !(meta.path === AIRPORT_PATH || meta.path.startsWith('/en/')) || !meta.noIndex).map((meta) => ({
       loc: meta.canonical,
       priority: meta.priority,
       changefreq: meta.changefreq,
@@ -5909,13 +6045,17 @@ function collectSitemapEntries(posts, vehicles, landingPages = [], travelCollect
       loc: `${siteUrl}/xe/${vehicle.slug}`,
       priority: '0.7',
       changefreq: 'daily',
-      lastmod: dateOnly(vehicle.updated_at || vehicle.created_at) || contentLastModified,
+      lastmod: [dateOnly(vehicle.updated_at || vehicle.created_at) || contentLastModified,
+        modelFamily(vehicle.slug) || vehicleFocus(vehicle.slug) || vehicle.slug === 'kia-carnival' ? '2026-12-14' : '',
+      ].sort().pop(),
     })),
     ...posts.map((post) => ({
       loc: postUrl(post),
       priority: '0.7',
       changefreq: 'monthly',
-      lastmod: dateOnly(post.updatedAt || post.publishedAt) || contentLastModified,
+      lastmod: [dateOnly(post.updatedAt || post.publishedAt) || contentLastModified,
+        post.slug.current === 'thue-xe-tu-lai-can-giay-to-va-coc-bao-nhieu' && post.ctaEnabled !== false ? '2026-12-14' : '',
+      ].sort().pop(),
     })),
   ];
 
@@ -7755,7 +7895,7 @@ async function main() {
   });
   let posts = mergeStaticBlogPosts(cmsPosts)
     .filter((post) => !redirectedBlogSlugs.has(post?.slug?.current));
-  posts = posts.map(refreshPriorityGuide).map(refreshJ7Comparison).map(refreshElectricPost).map(withTetExample).map(normalizePostContent);
+  posts = posts.map(refreshPriorityGuide).map(refreshChoiceGuide).map(refreshJ7Comparison).map(refreshElectricPost).map(refreshInsurancePost).map(withTetExample).map(refreshItinerary).map(normalizePostContent);
   staticImageCacheUrls = await cacheStaticImageUrls(
     Array.from(collectStaticImageUrls([posts, landingPages, travelDestinations, travelCollections])),
     distDir,
@@ -7798,6 +7938,8 @@ async function main() {
     ...rentalPages.map(page => page.path.slice(1)),
     ...driverServices.map(page => page.path.slice(1)),
     ...Object.values(servicePages).map(page => page.path.slice(1)),
+    ...internationalPages.map(page => page.path.slice(1)),
+    ...rentalResources.map(page => page.path.slice(1)),
     checklist.path.slice(1),
     ...localRentalAreas.map((area) => area.path.replace(/^\//, '')),
   ]);

@@ -1,3 +1,4 @@
+import { cleaningPolicy, insurancePolicy, lostItemPolicy, supportGuides } from '../../data/rentalSupport.mjs';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
 import { Link } from 'react-router';
@@ -20,7 +21,7 @@ const sections = [
     items: [
       'Phí vượt km theo mẫu xe. Xem hạn mức và đơn giá trong phần Thông tin chính của xe bạn chọn.',
       `Trả xe trễ giờ: ${formatPrice(LATE_RETURN_FEE_PER_HOUR)}/giờ (tối đa 1 ngày thuê)`,
-      'Xe bẩn cần vệ sinh: 200.000-500.000đ tùy mức độ',
+      cleaningPolicy,
       'Hết xăng/điện: khách tự chịu chi phí đổ thêm',
     ],
   },
@@ -35,7 +36,7 @@ const sections = [
   {
     title: 'Trách nhiệm & xử lý sự cố',
     items: [
-      'Trách nhiệm sử dụng xe và quy trình bàn giao được ghi nhận trước khi nhận xe',
+      insurancePolicy,
       'Khi có sự cố, khách cần ưu tiên an toàn và liên hệ ngay Car Match để được hướng dẫn',
       'Thiệt hại phát sinh trong thời gian thuê được đối soát theo biên bản bàn giao và thỏa thuận thuê xe',
     ],
@@ -54,6 +55,7 @@ const sections = [
     items: [
       'Nhận xe: ký biên bản bàn giao, chụp ảnh hiện trạng xe',
       'Trả xe: kiểm tra xe cùng nhân viên, thanh lý hợp đồng tại chỗ',
+      lostItemPolicy,
       'Thời gian giao nhận được xác nhận trước theo lịch xe, khu vực nhận và giờ hỗ trợ thực tế',
     ],
   },
@@ -69,6 +71,7 @@ const sections = [
 ];
 
 const policyGuides = [
+  ...supportGuides.map(({ slug, title }) => ({ to: '/blog/' + slug, label: title })),
   {
     to: '/blog/thue-xe-tu-lai-duoc-di-bao-nhieu-km-moi-ngay',
     label: 'Cách tính giới hạn km và phí vượt km',
@@ -134,9 +137,9 @@ export default function Policy() {
               Hướng dẫn áp dụng
             </h2>
             <p className="mt-2 text-sm leading-6 text-slate-600">
-              Đọc phần giải thích và ví dụ trước khi xác nhận lịch thuê:
+              Chọn tình huống bạn cần kiểm tra.
             </p>
-            <ul className="mt-3 grid gap-2 sm:grid-cols-3">
+            <ul className="mt-3 grid gap-2 sm:grid-cols-2">
               {policyGuides.map(guide => (
                 <li key={guide.to}>
                   <Link

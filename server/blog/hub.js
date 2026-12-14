@@ -19,13 +19,14 @@ export const blogHubFaqItems = [
 
 const topics = [
   { id: 'all', label: 'Tất cả' },
-  { id: 'thu-tuc', label: 'Giấy tờ & cọc', match: /giay[ -]to|thu tuc|dat coc|hoan-coc|moi-co-bang|an toan khi dat xe/ },
-  { id: 'chi-phi', label: 'Giá & phụ phí', match: /gia thue|chi phi|phu phi|tinh-phi|phi-(an|sac|vetc)|phat-nguoi-thue|bao-nhieu-km-moi-ngay|qua-dem-tinh-gia|10-14-ngay|trong-ngay-ha-noi|cuoi-tuan-ha-noi|chi-phi-thue-xe-tu-lai-3-ngay/ },
-  { id: 'chon-xe', label: 'Chọn xe', match: /so sanh|chon xe|xe dien tu lai|kinh nghiem thue xe dien|phu-hop|hanh-ly|bao-nhieu-vali|tre-nho|gam-cao-tu-lai|de-do-ham|nguoi-cao-tuoi|raize-di-tinh|creta-cuoi-tuan|mazda-3-thue|fadil-di-pho|jaecoo-j7|vf3-hay-vf5-di-tinh|cho-sac-tai-nha|trai-nghiem-truoc-khi-mua|-vali$/ },
-  { id: 'di-tinh', label: 'Đi tỉnh & du lịch', match: /chuyen di|di tinh|du lich|di-tinh|di-duong-dai|di-ha-giang|sac-limo-green-di-300-km|noi-bai/ },
-  { id: 'nhan-tra', label: 'Nhận trả & sử dụng', match: /giao nhan|nhan xe tu lai|tai-khach-san-ha-noi|quy dinh su dung|xu ly su co|rui ro|bao hiem|bao-nhieu-km-moi-ngay|huong-dan-sac-xe-dien|trong-ngay-ha-noi|qua-dem-tinh-gia|doi-gio-doi-ngay|tra-xe-can-bao-nhieu-pin|ai-tra-phi-sac|lap-ke-hoach-sac-xe-dien/ },
+  { id: 'thu-tuc', label: 'Giấy tờ & cọc', match: /giay[ -]to|thu tuc|dat coc|khong-can-the-chap|hoan-coc|moi-co-bang|an toan khi dat xe/ },
+  { id: 'chi-phi', label: 'Giá & phụ phí', match: /gia thue|gia-bao-nhieu|chi phi|phu phi|tinh-phi|quoc-khanh|tet-duong-lich|nhan-tra-xang|bao-hiem-xe-thue|phi-(an|sac|vetc)|phat-nguoi-thue|bao-nhieu-km-moi-ngay|qua-dem-tinh-gia|10-14-ngay|trong-ngay-ha-noi|cuoi-tuan-ha-noi|chi-phi-thue-xe-tu-lai-3-ngay/ },
+  { id: 'chon-xe', label: 'Chọn xe', match: /so sanh|4-cho-hay-5-cho|xpander-hay-limo-green|chon xe|xe dien tu lai|kinh nghiem thue xe dien|du-lich-he-gia-dinh|di-le-dau-nam|phu-hop|hanh-ly|bao-nhieu-vali|tre-nho|gam-cao-tu-lai|de-do-ham|nguoi-cao-tuoi|raize-di-tinh|creta-cuoi-tuan|mazda-3-thue|fadil-di-pho|jaecoo-j7|vf3-hay-vf5-di-tinh|cho-sac-tai-nha|trai-nghiem-truoc-khi-mua|-vali$/ },
+  { id: 'di-tinh', label: 'Đi tỉnh & du lịch', match: /di-thung-nai|san-may|di-cat-ba|chuyen di|di tinh|du lich|di-tinh|di-duong-dai|di-ha-giang|sac-limo-green-di-300-km|noi-bai/ },
+  { id: 'nhan-tra', label: 'Nhận trả & sử dụng', match: /giao nhan|phi-ve-sinh|dat-xe-ma-mau|nhan xe tu lai|tai-khach-san-ha-noi|quy dinh su dung|xu ly su co|rui ro|bao hiem|bao-nhieu-km-moi-ngay|huong-dan-sac-xe-dien|trong-ngay-ha-noi|qua-dem-tinh-gia|doi-gio-doi-ngay|tra-xe-can-bao-nhieu-pin|ai-tra-phi-sac|lap-ke-hoach-sac-xe-dien/ },
   { id: 'thue-thang', label: 'Thuê xe tháng', match: /theo thang|10-14-ngay|doanh nghiep|thue-xe-thang/ },
-  { id: 'tet', label: 'Dịp Tết', match: /thue xe tet|-tet(?:-|$)/ },
+  { id: 'theo-mua', label: 'Lễ & nghỉ hè', match: /du lich theo mua|gia-thue-xe-le-tet/ },
+  { id: 'tet', label: 'Dịp Tết', match: /thue xe tet|-tet(?!-duong-lich)(?:-|$)/ },
   { id: 'chu-xe', label: 'Dành cho chủ xe', match: /hop tac chu xe/ },
 ];
 
@@ -185,7 +186,7 @@ export function renderBlogHub(posts, { imageUrl, imageSrcSet, formatDate, loadEr
       <div class="cm-blog-featured">${serviceLinks.map(([href, label, detail]) => `<a href="${href}" data-cta="blog_hub_service">
         <div><h3>${label}</h3><p>${detail}</p></div>${icon('arrow')}
       </a>`).join('')}</div>
-      ${ownerGuides.length ? `<a class="cm-blog-text-link" href="/hop-tac-chu-xe-cho-thue-tet" data-cta="blog_hub_tet_owner">Hợp tác chủ xe dịp Tết ${icon('arrow')}</a>` : ''}
+      ${ownerGuides.length ? `<a class="cm-blog-text-link" href="/hop-tac#thu-nhap" data-cta="blog_hub_owner_income">Tính thu nhập cho thuê xe ${icon('arrow')}</a><a class="cm-blog-text-link" href="/hop-tac-chu-xe-cho-thue-tet" data-cta="blog_hub_tet_owner">Hợp tác chủ xe dịp Tết ${icon('arrow')}</a>` : ''}
     </section>
     <section class="cm-blog-section cm-blog-faq" aria-labelledby="blog-faq-title">
       <h2 id="blog-faq-title">Câu hỏi thường gặp</h2>

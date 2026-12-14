@@ -1,3 +1,5 @@
+import { reconciliation } from './data/itineraryCosts.mjs';
+import { mountProvincialGuide } from './lib/blogProvincial.js';
 import { mountMonthlyGuide } from './lib/blogMonthly.js';
 import { mountDriverGuide } from './lib/blogDriver.js';
 import { mountAirportGuide } from './lib/blogAirport.js';
@@ -8,15 +10,58 @@ import { airportLoadFromQuery, airportVehicleFit, AIRPORT_VEHICLES } from './dat
 // Works with static article markup and with a post loaded inside the app.
 if (typeof customElements !== 'undefined' && !customElements.get('cm-trip-guide')) {
   customElements.define('cm-trip-guide', class extends HTMLElement {
+    disconnectedCallback() {
+      this.formObserver?.disconnect();
+    }
+
     connectedCallback() {
       const form = this.querySelector('form');
       if (!form) return;
+      // Keep the mobile contact bar clear of inline schedule and price controls.
+      if ((this.dataset.season || ['provider', 'deposit', 'choice', 'monthly', 'provincial', 'refund'].includes(this.dataset.tool)) && this.ownerDocument.querySelector('.cm-static-mobile-conversion') && typeof IntersectionObserver !== 'undefined') {
+        this.formObserver = new IntersectionObserver(([entry]) => {
+          this.toggleAttribute('data-form-visible', entry.isIntersecting);
+        }, { rootMargin: '-90px 0px 0px' });
+        this.formObserver.observe(form);
+      }
+      if (this.dataset.tool === 'choice') {
+        import('./lib/blogChoice.js').then(({ mountChoiceGuide }) => {
+          if (this.isConnected && form.isConnected) mountChoiceGuide(this, form);
+        });
+        return;
+      }
+      if (this.dataset.tool === 'deposit') {
+        import('./lib/blogDeposit.js').then(({ mountDepositGuide }) => {
+          if (this.isConnected && form.isConnected) mountDepositGuide(this, form);
+        });
+        return;
+      }
+      if (this.dataset.tool === 'provider') {
+        import('./lib/blogProvider.js').then(({ mountProviderGuide }) => {
+          if (this.isConnected && form.isConnected) mountProviderGuide(this, form);
+        });
+        return;
+      }
+      if (this.dataset.tool === 'provincial') return mountProvincialGuide(this, form);
       if (this.dataset.tool === 'monthly') return mountMonthlyGuide(this, form);
       if (this.dataset.tool === 'driver') return mountDriverGuide(form);
       if (this.dataset.tool === 'airport') return mountAirportGuide(this, form);
       if (this.dataset.tool === 'family') return mountFamilyGuide(this, form);
       if (this.dataset.tool === 'duration') return mountDurationGuide(this, form);
       const output = form.querySelector('output');
+      if (this.dataset.tool === 'refund') {
+        const result = form.querySelector('output');
+        form.onsubmit = event => event.preventDefault();
+        form.oninput = () => {
+          const balance = reconciliation(Object.fromEntries(Array.from(form.querySelectorAll('input'), input => [input.name, input.valueAsNumber])));
+          result.value = !form.checkValidity() ? 'Nhập số tiền bằng đồng, từ 0 trở lên.'
+            : balance < 0 ? 'Tổng đã trừ và đã nhận lại vượt số tiền đã giao. Kiểm tra lại biên nhận.'
+            : balance === 0 ? 'Các khoản đã khớp.' : 'Còn cần đối chiếu ' + balance.toLocaleString('vi-VN') + 'đ';
+        };
+        form.oninput();
+        this.hidden = false;
+        return;
+      }
       if (this.dataset.tool === 'odo') {
         form.onsubmit = event => event.preventDefault();
         const fields = ['odoStart', 'odoEnd', 'allowance', 'rate'].map(name => form.elements.namedItem(name));

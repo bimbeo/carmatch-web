@@ -1,6 +1,9 @@
 import { useState } from 'react';
 import { ArrowRight, CalendarDays, MapPin, Phone } from 'lucide-react';
+import { isPlan } from '@/lib/driverPlan';
+import { DriverPlanQuote } from '../components/DriverPlanQuote';
 import { useSEO } from '@/hooks/useSEO';
+import { NINH_BINH_EN_PATH } from '@/data/airportTransfer.mjs';
 import pages from '@/data/driverServices.json';
 import { SITE_PHONE, SITE_PHONE_HREF, SITE_ZALO_URL } from '@/data/siteContact';
 import Navbar from '../components/Navbar';
@@ -17,6 +20,12 @@ const campaign = {
 export default function DriverService({ page }: { page: DriverPage }) {
   const [landingTime, setLandingTime] = useState('');
   const day = page.key === 'day';
+  const airport = !day && (!page.plan || page.key === 'group');
+  const related = [...pages, { key: 'airport', path: '/xe-san-bay-noi-bai', label: 'Xe Nội Bài ↔ Hà Nội' }]
+    .filter(other => {
+      if (page.plan) return page.plan.related.includes(other.path);
+      return other.key !== page.key && (day || !isPlan(other.key) || ['group', 'province'].includes(other.key));
+    });
   const bay = page.key === 'halong';
   const image = '/driver/' + page.image + '.webp';
   useSEO({ title: page.title, description: page.description, canonical: 'https://www.carmatch.vn' + page.path,
@@ -28,13 +37,14 @@ export default function DriverService({ page }: { page: DriverPage }) {
         <div className="mx-auto max-w-6xl px-4 pb-9 pt-6 sm:px-8 lg:pb-14">
           <nav aria-label="Đường dẫn" className="mb-4 flex flex-wrap gap-2 text-sm text-slate-600">
             <a href="/">Trang chủ</a><span>/</span>
-            {!day && <><a href="/xe-san-bay-noi-bai">Xe sân bay</a><span>/</span></>}
+            {airport && <><a href="/xe-san-bay-noi-bai">Xe sân bay</a><span>/</span></>}
+            {!airport && !day && <><a href="/thue-xe-co-tai-xe-ha-noi">Xe có tài xế</a><span>/</span></>}
             <span aria-current="page">{page.label}</span>
           </nav>
           <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[1.12fr_1fr] lg:gap-12">
             <div className="lg:pt-5">
               <p className="flex items-center gap-2 text-sm font-bold text-teal-800">
-                <MapPin size={17} aria-hidden />{day ? 'Hà Nội · Lịch nhiều điểm' : 'Xe riêng có tài xế · Chọn chiều đi'}
+                <MapPin size={17} aria-hidden />{page.plan?.tag ?? (day ? 'Hà Nội · Lịch nhiều điểm' : 'Xe riêng có tài xế · Chọn chiều đi')}
               </p>
               <h1 className="mt-3 text-balance text-3xl font-extrabold leading-tight tracking-tight sm:text-5xl">{page.heading.replace('tài xế', 'tài\u00a0xế')}</h1>
               <p className="mt-4 leading-7 text-slate-700 sm:text-lg">{page.intro}</p>
@@ -42,11 +52,12 @@ export default function DriverService({ page }: { page: DriverPage }) {
               <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-sm font-bold">
                 <a href={SITE_PHONE_HREF} className="inline-flex items-center gap-2"><Phone size={16} aria-hidden />{SITE_PHONE}</a>
                 <a href={SITE_ZALO_URL} className="text-indigo-800 underline underline-offset-4">Hỏi qua Zalo</a>
-                <a href="#hanh-trinh" className="text-indigo-800 underline underline-offset-4">{bay ? 'Kiểm tra giờ lên tàu' : day ? 'Xem lịch mẫu' : 'So điểm trả xe'}</a>
+                {page.key === 'ninhbinh' && <a href={NINH_BINH_EN_PATH} lang="en" hrefLang="en" className="text-indigo-800 underline underline-offset-4">Quote in English</a>}
+                <a href="#hanh-trinh" className="text-indigo-800 underline underline-offset-4">{bay ? 'Kiểm tra giờ lên tàu' : day || page.plan ? 'Xem lịch mẫu' : 'So điểm trả xe'}</a>
               </div>
             </div>
             <section id="dat-xe" className={panelStyle + ' scroll-mt-24 [&_input]:appearance-none [&_input]:min-h-11'}>
-              {day ? <DayDriverQuote /> : <IntercityQuote route={bay ? 'halong' : 'ninhbinh'} landingTime={landingTime} setLandingTime={setLandingTime} />}
+              {isPlan(page.key) ? <DriverPlanQuote kind={page.key} /> : day ? <DayDriverQuote /> : <IntercityQuote route={bay ? 'halong' : 'ninhbinh'} landingTime={landingTime} setLandingTime={setLandingTime} />}
               <noscript>Hãy bật JavaScript để nhập lịch hoặc gọi <a href={SITE_PHONE_HREF}>{SITE_PHONE}</a> để hỏi giá.</noscript>
             </section>
           </div>
@@ -69,12 +80,12 @@ export default function DriverService({ page }: { page: DriverPage }) {
         </section>
         <section className="rounded-2xl bg-slate-50 p-5 sm:p-8">
           <h2 className="text-xl font-bold">Cần kiểm tra gì trong báo giá?</h2>
-          <p className="mt-2 leading-7 text-slate-700">{day
+          <p className="mt-2 leading-7 text-slate-700">{page.plan ? page.plan.check : day
             ? 'Hỏi mốc bắt đầu tính giờ, số km, thời gian chờ giữa hai điểm và đơn giá vượt gói. Ghi riêng phí gửi xe, cầu đường và chi phí ăn nghỉ của tài xế nếu có.'
             : 'So cùng chiều, ngày giờ và điểm dừng. Hỏi phí cao tốc, bãi đỗ, thời gian chờ khi máy bay trễ và giá chiều về. Gửi số khách, số vali và kích thước đồ cồng kềnh trước khi chọn xe.'}</p>
           <div className="mt-4 flex flex-wrap gap-x-6 gap-y-3 text-sm font-bold text-indigo-800">
             <a href="/blog/thue-xe-co-tai-xe-tinh-gia-the-nao">So hai báo giá có lái →</a>
-            {day ? <a href="/blog/nen-thue-xe-tu-lai-hay-xe-co-tai-xe-taxi-xe-cong-nghe">So với giá tự lái theo lịch →</a> :
+            {!airport ? <a href="/blog/nen-thue-xe-tu-lai-hay-xe-co-tai-xe-taxi-xe-cong-nghe">So với giá tự lái theo lịch →</a> :
               <><a href="/blog/kinh-nghiem-don-khach-san-bay-noi-bai-t1-t2">Điểm đón tại T1, T2 →</a>
                 <a href="/blog/xe-san-bay-noi-bai-4-7-cho-vali">Chọn xe theo số vali →</a></>}
           </div>
@@ -84,7 +95,7 @@ export default function DriverService({ page }: { page: DriverPage }) {
           <CalendarDays size={18} aria-hidden /> Chọn lịch và hỏi giá
         </a>
         <nav className="flex flex-wrap justify-center gap-x-6 gap-y-3 py-10 text-sm font-bold" aria-label="Dịch vụ liên quan">
-          {[...pages.filter(other => page.key !== other.key), { path: '/xe-san-bay-noi-bai', label: 'Xe Nội Bài ↔ Hà Nội' }].map(other =>
+          {related.map(other =>
             <a className="inline-flex items-center gap-1" href={other.path} key={other.path}>{other.label}<ArrowRight size={15} aria-hidden /></a>)}
         </nav>
       </div>

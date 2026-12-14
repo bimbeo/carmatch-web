@@ -12,7 +12,8 @@ import MobileConversionBar from '../components/MobileConversionBar';
 import { useSEO } from '@/hooks/useSEO';
 import { trackCtaClick, trackEvent } from '@/lib/analytics';
 import { optimizedImageSrcSet, optimizedImageUrl } from '@/lib/imageUrl';
-import { rentalArticleAction, rentalArticleActionOffset, renderPriceGuideSchedule, visibleArticleExcerpt } from '../../../server/blog/article-presentation.js';
+import { scheduleAfterArticle } from '../../data/rentalSupport.mjs';
+import { depositSlug, depositTitle, rentalArticleAction, rentalArticleActionOffset, renderPriceGuideSchedule, visibleArticleExcerpt } from '../../../server/blog/article-presentation.js';
 import { blogArtworkSize, renderBlogCoverFigure, type BlogEditorialCover } from '../../../server/blog/cover-presentation.js';
 
 interface Post {
@@ -365,7 +366,7 @@ export default function BlogPost() {
   ] : [];
 
   useSEO({
-    title: post?.seoTitle ?? post?.title ?? 'Blog | Car Match',
+    title: post?.slug.current === depositSlug ? depositTitle : post?.seoTitle ?? post?.title ?? 'Blog | Car Match',
     description: post?.seoDescription ?? post?.excerpt ?? 'Đọc bài viết mới nhất từ Car Match về thuê xe tự lái Hà Nội.',
     canonical: post ? (post.canonicalUrl || `https://www.carmatch.vn/blog/${post.slug.current}`) : undefined,
     ogImage: post?.mainImageUrl ?? undefined,
@@ -458,11 +459,24 @@ export default function BlogPost() {
     };
   }, [faqItems, post]);
 
+  const afterBody = scheduleAfterArticle(post);
+  const schedule = post && priceGuideSchedule && (
+    <div
+      onSubmit={(event) => {
+        const form = event.target;
+        if (form instanceof HTMLFormElement && form.dataset.cta) {
+          trackCtaClick(form.dataset.cta, { target_path: new URL(form.action).pathname, article_slug: post.slug.current });
+        }
+      }}
+      dangerouslySetInnerHTML={{ __html: priceGuideSchedule }}
+    />
+  );
+
   return (
     <div className="min-h-screen bg-white pb-24 text-gray-900 sm:pb-0" style={{ fontFamily: "'Be Vietnam Pro', 'Inter', sans-serif" }}>
       <Navbar />
       <ZaloFAB />
-      <MobileConversionBar source="blog_post" zaloHref={post?.ctaZaloUrl || undefined} zaloLabel="Hỏi thuê xe" />
+      <MobileConversionBar source="blog_post" zaloHref={post?.ctaZaloUrl || undefined} zaloLabel={post?.ctaPrimaryUrl?.startsWith('/hop-tac') ? 'Hỏi về hợp tác' : post?.ctaPrimaryUrl?.startsWith('tel:') ? post.ctaZaloLabel || 'Nhắn Zalo' : 'Hỏi thuê xe'} />
 
       <main className="pt-24 pb-16 bg-gray-50">
         <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -547,17 +561,7 @@ export default function BlogPost() {
               )}
 
               {/* Body */}
-              {priceGuideSchedule && (
-                <div
-                  onSubmit={(event) => {
-                    const form = event.target;
-                    if (form instanceof HTMLFormElement && form.dataset.cta) {
-                      trackCtaClick(form.dataset.cta, { target_path: new URL(form.action).pathname, article_slug: post.slug.current });
-                    }
-                  }}
-                  dangerouslySetInnerHTML={{ __html: priceGuideSchedule }}
-                />
-              )}
+              {!afterBody && schedule}
               <BlogToc headings={headings} />
               {rentalAction ? (
                 <>
@@ -578,6 +582,8 @@ export default function BlogPost() {
                   <PortableText value={post.body} components={portableTextComponents} />
                 </div>
               ) : null}
+
+              {afterBody && schedule}
 
               {relatedLinks.length > 0 && (
                 <aside className="mt-10 rounded-2xl border border-orange-200 bg-orange-50 p-6">

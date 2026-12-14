@@ -2,6 +2,10 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { MessageCircle, Phone, SlidersHorizontal, X } from 'lucide-react';
+import { totalLimits } from '@/data/choiceOptions.mjs';
+import { useDailyRates } from '@/hooks/useDailyRates';
+import { rentalPages, scheduledOffer, modelFamily } from '@/lib/rentalDiscovery';
+import { readHandover } from '@/lib/rentalHandover';
 import { useVehicles } from '@/hooks/useVehicles';
 import CarCard from '../components/CarCard';
 import DateRangeFilter, { type AvailabilityResult } from '../components/DateRangeFilter';
@@ -184,11 +188,20 @@ export default function Fleet() {
     return n;
   }, { replace: true });
 
-  const { cars, loading, error } = useVehicles();
+  const { cars: catalog, loading, error } = useVehicles();
+  const cars = useMemo(() => catalog.filter(car => car.available && !modelFamily(car.slug)), [catalog]);
+  const { rules, failed } = useDailyRates();
+  const handover = useMemo(() => readHandover(searchParams), [searchParams]);
+  const limit = totalLimits.find(([value]) => value === searchParams.get('maxTotal'));
+  const setTotalLimit = (value: string) => setSearchParams(prev => {
+    const next = new URLSearchParams(prev);
+    if (value) next.set('maxTotal', value);
+    else next.delete('maxTotal');
+    return next;
+  }, { replace: true });
 
   useSEO({
-    title: 'Danh Sách Xe Tự Lái Hà Nội | Car Match',
-    description: `${cars.length || 'Nhiều'} mẫu xe tự lái tại Hà Nội. Chọn ngày, điểm nhận xe, xem lịch trống và tổng giá trước khi gửi yêu cầu.`,
+    ...rentalPages['/xe'],
     canonical: 'https://www.carmatch.vn/xe',
     noIndex: hasQueryParams,
   });
@@ -261,29 +274,36 @@ export default function Fleet() {
 
   const hasDiesel = useMemo(() => cars.some((c) => c.fuel === 'Dầu'), [cars]);
 
+  const offers = useMemo(() => new Map(cars.map(car => [
+    car.id, scheduledOffer(car, selectedRentalRange, handover, rules, searchParams),
+  ] as const)), [cars, selectedRentalRange, handover, rules, searchParams]);
+  const withinBudget = useMemo(() => limit
+    ? cars.filter(car => (offers.get(car.id)?.cost?.total ?? Infinity) <= Number(limit[0]))
+    : cars, [cars, limit, offers]);
+
   // ── counts for chips (apply other active filters, not this dimension) ───────
   const brandCounts = useMemo(() => {
-    const base = cars.filter((c) =>
+    const base = withinBudget.filter((c) =>
       (fuelFilter === 'all' || c.fuel === fuelFilter) &&
       (seatsFilter === 'all' || c.seats === Number(seatsFilter))
     );
     const map: Record<string, number> = {};
     brands.forEach((b) => { map[b] = base.filter((c) => c.brand === b).length; });
     return map;
-  }, [cars, brands, fuelFilter, seatsFilter]);
+  }, [withinBudget, brands, fuelFilter, seatsFilter]);
 
   const seatCounts = useMemo(() => {
-    const base = cars.filter((c) =>
+    const base = withinBudget.filter((c) =>
       (brandFilter === 'all' || c.brand === brandFilter) &&
       (fuelFilter === 'all' || c.fuel === fuelFilter)
     );
     const map: Record<number, number> = {};
     availableSeats.forEach((s) => { map[s] = base.filter((c) => c.seats === s).length; });
     return map;
-  }, [cars, availableSeats, brandFilter, fuelFilter]);
+  }, [withinBudget, availableSeats, brandFilter, fuelFilter]);
 
   const fuelCounts = useMemo(() => {
-    const base = cars.filter((c) =>
+    const base = withinBudget.filter((c) =>
       (brandFilter === 'all' || c.brand === brandFilter) &&
       (seatsFilter === 'all' || c.seats === Number(seatsFilter))
     );
@@ -292,13 +312,13 @@ export default function Fleet() {
       Xăng: base.filter((c) => c.fuel === 'Xăng').length,
       Dầu:  base.filter((c) => c.fuel === 'Dầu').length,
     };
-  }, [cars, brandFilter, seatsFilter]);
+  }, [withinBudget, brandFilter, seatsFilter]);
 
   const totalFuelCounts = useMemo(() => ({
-    Điện: cars.filter((c) => c.fuel === 'Điện').length,
-    Xăng: cars.filter((c) => c.fuel === 'Xăng').length,
-    Dầu: cars.filter((c) => c.fuel === 'Dầu').length,
-  }), [cars]);
+    Điện: withinBudget.filter((c) => c.fuel === 'Điện').length,
+    Xăng: withinBudget.filter((c) => c.fuel === 'Xăng').length,
+    Dầu: withinBudget.filter((c) => c.fuel === 'Dầu').length,
+  }), [withinBudget]);
 
   const filterTrackingReady = useRef(false);
   useEffect(() => {
@@ -312,9 +332,10 @@ export default function Fleet() {
       fuel: fuelFilter,
       seats: seatsFilter,
       budget: budgetFilter,
+      max_total: limit?.[0],
       sort: sortBy,
     });
-  }, [areaFilter, brandFilter, budgetFilter, fuelFilter, seatsFilter, sortBy]);
+  }, [areaFilter, brandFilter, budgetFilter, fuelFilter, seatsFilter, sortBy, limit]);
 
   useEffect(() => {
     if (cars.length === 0) return undefined;
@@ -341,7 +362,7 @@ export default function Fleet() {
 
   // ── filtered + sorted result ─────────────────────────────────────────────────
   const filtered = useMemo(() => {
-    let r = [...cars];
+    let r = [...withinBudget];
     if (brandFilter  !== 'all') r = r.filter((c) => c.brand === brandFilter);
     if (fuelFilter   !== 'all') r = r.filter((c) => c.fuel === fuelFilter);
     if (seatsFilter  !== 'all') {
@@ -351,7 +372,7 @@ export default function Fleet() {
     if (budgetFilter === 'under-1m') r = r.filter((c) => c.price > 0 && c.price < 1_000_000);
     if (budgetFilter === '1m-1-5m') r = r.filter((c) => c.price >= 1_000_000 && c.price <= 1_500_000);
     if (budgetFilter === 'over-1-5m') r = r.filter((c) => c.price > 1_500_000);
-    if (unavailableVehicles.unavailableVehicleIds.length > 0 || unavailableVehicles.unavailableModels.length > 0) {
+    if (dateFilterActive && (unavailableVehicles.unavailableVehicleIds.length > 0 || unavailableVehicles.unavailableModels.length > 0)) {
       r = r.filter((c) =>
         !unavailableVehicles.unavailableVehicleIds.includes(c.id) &&
         !unavailableVehicles.unavailableModels.includes(c.name),
@@ -360,9 +381,10 @@ export default function Fleet() {
     if (sortBy === 'price-asc')  r.sort((a, b) => (a.price || 9_999_999) - (b.price || 9_999_999));
     if (sortBy === 'price-desc') r.sort((a, b) => (b.price || 0) - (a.price || 0));
     return r;
-  }, [cars, brandFilter, budgetFilter, fuelFilter, seatsFilter, sortBy, unavailableVehicles]);
+  }, [withinBudget, brandFilter, budgetFilter, fuelFilter, seatsFilter, sortBy, unavailableVehicles, dateFilterActive]);
 
   const activeCount =
+    (limit ? 1 : 0) +
     (brandFilter  !== 'all' ? 1 : 0) +
     (fuelFilter   !== 'all' ? 1 : 0) +
     (seatsFilter  !== 'all' ? 1 : 0) +
@@ -379,13 +401,14 @@ export default function Fleet() {
   ].filter(Boolean);
 
   const leadFilterSummary = useMemo(() => [
+    limit && `Tổng kỳ thuê ${limit[1].toLowerCase()}`,
     brandFilter !== 'all' && `Hãng xe: ${brandFilter}`,
     fuelFilter !== 'all' && `Nhiên liệu: ${fuelFilter}`,
     seatsFilter !== 'all' && `Số chỗ: ${seatsFilter}`,
     budgetFilter !== 'all' && `Ngân sách: ${budgetFilter === 'under-1m' ? 'dưới 1 triệu/ngày' : budgetFilter === '1m-1-5m' ? '1–1,5 triệu/ngày' : 'trên 1,5 triệu/ngày'}`,
     areaFilter !== 'all' && `Điểm nhận: ${RENTAL_PICKUP_AREAS.find((item) => item.id === areaFilter)?.label || areaFilter}`,
     sortBy !== 'default' && `Sắp xếp: ${sortBy === 'price-asc' ? 'giá thấp trước' : 'giá cao trước'}`,
-  ].filter(Boolean), [areaFilter, brandFilter, budgetFilter, fuelFilter, seatsFilter, sortBy]);
+  ].filter(Boolean), [areaFilter, brandFilter, budgetFilter, fuelFilter, seatsFilter, sortBy, limit]);
 
   const fleetZaloMessage = useMemo(() => [
     'Xin chào Car Match, tôi cần thuê xe tự lái tại Hà Nội.',
@@ -431,7 +454,7 @@ export default function Fleet() {
 
   const resetAll = () => setSearchParams(prev => {
     const n = new URLSearchParams(prev);
-    ['brand', 'fuelFilter', 'seatFilter', 'sort', 'budget', 'hub', 'area', 'direction', 'point'].forEach(k => n.delete(k));
+    ['brand', 'fuelFilter', 'seatFilter', 'sort', 'budget', 'maxTotal', 'hub', 'area', 'direction', 'point'].forEach(k => n.delete(k));
     return n;
   }, { replace: true });
 
@@ -455,12 +478,12 @@ export default function Fleet() {
             <div>
               <p className="mb-2 text-sm font-semibold uppercase tracking-[0.14em] text-brand-600">Đội xe Car Match</p>
               <h1 className="max-w-3xl text-3xl font-semibold tracking-tight text-slate-950 sm:text-5xl">
-                Thuê Xe Tự Lái Hà Nội
+                Danh sách xe tự lái Hà Nội
               </h1>
               <p className="mt-3 text-base font-medium text-slate-500">
                 {loading
                   ? 'Đang tải danh sách xe...'
-                  : `${cars.length} mẫu xe — Chọn lịch · Xem tổng giá · Đặt trực tiếp`}
+                  : 'Chọn ngày và giờ để so tổng tiền thuê, phí giao nhận và hạn mức km của từng xe.'}
               </p>
             </div>
             <div className="hidden grid-cols-3 gap-2 sm:grid sm:w-[420px]">
@@ -538,10 +561,21 @@ export default function Fleet() {
           }}
         />
 
+        <div className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-slate-600">
+          <label className="flex flex-wrap items-center gap-2 font-semibold text-slate-800">
+            Tổng kỳ thuê
+            <select className="min-h-11 rounded-xl border border-slate-200 bg-white px-3" value={limit?.[0] ?? ''} onChange={event => setTotalLimit(event.target.value)}>
+              <option value="">Tất cả mức giá</option>
+              {totalLimits.map(([value, label]) => <option value={value} key={value}>{label}</option>)}
+            </select>
+          </label>
+          {limit && <span>Gồm giao nhận đã chọn, chưa trừ ưu đãi và chưa tính phí phát sinh.</span>}
+        </div>
+
         <div className="mb-4 min-h-8" aria-live="polite">
           {dateFilterActive && !loading && (
             <div className="inline-flex rounded-full border border-brand-200 bg-brand-50 px-3 py-1.5 text-xs font-medium text-brand-700">
-              Đang lọc: {filtered.length} xe trống lịch cho ngày bạn chọn
+              {filtered.length} lựa chọn theo lịch · Chờ xác nhận từng xe
             </div>
           )}
         </div>
@@ -769,6 +803,13 @@ export default function Fleet() {
               Liên hệ qua Zalo
             </a>
           </div>
+        ) : limit && !filtered.length ? (
+          <div className="py-8 text-center" role="status">
+            <p>{failed ? 'Chưa tải được giá theo lịch.' : !rules ? 'Đang kiểm tra giá…'
+              : !cars.some(car => offers.get(car.id)?.cost) ? 'Chưa tính được giá cho lịch này. Kiểm tra ngày giờ hoặc điều kiện thuê dịp lễ.'
+              : 'Chưa có xe phù hợp với tổng tiền và bộ lọc đã chọn.'}</p>
+            <button className="min-h-11 font-bold text-brand-700 underline" onClick={() => setTotalLimit('')}>Bỏ giới hạn tổng tiền, giữ lịch thuê</button>
+          </div>
         ) : filtered.length > 0 ? (
           <div className="grid grid-cols-1 gap-5 pb-16 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             {filtered.map((car, index) => (
@@ -778,6 +819,8 @@ export default function Fleet() {
                 mode="listing"
                 source="fleet_list"
                 rentalRange={selectedRentalRange}
+                offer={offers.get(car.id)}
+                pricingUnavailable={failed}
                 availabilityChecked={dateFilterActive}
                 position={index + 1}
               />
@@ -832,7 +875,11 @@ export default function Fleet() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <nav aria-label="So sánh theo nhu cầu" className="mb-5 flex flex-wrap gap-2">
           {[
+            ['/xe/vf3', 'So các đời VF3'],
+            ['/xe/vinfast-vf5', 'So các bản VF5'],
+            ['/blog/thue-xe-tu-lai-can-giay-to-va-coc-bao-nhieu', 'Giấy tờ và cọc'],
             ['/cong-cu/tinh-chi-phi-thue-xe-tu-lai', 'Tính chi phí chuyến đi'],
+            ['/tai-lieu/so-sanh-cop-xe-thue-theo-vali', 'So cốp xe theo vali'],
             ['/thue-xe-4-cho-tu-lai-ha-noi', 'So giá xe 4 chỗ'],
             ['/thue-xe-5-cho-tu-lai-ha-noi', 'So giá xe 5 chỗ'],
             ['/giao-nhan-xe-tu-lai-ha-noi', 'Phí giao nhận xe'],

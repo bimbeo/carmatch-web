@@ -1,3 +1,4 @@
+import { provincialForm } from './provincial-form.js';
 import { monthlyForm } from './monthly-form.js';
 import { driverForm } from './driver-form.js';
 import { airportGuideForm } from './airport-guide-form.js';
@@ -14,8 +15,21 @@ const schedules = new Map([
 
 const css = '<link rel="stylesheet" href="/rental-price-guide.css">';
 export function decisionTool(slug) {
-  const guide = monthlyForm(slug) || driverForm(slug) || airportGuideForm(slug) || durationForm(slug) || familyForm(slug);
+  const guide = provincialForm(slug) || monthlyForm(slug) || driverForm(slug) || airportGuideForm(slug) || durationForm(slug) || familyForm(slug);
   if (guide) return css + guide;
+  if (slug === 'bao-lau-sau-khi-tra-xe-duoc-hoan-coc') {
+    return css + `<cm-trip-guide class="rental-price-guide" data-tool="refund" id="doi-soat-coc" hidden>
+      <h2>Đối chiếu tiền bảo đảm</h2>
+      <p>Thay số mẫu bằng số trên biên nhận. Chỉ tính tiền bảo đảm, bỏ qua tiền giữ lịch đã trừ vào tiền thuê.</p>
+      <form>
+        <label>Đã giao (đ)<input name="security" type="number" min="0" max="999999999" inputmode="numeric" value="15000000" required></label>
+        <label>Đã đồng ý khấu trừ (đ)<input name="deductions" type="number" min="0" max="999999999" inputmode="numeric" value="150000" required></label>
+        <label>Đã nhận lại (đ)<input name="returned" type="number" min="0" max="999999999" inputmode="numeric" value="14500000" required></label>
+        <output aria-live="polite"></output>
+      </form>
+      <p>Số liệu chỉ tính trên thiết bị của bạn. Liên hệ Car Match để xác nhận khoản chênh và ngày xử lý.</p>
+    </cm-trip-guide>`;
+  }
   if (slug === 'thue-xe-tu-lai-duoc-di-bao-nhieu-km-moi-ngay') {
     return css + `<cm-trip-guide class="rental-price-guide" data-tool="odo" id="tinh-phi-vuot-km">
       <h2>Tính phí vượt km từ số ODO</h2>

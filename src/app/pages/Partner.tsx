@@ -1,14 +1,14 @@
+import incomeContent from '@/data/ownerIncome.json';
+import { bindPartnerEstimate, partnerEstimateMarkup } from './partnerEstimate';
+import { PARTNER_MODELS } from './partnerCalculator';
 import { useEffect, useRef } from 'react';
 import { submitLead } from '@/hooks/useLeads';
-import { trackEvent, trackLeadSubmit, trackZaloClick } from '@/lib/analytics';
+import { trackCtaClick, trackEvent, trackLeadSubmit, trackZaloClick } from '@/lib/analytics';
 import { useSEO } from '@/hooks/useSEO';
 import { copyToClipboard, copyZaloContext, makeIdempotencyKey, partnerContact } from '@/lib/ownerPartnership';
 import { PartnerChecklistDialog } from '../components/PartnerChecklistDialog';
 import { PARTNER_PREVIEW_BODY } from './partnerPreviewBody';
 import './partner.css';
-
-const SIMULATION_START = '[BẮT ĐẦU MÔ PHỎNG]';
-const SIMULATION_END = '[KẾT THÚC MÔ PHỎNG]';
 
 const PARTNER_RESPONSIBILITY_MARKUP = `
 <section class="section partner-ops-section" id="trach-nhiem"><div class="wrap"><div class="tag eyeline">07 / Trách nhiệm &amp; xử lý tình huống</div><h2 class="heading">Phân định trách nhiệm &amp; xử lý tình huống.</h2><p class="lede">Thống nhất rõ cách đối soát, xử lý sự cố và quyền khai thác trước khi ký.</p><div class="responsibility-grid"><article class="responsibility-card"><span class="step-num">01</span><h3>Đối soát ODO, lộ trình, nhiên liệu/pin &amp; chi phí phát sinh</h3><p>Ghi nhận khi giao và nhận xe; đối chiếu VETC/ePass, phí sạc, vệ sinh, vượt định mức và các khoản phát sinh theo thỏa thuận.</p></article><article class="responsibility-card"><span class="step-num">02</span><h3>Xử lý trầy xước, va chạm và sự cố kỹ thuật</h3><p>Dùng ảnh, biên bản và bảo hiểm để xác định tình trạng, phương án xử lý và trách nhiệm chi phí của từng bên.</p></article><article class="responsibility-card"><span class="step-num">03</span><h3>Xe trả góp, xe công ty hoặc đồng sở hữu</h3><p>Xác nhận quyền cho thuê, giấy ủy quyền và điều kiện liên quan trước khi chốt phương án khai thác.</p></article></div><div class="section-cta"><div><b>Phương án này phù hợp với xe của bạn?</b><span>Gửi thông tin cơ bản để Car Match trao đổi trực tiếp.</span></div><a class="btn dark" href="#dang-ky">Đăng ký tư vấn ↗</a></div></div></section>
@@ -16,8 +16,8 @@ const PARTNER_RESPONSIBILITY_MARKUP = `
 
 export default function Partner() {
   useSEO({
-    title: 'Hợp tác chủ xe Hà Nội — Car Match | Khai thác xe nhàn rỗi',
-    description: 'Chủ xe tại Hà Nội tìm hiểu hai hình thức hợp tác với Car Match: thuê theo tháng và ủy thác theo lịch rảnh. Tự mô phỏng phương án thu nhập, xem quy trình và gửi thông tin xe để thẩm định.',
+    title: incomeContent.title,
+    description: incomeContent.description,
     canonical: 'https://www.carmatch.vn/hop-tac',
   });
   const rootRef = useRef<HTMLDivElement>(null);
@@ -40,30 +40,15 @@ export default function Partner() {
     .replace('<p class="small muted" style="margin:9px 0 17px">Đây là bản xem trước. Chưa lưu lead hoặc tạo hồ sơ trên hệ thống Car Match.</p>', '<p class="small muted" style="margin:9px 0 17px">Kiểm tra lại thông tin trước khi gửi yêu cầu hợp tác.</p>')
     .replace(/tình trạngg/gi, 'tình trạng')
     .replace(/tình trạn(?!g)/gi, 'tình trạng')
-    .replace(/Chi phí tiền mặt cần bù \/ tháng/g, 'Dòng tiền theo kỳ thử')
-    .replace(/Khả năng bù chi phí hàng tháng/g, 'Lợi nhuận kinh tế')
-    .replace(/Dòng tiền sau các khoản bạn nhập \/ tháng/g, 'Dòng tiền sau chi phí và trả góp / tháng')
-    .replace('<span>Dòng tiền sau chi phí và trả góp / tháng</span><strong id="netValue">', '<span id="metricLabel">Dòng tiền sau chi phí và trả góp / tháng</span><strong id="netValue">')
-    .replace(/Mức thu trước chi phí tự nhập/g, 'Mức thu kỳ vọng / tháng')
-    .replace(/Chi phí nuôi xe \/ tháng/g, 'Chi phí nuôi xe nhập / tháng')
-    .replace(/Chi phí theo ngày thuê/g, 'Chi phí phát sinh theo lịch thuê / tháng')
-    .replace(/Dòng tiền &amp; điểm hòa vốn/g, 'Đối chiếu dòng tiền')
-    .replace(/Chi phí nuôi xe hàng tháng \(đ\)/g, 'Chi phí nuôi xe nhập / tháng (đ)')
-    .replace(/Mức chủ xe muốn nhận\/tháng \(đ\)/g, 'Mức thu kỳ vọng / tháng (đ)')
-    .replace(/Tổng theo thời hạn thử/g, 'Dòng tiền sau chi phí vận hành / tháng')
-    .replace(/Khả năng bù chi phí/g, 'Lợi nhuận kinh tế')
-    .replace('<span>Dòng tiền theo kỳ thử</span><b id="totalOutValue">', '<span id="secondaryLabel">Dòng tiền theo kỳ thử</span><b id="totalOutValue">')
-    .replace('<b id="periodValue">19.500.000đ</b>', '<b id="periodValue">6.500.000đ</b>')
-    .replace('<b id="totalOutValue">2.500.000đ</b>', '<b id="totalOutValue">19.500.000đ</b>')
-    .replace('<b id="breakEvenValue">360%</b>', '<b id="breakEvenValue">Chưa tính</b>')
-    .replace('Mức thu đang thử bằng 360% tổng chi phí cố định đã nhập. Có thể đối chiếu với việc tự cho thuê lẻ theo đơn giá/ngày giả định.', 'Lợi nhuận kinh tế chưa được tính vì công cụ không định lượng khấu hao, thuế và rủi ro vận hành.')
-    .replace('Kết quả chỉ là mô phỏng trên các thông số bạn nhập; chưa phản ánh đầy đủ khấu hao, thuế, nhu cầu thuê thực tế và các điều kiện hợp đồng.', 'Mức thu là kỳ vọng do bạn tự nhập, không phải dự báo của Car Match. Dòng tiền chỉ trừ các khoản đã nhập; lợi nhuận kinh tế còn phụ thuộc khấu hao, thuế, nhu cầu thuê thực tế và điều kiện hợp đồng.')
     .replace(/07 \/ Câu hỏi thực tế/g, '09 / Câu hỏi thực tế')
     .replace(/08 \/ Gửi thông tin xe/g, '10 / Gửi thông tin xe')
-    .replace('Phí gửi xe, bảo dưỡng và các khoản chăm xe vẫn phát sinh dù bạn ít sử dụng. Car Match giúp chủ xe tại Hà Nội tìm hiểu phương án hợp tác theo tháng hoặc theo lịch rảnh, với quy trình bàn giao và đối soát được thống nhất rõ ràng.', 'Hợp tác cho thuê ô tô nhàn rỗi tại Hà Nội theo tháng hoặc lịch rảnh. Bạn có thể thử phương án dòng tiền, xem quy trình bàn giao và gửi xe để Car Match thẩm định.')
-    .replace('Tính thử phương án xe ↗', 'Kiểm tra phương án hợp tác cho xe của tôi')
-    .replace('Ước tính thu nhập', 'Thử phương án')
-    .replace('Mô phỏng thu nhập', 'Thử phương án')
+    .replace('Phí gửi xe, bảo dưỡng và các khoản chăm xe vẫn phát sinh dù bạn ít sử dụng. Car Match giúp chủ xe tại Hà Nội tìm hiểu phương án hợp tác theo tháng hoặc theo lịch rảnh, với quy trình bàn giao và đối soát được thống nhất rõ ràng.', 'Bạn có thể ủy thác xe theo ngày rảnh hoặc giao xe theo tháng. Tính thử số tiền còn lại sau chi phí rồi gửi lịch để Car Match tư vấn.')
+    .replace('<h1>Xe đỗ hầm, chi phí vẫn chạy.<br/><em>Để xe tạo thêm dòng tiền.</em></h1>', '<h1>Cho thuê xe nhàn rỗi <br/><em>tại Hà Nội</em></h1>')
+    .replace('Tính thử phương án xe ↗', 'Tính thu nhập và điểm hòa vốn ↓')
+    .replace('Chọn cách hợp tác phù hợp<br/>với lịch sống của bạn.', 'Bạn cần dùng xe khi nào?')
+    .replace('aria-pressed="true" class="mode active" data-mode="monthly"', 'aria-pressed="false" class="mode" data-mode="monthly"')
+    .replace('aria-pressed="false" class="mode" data-mode="daily"', 'aria-pressed="true" class="mode active" data-mode="daily"')
+    .replace('<option value="daily">Ủy thác theo ngày rảnh</option>', '<option value="daily" selected>Ủy thác theo ngày rảnh</option>')
     .replace('Bạn không cần quyết định ngay. Chọn một hình thức để xem mô phỏng thu nhập và thông tin đăng ký tương ứng.', 'Bạn không cần quyết định ngay. Chọn hình thức sát với tần suất sử dụng xe để xem mô phỏng dòng tiền và gửi thông tin trao đổi với Car Match.')
     .replace('Phù hợp khi bạn sẵn sàng giao xe trong một thời hạn đã thống nhất và muốn lập kế hoạch thu nhập theo kỳ.', 'Phù hợp khi bạn sẵn sàng giao xe trong thời hạn đã thống nhất và muốn lập kế hoạch thu nhập theo từng kỳ đối soát.')
     .replace('Phù hợp khi bạn vẫn cần xe cho gia đình hoặc công việc. Đăng ký các ngày có thể cho thuê và đối soát theo giao dịch.', 'Phù hợp khi bạn vẫn cần xe cho gia đình hoặc công việc. Bạn đăng ký các ngày có thể cho thuê; Car Match phối hợp theo từng lịch chuyến và đối soát theo giao dịch.')
@@ -76,15 +61,11 @@ export default function Partner() {
     .replace('Đối chiếu CCCD, giấy phép lái xe, thông tin chuyến đi và điều kiện nhận xe trước khi bàn giao.', 'Đối chiếu CCCD, giấy phép lái xe hợp lệ, thông tin hành trình và các điều kiện bàn giao trước khi giao xe.')
     .replace('Ghi nhận ảnh ngoại thất, nội thất, ODO, mức pin/xăng, phụ kiện, thời gian và người bàn giao ở đầu và cuối chuyến.', 'Ghi nhận ảnh ngoại thất, nội thất, mâm/lốp, ODO, mức pin/xăng, phụ kiện, thời gian và người bàn giao ở đầu và cuối chuyến; lập biên bản có xác nhận của các bên.')
     .replace('Rà soát phí đường bộ VETC/ePass, phạt nguội và phát sinh. Trạng thái định vị được kiểm tra với xe có thiết bị, theo quy định sử dụng dữ liệu.', 'Kiểm tra phí đường bộ VETC/ePass, phạt nguội, phụ phí vượt định mức (nếu có) và trạng thái thiết bị định vị/giám sát hành trình nếu xe có trang bị, theo đúng quy định và phạm vi thỏa thuận.')
-    .replace('Thử nhiều kịch bản theo mẫu xe, số ngày có thể cho thuê và chi phí bạn đang trả mỗi tháng. Kết quả giúp bạn chuẩn bị câu hỏi trước khi trao đổi với Car Match.', 'Thử nhanh mức thu, số ngày khai thác và chi phí hàng tháng. Kết quả chỉ để tham khảo trước khi trao đổi.')
     .replace('Chủ xe cần hiểu ai làm gì, nhận tiền ra sao và những tình huống phát sinh được xử lý theo nguyên tắc nào.', 'Xem rõ từng bước từ gửi thông tin đến bàn giao và đối soát.')
     .replace('Chủ xe cần nhìn được công việc thực tế phía sau mỗi chuyến thuê: tìm khách, kiểm tra, bàn giao và đối soát.', 'So sánh nhanh việc tự vận hành với phương án phối hợp cùng Car Match.')
     .replace('Một vài thông tin giúp hai bên biết liệu xe có phù hợp trước khi trao đổi chi tiết. Car Match sẽ trao đổi và thẩm định theo thông tin từng xe.', 'Car Match kiểm tra hồ sơ, hiện trạng, lịch rảnh và khu vực của từng xe.')
     .replace('Car Match phối hợp kiểm tra khách thuê, ghi nhận tình trạng xe, đối soát chuyến và tiếp nhận sự cố qua quy trình minh bạch, có đầu mối phụ trách.', 'Bốn bước kiểm soát giúp việc bàn giao, đối soát và xử lý sự cố rõ ràng hơn.')
     .replace('Đọc những điều ảnh hưởng trực tiếp đến tài sản và lịch sử dụng xe của bạn.', 'Giải đáp ngắn gọn các vấn đề chủ xe thường quan tâm.')
-    .replace('Chọn xe và thử mức thu dự kiến; mọi thông số đều có thể điều chỉnh theo xe và lịch của bạn.', 'Điều chỉnh mức thu kỳ vọng, thời hạn và chi phí nuôi xe để ước tính dòng tiền tham khảo trước khi trao đổi với Car Match.')
-    .replace('<p class="muted small" id="calc-intro">Điều chỉnh mức thu kỳ vọng, thời hạn và chi phí nuôi xe để ước tính dòng tiền tham khảo trước khi trao đổi với Car Match.</p>', '<p class="muted small" id="calc-intro">Điều chỉnh mức thu kỳ vọng, thời hạn và chi phí nuôi xe để xem dòng tiền tham khảo.</p><div class="calc-explainer"><p><b>Mức thu kỳ vọng:</b> số tiền bạn tự nhập để thử phương án.</p><p><b>Chi phí nuôi xe:</b> khoản bạn đang chi mỗi tháng.</p><p><b>Trả góp:</b> dòng tiền trả ngân hàng, không đồng nghĩa toàn bộ là chi phí kế toán.</p></div>')
-    .replace('Các mức tự điền là giả định để lập kế hoạch. Car Match sẽ trao đổi doanh thu, tỷ lệ chia sẻ và khoản chi áp dụng trước khi ký.', 'Ở chế độ theo ngày, bạn có thể điều chỉnh số ngày, đơn giá, tỷ lệ chia sẻ và chi phí theo chuyến.')
     .replace('<p class="lede">Chỉ cần thông tin cơ bản về xe, khu vực đỗ và số điện thoại. Car Match sẽ liên hệ để thảo luận mô hình hợp tác, rồi mới trao đổi hồ sơ chi tiết nếu phù hợp.</p>', '<p class="lede">Gửi thông tin hoàn toàn miễn phí. Car Match trao đổi và thẩm định phương án trước khi bàn giao hồ sơ chi tiết.</p>')
     .replace('<button class="btn white" data-zalo-context="form" style="margin-top:30px" type="button">Trao đổi trước qua Zalo ↗</button>', '<div class="direct-contact" style="margin-top:30px"><a class="btn white" href="tel:0971163290">Gọi 0971 163 290</a><button class="btn outline" data-zalo-context="form" type="button">Nhắn Zalo 0971 163 290 ↗</button></div>')
     .replace('<button class="btn outline" data-zalo-context="form" type="button">Nhắn Zalo</button>', '<button class="btn outline" data-zalo-context="form" type="button">Nhắn Zalo 0971 163 290</button>')
@@ -136,10 +117,13 @@ export default function Partner() {
     .replace(/lân cân/gi, 'lân cận')
     .replace(/Đồng kiếm/gi, 'Đồng kiểm')
     .replace(/đù ngày/gi, 'đủ ngày')
-    .replace('</div></section>\n<section class="section" id="van-hanh">', '<div class="section-cta"><div><b>Đã có phương án phù hợp?</b><span>Gửi thông tin để được trao đổi theo đúng xe và khu vực của bạn.</span></div><a class="btn dark" href="#dang-ky">Gửi thông tin xe ↗</a></div></div></section>\n<section class="section" id="van-hanh">')
     .replace('<section class="section soft" id="cau-hoi">', `${PARTNER_RESPONSIBILITY_MARKUP}<section class="section soft" id="cau-hoi">`)
     .replace('<details><summary>Tôi giới thiệu một chủ xe khác thì có quyền lợi gì?</summary>', '<details><summary>Tôi giới thiệu một chủ xe khác thì có quyền lợi gì?</summary>')
     .replace('</div><div class="faq-micro">', '<details><summary>Trách nhiệm và điều kiện hợp tác được xác nhận ở đâu?</summary><p>Phạm vi công việc, quyền sử dụng xe, cách bàn giao, đối soát, bảo hiểm và xử lý phát sinh cần được ghi trong xác nhận hoặc hợp đồng áp dụng cho phương án cụ thể.</p></details><details><summary>Tôi cần chuẩn bị gì trước khi gửi thông tin?</summary><p>Bạn nên chuẩn bị thông tin hiện trạng xe, giấy tờ và bảo hiểm, lịch rảnh, khu vực giao nhận cùng các kỳ vọng hoặc điều kiện riêng để Car Match thẩm định đầy đủ hơn.</p></details><details><summary>Nếu đột xuất cần dùng xe vào ngày đã mở lịch thì sao?</summary><p>Việc đổi hoặc giữ lịch cần tuân theo thời hạn báo trước, giao dịch đã xác nhận và điều khoản trong hợp đồng hoặc biên bản bàn giao. Car Match sẽ phối hợp trao đổi khi nhận được thông tin.</p></details><details><summary>Xe cần những điều kiện bảo hiểm nào?</summary><p>Xe cần có đăng ký, đăng kiểm và bảo hiểm trách nhiệm dân sự bắt buộc còn hiệu lực. Bảo hiểm vật chất và trách nhiệm khi khai thác cho thuê cần được hai bên trao đổi, xác nhận trước khi ký.</p></details><details><summary>Sau khi gửi form bao lâu tôi được phản hồi?</summary><p>Car Match sẽ kiểm tra thông tin xe và khu vực, sau đó liên hệ qua điện thoại hoặc Zalo 0971 163 290 trong khung giờ hỗ trợ để trao đổi bước tiếp theo.</p></details></div><div class="faq-micro">');
+
+  const regionSelect = PARTNER_PREVIEW_BODY.match(/<select id="regionCalc">[\s\S]*?<\/select>/)?.[0];
+  if (!regionSelect) throw new Error('Missing owner region options');
+  previewMarkup = previewMarkup.replace(/<section class="section green" id="thu-nhap">[\s\S]*?<\/section>/, () => partnerEstimateMarkup(regionSelect));
 
   useEffect(() => {
     const root = rootRef.current;
@@ -149,20 +133,11 @@ export default function Partner() {
     const query = <T extends Element>(selector: string) => root.querySelector<T>(selector);
     const queryAll = <T extends Element>(selector: string) => Array.from(root.querySelectorAll<T>(selector));
     const listen = (target: EventTarget | null, type: string, handler: EventListener) => target?.addEventListener(type, handler, { signal });
-    const format = (value: number) => `${Math.round(Number.isFinite(value) ? value : 0).toLocaleString('vi-VN')}đ`;
-    const safe = (id: string, limit = 200_000_000) => Math.min(limit, Math.max(0, Number(query<HTMLInputElement>(`#${id}`)?.value) || 0));
     const text = (id: string, value: string) => { const node = query<HTMLElement>(`#${id}`); if (node) node.textContent = value; };
     const setHidden = (id: string, hidden: boolean) => { const node = query<HTMLElement>(`#${id}`); if (node) node.hidden = hidden; };
     const notify = (message: string) => { const toast = query<HTMLElement>('#toast'); if (!toast) return; toast.textContent = message; toast.classList.add('show'); window.setTimeout(() => toast.classList.remove('show'), 3800); };
-    const models: Record<string, [number, number]> = {
-      'VinFast VF3': [6_000_000, 550_000], 'VinFast VF5': [9_000_000, 800_000], 'VinFast VF6': [12_000_000, 950_000],
-      'VinFast VF7 / VF8': [16_000_000, 1_300_000], 'VinFast Fadil': [6_500_000, 600_000], 'Mazda 3': [9_500_000, 850_000],
-      'Mazda CX-5': [13_000_000, 1_150_000], 'Hyundai Accent': [7_800_000, 700_000], 'Toyota Vios': [7_500_000, 680_000],
-      'Honda City': [8_500_000, 750_000], 'Mitsubishi Xpander': [12_000_000, 1_000_000], 'Kia Carnival': [18_000_000, 1_550_000],
-    };
-    const tiers = [{ label: 'Thấp', ratio: 0.8 }, { label: 'Tiêu chuẩn', ratio: 1 }, { label: 'Cao', ratio: 1.25 }];
-    let mode: 'monthly' | 'daily' = 'monthly';
-    let outcome = { gross: 0, afterOperating: 0, afterLoan: 0, expenses: 0, loan: 0, period: 0, variableTotal: 0, breakEven: null as number | null };
+    let mode: 'monthly' | 'daily' = 'daily';
+    let attachedDuration = '';
     let calcCarryover = '';
     let requestText = '';
     let pendingLead: Record<string, string> | null = null;
@@ -184,75 +159,53 @@ export default function Partner() {
       trackEvent('cm_partner_form_open', { source, lead_source: 'partner_landing', form_type: mode });
     };
 
-    const refreshQuickButtons = () => {
-      const model = models[query<HTMLSelectElement>('#carModelCalc')?.value || ''] || [safe('monthlyTarget'), safe('dayPrice')];
-      ([['monthlyTarget', model[0], 100_000], ['dayPrice', model[1], 50_000]] as [string, number, number][]).forEach(([id, base, step]) => {
-        const current = safe(id);
-        queryAll<HTMLButtonElement>(`[data-quick="${id}"] .mini-quick`).forEach((button, index) => {
-          const value = Math.round(base * tiers[index].ratio / step) * step;
-          button.dataset.val = String(value);
-          button.textContent = `${tiers[index].label} · ${value >= 1_000_000 ? `${(value / 1_000_000).toLocaleString('vi-VN', { maximumFractionDigits: 1 })} triệu` : `${Math.round(value / 1000).toLocaleString('vi-VN')}k`}`;
-          button.setAttribute('aria-pressed', String(value === current));
-        });
-      });
-      queryAll<HTMLButtonElement>('[data-quick="daysAvailable"] .mini-quick').forEach((button) => button.setAttribute('aria-pressed', String(Number(button.dataset.val) === safe('daysAvailable', 31))));
+    const clearAttachment = () => {
+      calcCarryover = ''; attachedDuration = '';
+      setHidden('calcCarryover', true);
+      text('calcCarryoverText', '');
     };
-
-    const render = () => {
-      const expenses = safe('expenses');
-      const loan = query<HTMLInputElement>('#loanEnabled')?.checked ? safe('loanPayment') : 0;
-      const variable = safe('variableCost', 5_000_000);
-      let gross = 0; let count = safe('months', 12);
-      if (mode === 'monthly') gross = safe('monthlyTarget');
-      else { gross = safe('daysAvailable', 31) * safe('dayPrice', 10_000_000) * safe('ownerShare', 100) / 100; count = 1; }
-      const variableTotal = mode === 'daily' ? safe('daysAvailable', 31) * variable : 0;
-      const operatingCost = expenses + variableTotal;
-      const afterOperating = gross - operatingCost;
-      const afterLoan = afterOperating - loan;
-      const period = afterLoan * count;
-      const contribution = safe('dayPrice', 10_000_000) * safe('ownerShare', 100) / 100 - variable;
-      const breakEven = mode === 'daily' && contribution > 0 ? Math.ceil((expenses + loan) / contribution) : null;
-      outcome = { gross, afterOperating, afterLoan, expenses, loan, period, variableTotal, breakEven };
-      text('resultHeadline', mode === 'monthly' ? 'Hợp tác theo tháng' : 'Ủy thác theo ngày'); text('resultDescription', 'Kết quả theo các đầu vào bạn đang điều chỉnh.');
-      text('grossValue', format(gross)); text('expenseValue', format(expenses)); text('variableValue', format(variableTotal)); text('netValue', format(afterLoan));
-      text('metricLabel', loan > 0 ? 'Dòng tiền sau chi phí và trả góp / tháng' : 'Dòng tiền sau chi phí vận hành / tháng'); text('periodValue', format(afterOperating)); text('loanValue', format(loan));
-      setHidden('variableRow', mode !== 'daily'); setHidden('cashWarning', afterLoan >= 0);
-      if (mode === 'daily') {
-        text('secondaryLabel', 'Dòng tiền sau chi phí và trả góp / tháng');
-        text('totalOutValue', format(afterLoan));
-        text('breakEvenLabel', 'Số ngày thuê cần để bù chi phí'); text('breakEvenValue', breakEven === null ? 'Chưa tính được' : `${breakEven} ngày/tháng`);
-        text('breakEvenHelp', breakEven === null ? 'Khoản thu còn lại mỗi ngày chưa đủ dương theo giả định.' : `Bạn thử ${safe('daysAvailable', 31)} ngày thuê/tháng. ${breakEven <= safe('daysAvailable', 31) ? 'Mức thử này có thể bù các khoản chi đã nhập.' : 'Số ngày đang thử chưa bù các khoản chi và trả góp đã nhập.'}`);
+    const mobileCta = query<HTMLElement>('.mobile-cta');
+    const mobileLink = query<HTMLAnchorElement>('.mobile-cta a');
+    let editingPlan = false;
+    let viewingResult = false;
+    const updateMobileLink = () => {
+      if (!mobileLink) return;
+      const total = query('#netValue')?.textContent;
+      if (editingPlan && !viewingResult) {
+        mobileLink.href = total ? '#ket-qua' : '#incomeError';
+        mobileLink.textContent = total ? 'Xem kết quả · ' + total + '/tháng ↓' : 'Kiểm tra số đã nhập';
       } else {
-        text('secondaryLabel', `Dòng tiền theo kỳ thử (${count} tháng)`);
-        text('totalOutValue', format(period));
-        text('breakEvenLabel', 'Lợi nhuận kinh tế'); text('breakEvenValue', 'Chưa tính');
-        text('breakEvenHelp', 'Lợi nhuận kinh tế chưa tính vì công cụ không định lượng khấu hao, thuế, nhu cầu thuê và rủi ro vận hành.');
+        mobileLink.href = '#dang-ky';
+        mobileLink.textContent = viewingResult && total ? 'Đăng ký với lịch này ↗' : 'Đăng ký hợp tác chủ xe ↗';
       }
-      ['monthlyTarget', 'dayPrice', 'expenses', 'loanPayment', 'variableCost'].forEach((id) => text(`${id}Display`, format(safe(id)))); refreshQuickButtons();
     };
+    const estimator = bindPartnerEstimate(root, signal, (action) => {
+      if (calcCarryover) clearAttachment();
+      trackCalculatorUse(action);
+      updateMobileLink();
+    });
     const setMode = (next: string) => {
+      if (mode !== next) clearAttachment();
       mode = next === 'daily' ? 'daily' : 'monthly';
-      queryAll<HTMLElement>('.mode').forEach((element) => { const active = element.dataset.mode === mode; element.classList.toggle('active', active); element.setAttribute('aria-pressed', String(active)); });
-      setHidden('monthlyFields', mode !== 'monthly'); setHidden('dailyFields', mode !== 'daily'); setHidden('dailyVariableWrap', mode !== 'daily');
-      text('calc-title', mode === 'monthly' ? 'Thử phương án theo tháng' : 'Thử phương án theo ngày rảnh'); text('calc-intro', mode === 'monthly' ? 'Điều chỉnh mức thu kỳ vọng, thời hạn và chi phí nuôi xe để xem dòng tiền tham khảo.' : 'Điều chỉnh số ngày khai thác, đơn giá, tỷ lệ và chi phí phát sinh để xem một kịch bản tham khảo.');
-      const requestMode = query<HTMLSelectElement>('#requestMode'); if (requestMode) requestMode.value = mode; render();
+      queryAll<HTMLElement>('[data-mode], [data-estimate]').forEach((element) => {
+        const active = (element.dataset.mode || element.dataset.estimate) === mode;
+        if (element.dataset.mode) element.classList.toggle('active', active);
+        element.setAttribute('aria-pressed', String(active));
+      });
+      const requestMode = query<HTMLSelectElement>('#requestMode');
+      if (requestMode) requestMode.value = mode;
+      estimator.setMode(mode);
+      updateMobileLink();
     };
-    const renderModelDefaults = () => {
-      const values = models[query<HTMLSelectElement>('#carModelCalc')?.value || ''];
-      if (values) { const monthly = query<HTMLInputElement>('#monthlyTarget'); const daily = query<HTMLInputElement>('#dayPrice'); if (monthly) monthly.value = String(values[0]); if (daily) daily.value = String(values[1]); }
-      render();
-    };
-    const modelDraft = () => {
-      const model = query<HTMLSelectElement>('#carModelCalc')?.value || ''; const region = query<HTMLSelectElement>('#regionCalc')?.value || '';
-      const lines = [`MÔ PHỎNG KHAI THÁC XE`, `Hình thức: ${mode === 'monthly' ? 'Theo tháng' : 'Ủy thác ngày rảnh'}`, `Xe: ${model}`, `Khu vực: ${region}`, `Mức thu kỳ vọng/tháng: ${format(outcome.gross)}`, `Chi phí nuôi xe nhập/tháng: ${format(outcome.expenses)}`, `Chi phí phát sinh theo lịch thuê/tháng: ${format(outcome.variableTotal)}`, `Dòng tiền sau chi phí vận hành/tháng: ${format(outcome.afterOperating)}`, `Trả góp mỗi tháng: ${format(outcome.loan)}`, `Dòng tiền sau chi phí và trả góp/tháng: ${format(outcome.afterLoan)}`];
-      if (mode === 'monthly') lines.push(`Thời hạn thử: ${query<HTMLSelectElement>('#months')?.value} tháng`, `Mức thu kỳ vọng/tháng: ${format(safe('monthlyTarget'))}`);
-      else lines.push(`Giá thuê giả định/ngày: ${format(safe('dayPrice'))}`, `Ngày thuê giả định: ${query<HTMLInputElement>('#daysAvailable')?.value}`, `Lịch ưu tiên giữ xe: ${query<HTMLSelectElement>('#daysText')?.value || 'Lịch linh hoạt'}`, `Tỷ lệ giả định: ${query<HTMLInputElement>('#ownerShare')?.value}%`, `Chi phí mỗi ngày thuê: ${format(safe('variableCost'))}`, `Điểm hòa vốn mô phỏng: ${outcome.breakEven === null ? 'chưa tính được' : `${outcome.breakEven} ngày/tháng`}`);
-      lines.push('Đây là dòng tiền theo đầu vào tự điều chỉnh, không phải dự báo doanh thu hay lợi nhuận kinh tế. Phương án áp dụng sẽ được trao đổi theo xe và hợp đồng.'); return lines.join('\n');
+    const modelDraft = () => estimator.draft();
+    const commentWithPlan = () => {
+      const note = query<HTMLTextAreaElement>('#comment')?.value.trim();
+      return [note, calcCarryover].filter(Boolean).join('\n\n');
     };
     const formDraft = () => {
       const car = query<HTMLInputElement>('#carModel')?.value.trim() || ''; const region = query<HTMLSelectElement>('#location')?.value || query<HTMLSelectElement>('#regionCalc')?.value || '';
       const availability = query<HTMLSelectElement>('#availability')?.value || ''; const readiness = query<HTMLSelectElement>('#readiness')?.value || '';
-      const parts = ['HỎI HỢP TÁC CHỦ XE CAR MATCH', `Hình thức: ${mode === 'monthly' ? 'Theo tháng' : 'Theo ngày rảnh'}`]; const year = query<HTMLInputElement>('#year')?.value; const name = query<HTMLInputElement>('#name')?.value.trim(); const phone = query<HTMLInputElement>('#phone')?.value.trim(); const comment = query<HTMLTextAreaElement>('#comment')?.value.trim();
+      const parts = ['HỎI HỢP TÁC CHỦ XE CAR MATCH', `Hình thức: ${mode === 'monthly' ? 'Theo tháng' : 'Theo ngày rảnh'}`]; const year = query<HTMLInputElement>('#year')?.value; const name = query<HTMLInputElement>('#name')?.value.trim(); const phone = query<HTMLInputElement>('#phone')?.value.trim(); const comment = commentWithPlan();
       if (car) parts.push(`Xe: ${car}`); if (year) parts.push(`Năm sản xuất: ${year}`); if (region) parts.push(`Khu vực: ${region}`); if (availability) parts.push(`Lịch có thể khai thác: ${availability}`); if (readiness) parts.push(`Tình trạng sẵn sàng: ${readiness}`); if (name) parts.push(`Họ tên: ${name}`); if (phone) parts.push(`Số điện thoại: ${phone}`); if (comment) parts.push(`Ghi chú: ${comment}`); return parts.join('\n');
     };
     const openModal = (modal: HTMLElement, trigger: HTMLElement | null) => { modal.classList.add('show'); modal.hidden = false; document.body.style.overflow = 'hidden'; (modal.querySelector('button') as HTMLElement | null)?.focus(); if (trigger) modal.dataset.returnFocus = trigger.id; };
@@ -270,30 +223,44 @@ export default function Partner() {
       });
     };
 
-    ['monthlyTarget', 'dayPrice', 'expenses', 'loanPayment', 'variableCost', 'months', 'daysAvailable', 'ownerShare'].forEach((id) => listen(query(`#${id}`), 'input', () => { trackCalculatorUse(`input_${id}`); render(); }));
-    listen(query('#loanEnabled'), 'change', () => { trackCalculatorUse('toggle_loan'); setHidden('loanDetails', !(query<HTMLInputElement>('#loanEnabled')?.checked)); render(); });
-    listen(query('#carModelCalc'), 'change', () => { trackCalculatorUse('select_model'); renderModelDefaults(); });
-    listen(query('#regionCalc'), 'change', () => trackCalculatorUse('select_region'));
-    queryAll<HTMLButtonElement>('.mini-quick').forEach((button) => listen(button, 'click', () => { trackCalculatorUse('quick_select'); const input = query<HTMLInputElement>(`#${button.parentElement?.dataset.quick || ''}`); if (input && button.dataset.val) input.value = button.dataset.val; render(); }));
-    queryAll<HTMLElement>('.mode').forEach((element) => listen(element, 'click', () => { setMode(element.dataset.mode || 'monthly'); addJourney(`Chọn hình thức ${mode === 'monthly' ? 'theo tháng' : 'ngày rảnh'}`); trackEvent('cm_partner_mode_select', { lead_source: 'partner_landing', form_type: mode }); query('#thu-nhap')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }));
-    listen(query('#requestMode'), 'change', (event) => setMode((event.target as HTMLSelectElement).value));
-    listen(query('#calcCTA'), 'click', () => {
-      const model = query<HTMLSelectElement>('#carModelCalc')?.value || ''; const region = query<HTMLSelectElement>('#regionCalc')?.value || ''; const car = query<HTMLInputElement>('#carModel'); const location = query<HTMLSelectElement>('#location'); const availability = query<HTMLSelectElement>('#availability'); const readiness = query<HTMLSelectElement>('#readiness'); const comment = query<HTMLTextAreaElement>('#comment');
-      const dayPreference = query<HTMLSelectElement>('#daysText')?.value || 'Lịch linh hoạt';
-      const syncedAvailability = dayPreference === 'Cuối tuần' || dayPreference === 'Ngày thường' ? dayPreference : 'Lịch thay đổi';
-      if (car) car.value = model; if (location) location.value = region; if (availability) availability.value = mode === 'monthly' ? 'Trọn tháng' : syncedAvailability; if (readiness && !readiness.value) readiness.value = 'Đang tìm hiểu'; calcCarryover = modelDraft(); setHidden('calcCarryover', false); text('calcCarryoverText', `${model} · ${region} · ${format(outcome.afterLoan)}/tháng sau các khoản đã nhập`);
-      if (comment) comment.value = `${comment.value.replace(new RegExp(`\\n?${SIMULATION_START}[\\s\\S]*?${SIMULATION_END}`, 'g'), '').trim()}${comment.value.trim() ? '\n\n' : ''}${SIMULATION_START}\n${calcCarryover}\n${SIMULATION_END}`;
-      trackCalculatorUse('calc_to_form'); trackFormOpen('calculator_result');
+    queryAll<HTMLButtonElement>('[data-mode], [data-estimate]').forEach((button) => listen(button, 'click', () => {
+      setMode(button.dataset.mode || button.dataset.estimate || 'daily');
+      addJourney(`Chọn hình thức ${mode === 'monthly' ? 'theo tháng' : 'ngày rảnh'}`);
+      trackEvent('cm_partner_mode_select', { lead_source: 'partner_landing', form_type: mode });
+      if (button.dataset.mode) query('#thu-nhap')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }));
+    listen(query('#requestMode'), 'change', (event) => {
+      setMode((event.target as HTMLSelectElement).value);
+      const availability = query<HTMLSelectElement>('#availability')!;
+      if (mode === 'daily' && availability.value === 'Trọn tháng') availability.selectedIndex = 0;
     });
-    listen(query('#clearCarryover'), 'click', () => { calcCarryover = ''; setHidden('calcCarryover', true); const comment = query<HTMLTextAreaElement>('#comment'); if (comment) comment.value = comment.value.replace(new RegExp(`\\n?${SIMULATION_START}[\\s\\S]*?${SIMULATION_END}`, 'g'), '').trim(); });
+    for (const id of ['carModel', 'location', 'availability']) {
+      listen(query('#' + id), 'input', clearAttachment);
+    }
+    listen(query('#calcCTA'), 'click', (event) => {
+      const plan = estimator.formSummary;
+      if (!plan) { event.preventDefault(); return; }
+      const car = query<HTMLInputElement>('#carModel')!;
+      if (plan.model !== 'Xe khác') car.value = plan.model;
+      else if (Object.prototype.hasOwnProperty.call(PARTNER_MODELS, car.value)) car.value = '';
+      query<HTMLSelectElement>('#location')!.value = plan.region;
+      query<HTMLSelectElement>('#availability')!.value = plan.availability;
+      attachedDuration = plan.duration;
+      calcCarryover = plan.note;
+      setHidden('calcCarryover', false);
+      text('calcCarryoverText', calcCarryover);
+      trackCalculatorUse('calc_to_form');
+      trackCtaClick('partner_plan_attach', { target_path: '/hop-tac#dang-ky', form_type: mode });
+    });
+    listen(query('#clearCarryover'), 'click', clearAttachment);
     listen(query('#copyCalc'), 'click', async (event) => { trackCalculatorUse('copy_result'); const button = event.currentTarget as HTMLButtonElement; const original = button.textContent; button.textContent = (await copyToClipboard(modelDraft())) ? 'Đã sao chép ✓' : 'Chưa thể sao chép'; window.setTimeout(() => { button.textContent = original; }, 1600); });
     listen(query('#partnerForm'), 'submit', (event) => {
-      event.preventDefault(); const form = event.currentTarget as HTMLFormElement; if (!form.reportValidity()) return; const data = new FormData(form); const comment = String(data.get('comment') || '');
+      event.preventDefault(); const form = event.currentTarget as HTMLFormElement; if (!form.reportValidity()) return; const data = new FormData(form); const comment = commentWithPlan();
       const carModel = String(data.get('car_model') || '').trim(); const carYear = String(data.get('car_year') || '').trim(); const availability = String(data.get('availability') || '').trim(); const readiness = String(data.get('readiness') || '').trim();
       const requestLines = ['YÊU CẦU TƯ VẤN HỢP TÁC CHỦ XE CAR MATCH', `Hình thức: ${data.get('form_type') === 'monthly' ? 'Theo tháng' : 'Ủy thác ngày rảnh'}`, `Họ tên: ${data.get('name')}`, `SĐT: ${data.get('phone')}`];
       if (carModel) requestLines.push(`Mẫu xe: ${carModel}`); if (carYear) requestLines.push(`Năm: ${carYear}`); requestLines.push(`Khu vực: ${data.get('location')}`); if (availability) requestLines.push(`Lịch có thể khai thác: ${availability}`); if (readiness) requestLines.push(`Tình trạng sẵn sàng: ${readiness}`); requestLines.push(`Ghi chú: ${comment || 'Không có'}`); requestText = requestLines.join('\n');
       addJourney('Xem lại và xác nhận yêu cầu');
-      pendingLead = { name: String(data.get('name')), phone: String(data.get('phone')), form_type: String(data.get('form_type')), car_model: carModel, building: String(data.get('location')), duration: mode === 'monthly' ? `${query<HTMLSelectElement>('#months')?.value || ''} tháng` : `${query<HTMLInputElement>('#daysAvailable')?.value || ''} ngày/tháng`, note: [`lead_source=partner_landing`, `partner_mode=${mode}`, comment, carYear ? `Đời xe: ${carYear}` : '', availability ? `Lịch có thể khai thác: ${availability}` : '', readiness ? `Tình trạng sẵn sàng: ${readiness}` : '', `Hành trình: ${Array.from(journey).join(' → ')}`].filter(Boolean).join('\n') };
+      pendingLead = { name: String(data.get('name')), phone: String(data.get('phone')), form_type: String(data.get('form_type')), car_model: carModel, building: String(data.get('location')), duration: attachedDuration, note: [`lead_source=partner_landing`, `partner_mode=${mode}`, comment, carYear ? `Đời xe: ${carYear}` : '', availability ? `Lịch có thể khai thác: ${availability}` : '', readiness ? `Tình trạng sẵn sàng: ${readiness}` : '', `Hành trình: ${Array.from(journey).join(' → ')}`].filter(Boolean).join('\n') };
       if (reviewBody) reviewBody.textContent = requestText; ensureConfirmButton(); openModal(review!, (event as SubmitEvent).submitter as HTMLElement | null); trackLeadSubmit('attempt', { lead_source: 'partner_landing', form_type: String(data.get('form_type')), car_model: String(data.get('car_model')) });
     });
     listen(query('#closeModal'), 'click', () => closeModal(review!));
@@ -302,8 +269,16 @@ export default function Partner() {
     listen(query('#openDocs'), 'click', openDocumentModal); listen(query('#openDocsFaq'), 'click', openDocumentModal);
     listen(query('#copyRequest'), 'click', async (event) => { const button = event.currentTarget as HTMLButtonElement; const original = button.textContent; button.textContent = (await copyToClipboard(requestText)) ? 'Đã sao chép ✓' : 'Chưa thể sao chép'; window.setTimeout(() => { button.textContent = original; }, 1600); });
     listen(query('#copyPageLink'), 'click', async () => notify((await copyToClipboard('https://www.carmatch.vn/hop-tac')) ? 'Đã sao chép link trang.' : 'Chưa thể sao chép link trang.'));
-    queryAll<HTMLButtonElement>('[data-zalo-context]').forEach((button) => listen(button, 'click', async () => { const type = button.dataset.zaloContext; addJourney(`Mở Zalo (${type || 'unknown'})`); const content = type === 'review' && requestText ? requestText : type === 'form' ? formDraft() : modelDraft(); const { copied, opened } = await copyZaloContext(content); notify(copied ? 'Đã sao chép thông tin xe. Bạn chỉ cần dán vào Zalo để được tư vấn.' : 'Trình duyệt chưa cho phép sao chép tự động. Hãy dùng nút Sao chép rồi dán vào Zalo.'); trackZaloClick(`partner_${type || 'unknown'}`, { lead_source: 'partner_landing', form_type: mode }); if (!opened) window.location.href = partnerContact.zalo; }));
-    queryAll<HTMLAnchorElement>('a[href="#dang-ky"]').forEach((anchor) => listen(anchor, 'click', () => trackFormOpen(anchor.id || anchor.textContent?.trim() || 'anchor')));
+    queryAll<HTMLButtonElement>('[data-zalo-context]').forEach((button) => listen(button, 'click', async () => { const type = button.dataset.zaloContext; addJourney(`Mở Zalo (${type || 'unknown'})`); const content = type === 'review' && requestText ? requestText : type === 'calc' ? modelDraft() : formDraft(); const { copied, opened } = await copyZaloContext(content); notify(copied ? 'Đã sao chép thông tin xe. Bạn chỉ cần dán vào Zalo để được tư vấn.' : 'Trình duyệt chưa cho phép sao chép tự động. Hãy dùng nút Sao chép rồi dán vào Zalo.'); trackZaloClick(`partner_${type || 'unknown'}`, { lead_source: 'partner_landing', form_type: mode }); if (!opened) window.location.href = partnerContact.zalo; }));
+    queryAll<HTMLAnchorElement>('a[href="#dang-ky"]').forEach((anchor) => listen(anchor, 'click', (event) => {
+      if (anchor === mobileLink && anchor.hash !== '#dang-ky') return;
+      if (anchor === mobileLink && viewingResult && estimator.formSummary) {
+        event.preventDefault();
+        query<HTMLAnchorElement>('#calcCTA')?.click();
+        return;
+      }
+      trackFormOpen(anchor.id || anchor.textContent?.trim() || 'anchor');
+    }));
     queryAll<HTMLAnchorElement>('a[href^="tel:"]').forEach((anchor) => listen(anchor, 'click', () => trackEvent('cm_phone_click', { source: 'partner_form', lead_source: 'partner_landing' })));
     listen(query('#partnerForm'), 'focusin', () => trackFormOpen('form_focus'));
     const faqColumn = query<HTMLElement>('#cau-hoi .faq-grid > div:nth-child(2)');
@@ -316,14 +291,28 @@ export default function Partner() {
         more.append(summary, list); faqColumn.appendChild(more);
       }
     }
-    const mobileCta = query<HTMLElement>('.mobile-cta'); const formSection = query<HTMLElement>('#dang-ky');
+    const estimateObserver = mobileCta && 'IntersectionObserver' in window
+      ? new IntersectionObserver(entries => {
+          for (const entry of entries) {
+            if (entry.target.id === 'ket-qua') viewingResult = entry.isIntersecting;
+            else editingPlan = entry.isIntersecting;
+          }
+          updateMobileLink();
+        }, { rootMargin: '-70px 0px -80px 0px' }) : null;
+    for (const section of queryAll('#thu-nhap .calc-card, #ket-qua')) estimateObserver?.observe(section);
+    const formSection = query<HTMLElement>('#dang-ky');
     const formObserver = mobileCta && formSection && 'IntersectionObserver' in window
       ? new IntersectionObserver(([entry]) => mobileCta.classList.toggle('is-hidden', entry.isIntersecting), { threshold: 0.08 })
       : null;
     if (formObserver && formSection) formObserver.observe(formSection);
     listen(document, 'keydown', (event) => { if (!review?.classList.contains('show')) return; const keyboard = event as KeyboardEvent; if (keyboard.key === 'Escape') { closeModal(review); return; } if (keyboard.key === 'Tab') { const focusable = queryAll<HTMLElement>('.modal.show a[href], .modal.show button:not([disabled]), .modal.show input:not([disabled]), .modal.show textarea:not([disabled])').filter((item) => item.getClientRects().length); if (!focusable.length) return; const first = focusable[0]; const last = focusable[focusable.length - 1]; if (keyboard.shiftKey && document.activeElement === first) { keyboard.preventDefault(); last.focus(); } else if (!keyboard.shiftKey && document.activeElement === last) { keyboard.preventDefault(); first.focus(); } } });
-    setMode('monthly'); renderModelDefaults();
-    return () => { controller.abort(); formObserver?.disconnect(); document.body.style.overflow = ''; };
+    setMode('daily');
+    const hash = window.location.hash;
+    if (hash === '#thu-nhap' || hash === '#dang-ky') {
+      const frame = requestAnimationFrame(() => query(hash)?.scrollIntoView({ block: 'start', behavior: 'instant' }));
+      signal.addEventListener('abort', () => cancelAnimationFrame(frame));
+    }
+    return () => { controller.abort(); formObserver?.disconnect(); estimateObserver?.disconnect(); document.body.style.overflow = ''; };
   }, []);
 
   return <>

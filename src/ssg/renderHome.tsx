@@ -12,6 +12,10 @@ import HanoiAirportTransfer from '../app/pages/HanoiAirportTransfer';
 import DriverService, { type DriverPage } from '../app/pages/DriverService';
 import BusinessMonthly from '../app/pages/BusinessMonthly';
 import servicePages from '../data/servicePages.json';
+import internationalPages from '../data/internationalPages.json';
+import rentalResources from '../data/rentalResources.json';
+import RentalResources from '../app/pages/RentalResources';
+import InternationalRental from '../app/pages/InternationalRental';
 import HandoverChecklist from '../app/pages/HandoverChecklist';
 import guide from '../data/handoverChecklist.json';
 import type rentalPages from '../data/rentalPages.json';
@@ -267,11 +271,14 @@ export function renderDriverService(page: DriverPage) {
 }
 
 export function renderServicePage(path: string, vehicles: unknown[]) {
+  const resource = rentalResources.find(page => page.path === path);
+  const international = internationalPages.find(page => page.path === path);
   globalThis.__CM_INITIAL_VEHICLES__ = vehicles as typeof globalThis.__CM_INITIAL_VEHICLES__;
   try {
     return renderToString(
       <MemoryRouter initialEntries={[path]}>
-        {path === servicePages.english.path ? <HanoiAirportTransfer /> : <BusinessMonthly />}
+        {resource ? <RentalResources page={resource} /> : international ? <InternationalRental page={international} />
+          : path === servicePages.english.path ? <HanoiAirportTransfer /> : <BusinessMonthly />}
       </MemoryRouter>,
     );
   } finally {

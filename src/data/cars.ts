@@ -7,6 +7,7 @@ export interface Car {
   name: string;
   brand: string;
   model?: string;
+  variant?: string;
   hasVerifiedSeats?: boolean;
   hasVerifiedFuel?: boolean;
   hasVerifiedTransmission?: boolean;

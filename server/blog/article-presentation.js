@@ -1,7 +1,12 @@
-import { RENTAL_PICKUP_AREAS } from '../../src/data/rentalPickupAreas.mjs';
+import { comparisons, priceGuideSlug } from '../../src/data/choiceOptions.mjs';
+import { choiceForm } from './choice-form.js';
 import { AIRPORT_PATH, AIRPORT_LOAD_FIELDS } from '../../src/data/airportTransfer.mjs';
 import { decisionTool } from './decision-tools.js';
 import { withGuideAction } from './priority-guides.js';
+
+export const depositSlug = 'thue-xe-tu-lai-can-giay-to-va-coc-bao-nhieu';
+const depositGuides = new Set([depositSlug, 'thue-xe-tu-lai-khong-can-the-chap']);
+export const depositTitle = 'Thuê xe tự lái cần giấy tờ gì, cọc bao nhiêu? | Car Match';
 
 const rentalArticleSlugs = new Set([
   'nhan-xe-tu-lai-noi-bai-tra-trong-ha-noi',
@@ -78,6 +83,15 @@ export function visibleArticleExcerpt(excerpt = '', bodyHtml = '') {
 
 export function rentalArticleAction(post) {
   const slug = post.slug.current;
+  if (post.ctaEnabled !== false && (slug === priceGuideSlug || Object.hasOwn(comparisons, slug))) {
+    return { href: '#lich-thue', label: slug === priceGuideSlug ? 'Lọc xe theo tổng tiền thuê' : 'So giá theo lịch của bạn' };
+  }
+  if (post.ctaEnabled !== false && slug === 'thue-xe-thang-nhieu-nguoi-lai')
+    return { href: '#du-toan-thang', label: 'Tính giá xe dùng chung' };
+  if (post.ctaEnabled !== false && ['di-thung-nai-bang-o-to-tu-lai', 'chi-phi-thue-xe-tu-lai-di-cat-ba', 'thue-xe-tu-lai-di-san-may-mua-lua'].includes(slug))
+    return { href: '#du-toan-tuyen', label: 'Xem chi phí theo lịch' };
+  if (post.ctaEnabled !== false && depositGuides.has(slug))
+    return { href: '#tinh-coc', label: 'Tính cọc theo xe và lịch thuê' };
   if (post.ctaEnabled === false || !rentalArticleSlugs.has(slug)) return null;
 
   const specific = specificActions.get(slug);
@@ -95,11 +109,44 @@ export function rentalArticleActionOffset(bodyHtml) {
   return sections[1]?.index ?? bodyHtml.length;
 }
 
-function isRentalPriceGuide(post) {
-  return post.slug.current === 'thue-xe-tu-lai-ha-noi-gia-bao-nhieu';
+
+import { providerSlug, providerForm } from './provider-guide.js';
+
+function depositForm() {
+  const hours = Array.from({length:17}, (_, i) => `<option value="${i + 7}">${i + 7}h00</option>`).join('');
+  return `<link rel="stylesheet" href="/rental-price-guide.css">
+    <cm-trip-guide class="rental-price-guide provider-guide" id="tinh-coc" data-tool="deposit">
+      <h2>Tính cọc giữ lịch và tiền thuê còn lại</h2>
+      <p>Ví dụ theo giá cơ bản ngày 14/12/2026, tự nhận xe lúc 8h và trả lúc 20h trong một ngày thường. Cọc giữ lịch được trừ vào tiền thuê. Bảng chưa tính tài sản bảo đảm.</p>
+      <div class="table-wrap"><table>
+        <thead><tr><th scope="col">Xe và giá thuê</th><th scope="col">Cọc dự kiến</th><th scope="col">Còn trả</th></tr></thead>
+        <tbody>
+          <tr><th scope="row"><a href="/xe/vinfast-vf3-2025">VF3 2025</a><br>600.000đ</th><td>200.000đ</td><td>400.000đ</td></tr>
+          <tr><th scope="row"><a href="/xe/mitsubishi-xpander-2023">Xpander 2023</a><br>1.000.000đ</th><td>300.000đ</td><td>700.000đ</td></tr>
+          <tr><th scope="row"><a href="/xe/kia-carnival">Carnival</a><br>2.000.000đ</th><td>600.000đ</td><td>1.400.000đ</td></tr>
+        </tbody>
+      </table></div>
+      <p>Đổi mẫu xe hoặc giờ nhận trả để tính cho chuyến của bạn.</p>
+      <form hidden>
+        <label class="wide">Mẫu xe<select name="vehicle"></select></label>
+        <label>Ngày nhận<input type="date" name="from" required></label>
+        <label>Giờ nhận<select name="pickupHour">${hours}</select></label>
+        <label>Ngày trả<input type="date" name="to" required></label>
+        <label>Giờ trả<select name="returnHour">${hours}</select></label>
+        <output aria-live="polite" aria-atomic="true"></output>
+        <span class="wide" data-security></span>
+        <a class="wide" data-book data-blog-action="deposit_to_booking" hidden>Kiểm tra lịch và chọn xe</a>
+      </form>
+      <a href="/xe" data-fallback>Xem giá và điều kiện từng xe</a>
+      <p>Giá tạm tính trước ưu đãi. Chỉ chuyển cọc khi Car Match đã xác nhận xe, số tiền và hướng dẫn thanh toán.</p>
+    </cm-trip-guide>`;
 }
 
 export function renderPriceGuideSchedule(post) {
+  const choices = choiceForm(post.slug.current);
+  if (choices) return post.ctaEnabled === false ? '' : choices;
+  if (depositGuides.has(post.slug.current) && post.ctaEnabled !== false) return depositForm();
+  if (post.slug.current === providerSlug && post.ctaEnabled !== false) return providerForm();
   const slug = post.slug.current;
   const tool = decisionTool(slug);
   if (tool && post.ctaEnabled === false) return '';
@@ -138,34 +185,50 @@ export function renderPriceGuideSchedule(post) {
       </cm-trip-guide>`;
   }
   const next = relatedGuides.get(slug);
-  if (next) return `${tool || ''}<p class="article-guide-action"><a href="${next[0]}" data-blog-action="related_guide">${next[1]} →</a></p>`;
+  if (next) {
+    const links = slug === 'bien-ban-ban-giao-xe-thue-can-co-gi' ? [next, checklist] : [next];
+    if (slug === 'lap-ke-hoach-sac-xe-dien-khi-di-tinh') links.push(['/cong-cu/du-toan-pin-xe-dien-di-tinh', 'Tính quãng đường và số lần sạc theo pin dự phòng']);
+    return (tool || '') + links.map(([url, label]) =>
+      `<p class="article-guide-action"><a href="${url}"${url.startsWith('/en/') ? ' lang="en" hreflang="en"' : ''} data-blog-action="related_guide">${label} →</a></p>`
+    ).join('');
+  }
   if (tool) return tool;
-  if (!isRentalPriceGuide(post)) return '';
-  return `<link rel="stylesheet" href="/rental-price-guide.css">
-    <section class="rental-price-guide" aria-labelledby="rental-price-guide-heading">
-      <h2 id="rental-price-guide-heading">Xem giá theo ngày bạn thuê</h2>
-      <form action="/xe" method="get" data-cta="price-guide-schedule-search" aria-describedby="rental-price-guide-note">
-        <label>Ngày nhận xe<input type="date" name="from" required></label>
-        <label>Ngày trả xe<input type="date" name="to" required></label>
-        <label>Số chỗ<select name="seatFilter">
-          <option value="">Tất cả</option><option value="4">4 chỗ</option><option value="5">5 chỗ</option><option value="7">7 chỗ</option>
-        </select></label>
-        <label>Điểm nhận xe<select name="hub">
-          <option value="">Chọn sau</option>
-          ${RENTAL_PICKUP_AREAS.map(({ id, label }) => `<option value="${id}">${label}</option>`).join('')}
-        </select></label>
-        <button type="submit">Xem xe và giá</button>
-      </form>
-      <p id="rental-price-guide-note">Mặc định nhận lúc 8:00, trả lúc 20:00. Bạn có thể đổi giờ ở danh sách xe.</p>
-      <a href="/cong-cu/tinh-chi-phi-thue-xe-tu-lai" data-blog-action="price_guide_calculator">So chi phí hai xe</a>
-      <a href="/thue-xe-tu-lai-theo-tuan-ha-noi" data-blog-action="price_guide_week">Giá thuê theo tuần</a>
-      <a href="/thue-xe-7-cho-tu-lai-ha-noi" data-blog-action="price_guide_seven_seat">So sánh xe 7 chỗ theo lịch</a>
-      <a href="/blog/thue-xe-tu-lai-nua-ngay-ha-noi" data-blog-action="price_guide_half_day">Cách tính giá thuê nửa ngày</a>
-    </section>`;
+  return '';
 }
 
 const checklist = ['/tai-lieu/checklist-nhan-tra-xe-tu-lai', 'Mở checklist nhận và trả xe hoặc tải PDF'];
 const relatedGuides = new Map([
+  ['thue-xe-cho-du-an-ngan-han-ha-noi', ['/blog/thue-xe-thang-nhieu-nguoi-lai', 'Chia ca và bàn giao xe giữa hai người lái']],
+  ['co-duoc-cho-nguoi-khac-lai-xe-thue-khong', ['/blog/thue-xe-thang-nhieu-nguoi-lai', 'Đăng ký nhiều người lái cho xe thuê tháng']],
+  ['mai-chau-tu-lai-lich-trinh-2-ngay', ['/blog/di-thung-nai-bang-o-to-tu-lai', 'Canh giờ tàu và gửi ô tô ở Thung Nai']],
+  ['moc-chau-tu-lai-duong-deo-co-kho-khong', ['/blog/thue-xe-tu-lai-di-san-may-mua-lua', 'Tính số ngày và km khi đi săn mây, ngắm lúa']],
+  ['cat-ba-tu-lai-co-can-di-pha-khong', ['/blog/chi-phi-thue-xe-tu-lai-di-cat-ba', 'So chi phí gửi xe ở bờ và đưa xe qua phà']],
+  ['chi-phi-sac-vf5-cho-chuyen-di-300-km', ['/cong-cu/du-toan-pin-xe-dien-di-tinh', 'Thử dự toán pin cho quãng đường của bạn']],
+  ['xpander-cho-duoc-bao-nhieu-vali', ['/tai-lieu/so-sanh-cop-xe-thue-theo-vali', 'So chỗ xếp vali, xe đẩy và giá 6 mẫu xe']],
+  ['thue-xe-7-cho-di-du-7-nguoi-va-hanh-ly', ['/tai-lieu/so-sanh-cop-xe-thue-theo-vali', 'Tính chỗ cần cho hành lý khi đi đủ 7 người']],
+  ['noi-bai-ve-pho-co-di-bang-gi', ['/en/guides/noi-bai-airport-to-old-quarter', 'Read the airport transfer guide in English']],
+  ['nguoi-nuoc-ngoai-thue-xe-tu-lai-can-giay-to-gi', ['/en/guides/self-drive-car-rental-hanoi-requirements', 'Driving licence and IDP checklist in English']],
+  ['thue-xe-thang-cho-chuyen-gia-nuoc-ngoai', ['/en/monthly-car-rental-hanoi', 'Check monthly rates in English']],
+  ['di-noi-bai-nen-di-taxi-xe-cong-nghe-hay-xe-dat-truoc', ['/en/guides/noi-bai-airport-to-old-quarter', 'Noi Bai to the Old Quarter in English']],
+  ['chi-phi-thue-xe-tu-lai-di-ninh-binh', ['/blog/thue-xe-tu-lai-quoc-khanh-2-9-ha-noi', 'Đi Ninh Bình dịp 2/9 hai hay ba ngày?']],
+  ['di-ninh-binh-bang-xe-tu-lai-co-nen-khong', ['/blog/thue-xe-tu-lai-quoc-khanh-2-9-ha-noi', 'Chọn giờ giao xe dịp Quốc khánh']],
+  ['thue-xe-tu-lai-trong-ngay-ha-noi', ['/blog/thue-xe-tu-lai-tet-duong-lich-ha-noi', 'Xem giá thuê ngày 1/1 tại Hà Nội']],
+  ['chi-phi-thue-xe-tu-lai-di-yen-tu', ['/blog/thue-xe-tu-lai-di-le-dau-nam-tu-ha-noi', 'Chọn giờ nhận xe đi lễ đầu năm']],
+  ['chi-phi-thue-xe-tu-lai-di-do-son', ['/blog/thue-xe-tu-lai-du-lich-he-gia-dinh', 'Xếp vali và xe đẩy cho chuyến đi biển']],
+  ['chi-phi-thue-xe-tu-lai-di-sam-son', ['/blog/thue-xe-tu-lai-du-lich-he-gia-dinh', 'So xe 7 chỗ cho chuyến nghỉ hè']],
+  ['thue-xe-tu-lai-cho-gia-dinh-co-tre-nho', ['/blog/thue-xe-tu-lai-du-lich-he-gia-dinh', 'Đi biển với xe đẩy và hai vali']],
+  ['huy-lich-thue-xe-co-duoc-hoan-coc-khong', ['/blog/dat-xe-ma-mau-da-chon-khong-con', 'Đã cọc mà hết mẫu xe thì sao?']],
+  ['thue-xe-dien-tra-xe-can-bao-nhieu-pin', ['/blog/thue-xe-tu-lai-nhan-tra-xang-the-nao', 'Đối chiếu xăng khi trả xe xăng']],
+  ['co-duoc-hut-thuoc-tren-xe-thue-khong', ['/blog/phi-ve-sinh-xe-tu-lai-tinh-khi-nao', 'Cách ghi nhận mùi và phí vệ sinh']],
+  ['co-duoc-mang-thu-cung-len-xe-thue-khong', ['/blog/phi-ve-sinh-xe-tu-lai-tinh-khi-nao', 'Đối chiếu lông thú và phí vệ sinh']],
+  ['bao-lau-sau-khi-tra-xe-duoc-hoan-coc', ['/blog/de-quen-do-tren-xe-thue-tu-lai', 'Báo quên đồ sau khi trả xe']],
+  ['xe-thue-tu-lai-gap-su-co-tai-nan-hong-xe-lam-gi', ['/blog/bao-hiem-xe-thue-chi-tra-nhung-gi', 'Cách tính mức miễn thường']],
+  ['chi-phi-thue-xe-tu-lai-di-mai-chau', ['/blog/chi-phi-thue-xe-tu-lai-di-pu-luong', 'So tiền xe đi Pù Luông 2 ngày']],
+  ['chi-phi-thue-xe-tu-lai-2-ngay-tai-ha-noi', ['/blog/chi-phi-thue-xe-tu-lai-di-ba-be', 'Dự toán đi hồ Ba Bể 2 ngày']],
+  ['chi-phi-thue-xe-tu-lai-di-ha-giang', ['/blog/chi-phi-thue-xe-tu-lai-di-thac-ban-gioc', 'Dự toán 780 km đi Cao Bằng và thác Bản Giốc']],
+  ['thue-xe-cho-nguoi-cao-tuoi-di-tinh', ['/blog/chi-phi-thue-xe-tu-lai-di-yen-tu', 'Tính giờ về và chi phí đi lễ Yên Tử']],
+  ['chi-phi-thue-xe-tu-lai-di-hai-phong', ['/blog/chi-phi-thue-xe-tu-lai-di-do-son', 'So tiền xe đi thẳng ra biển Đồ Sơn']],
+  ['ha-noi-di-sam-son-lai-xe-mat-bao-lau', ['/blog/chi-phi-thue-xe-tu-lai-di-sam-son', 'So chi phí xe đi Sầm Sơn 3 ngày']],
   ['giao-xe-tu-lai-tan-noi-ha-noi', ['/blog/nhan-xe-tu-lai-tai-khach-san-ha-noi', 'Hẹn giao xe khi khách sạn ở phố hẹp']],
   ['mazda-3-thue-di-cong-tac-ha-noi', ['/blog/nhan-xe-tu-lai-tai-khach-san-ha-noi', 'Nhận ô tô tại khách sạn khi đi công tác']],
   ['giao-xe-vinhomes-ocean-park-hen-o-dau', ['/thue-xe-tu-lai-vinhomes-ocean-park#nhan-xe', 'Chọn Ocean Park 1, 2 hoặc 3 để xem phí theo chiều']],
@@ -192,7 +255,7 @@ const relatedGuides = new Map([
   ['co-nen-thue-xe-dien-tu-lai-ha-noi-vinfast', ['/blog/thue-xe-dien-khong-co-cho-sac-tai-nha', 'Xem cách lên lịch sạc xe điện khi chung cư không có trụ sạc']],
   ['chi-phi-thue-xe-tu-lai-di-sapa', ['/blog/chi-phi-thue-xe-tu-lai-di-ha-giang', 'So với chi phí đi Hà Giang 4 ngày']],
   ['tra-xe-thue-muon-tinh-phi-the-nao', ['/blog/thue-xe-tu-lai-doi-gio-doi-ngay', 'Cách xin gia hạn hoặc đổi giờ trả xe']],
-  ['bien-ban-ban-giao-xe-thue-can-co-gi', checklist],
+  ['bien-ban-ban-giao-xe-thue-can-co-gi', ['/tai-lieu/mau-bien-ban-ban-giao-oto-tu-lai', 'Tải mẫu biên bản Word và PDF để điền']],
   ['can-chup-nhung-gi-khi-nhan-xe-tu-lai', checklist],
   ['carnival-xpander-hay-limo-green', ['/blog/carnival-di-6-nguoi-va-vali', 'Kiểm tra hành lý khi đi Carnival 6 người']],
   ['lap-ke-hoach-sac-xe-dien-khi-di-tinh', ['/blog/huong-dan-sac-xe-dien-thue-lan-dau', 'Xem từng bước sạc VF 3, VF 5']],

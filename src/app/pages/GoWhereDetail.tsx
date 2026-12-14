@@ -15,6 +15,9 @@ import ZaloFAB from '../components/ZaloFAB';
 const ZALO_LINK = 'https://zalo.me/0971163290';
 
 const destinationCostGuides: Record<string, { title: string; to: string }> = {
+  'pu-luong': { title: 'Chi phí thuê xe tự lái đi Pù Luông', to: '/blog/chi-phi-thue-xe-tu-lai-di-pu-luong' },
+  'ba-be': { title: 'Chi phí thuê xe tự lái đi Ba Bể', to: '/blog/chi-phi-thue-xe-tu-lai-di-ba-be' },
+  'sam-son': { title: 'Chi phí thuê xe tự lái đi Sầm Sơn', to: '/blog/chi-phi-thue-xe-tu-lai-di-sam-son' },
   'ninh-binh': { title: 'Chi phí thuê xe tự lái đi Ninh Bình', to: '/blog/chi-phi-thue-xe-tu-lai-di-ninh-binh' },
   'ha-long': { title: 'Chi phí thuê xe tự lái đi Hạ Long', to: '/blog/chi-phi-thue-xe-tu-lai-di-ha-long' },
   'tam-dao': { title: 'Chi phí thuê xe tự lái đi Tam Đảo', to: '/blog/chi-phi-thue-xe-tu-lai-di-tam-dao' },

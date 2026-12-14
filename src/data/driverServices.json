@@ -153,5 +153,297 @@
         "Liên hệ Car Match với mã yêu cầu, tên cảng mới và giờ làm thủ tục. Xác nhận lại đường đi, thời gian và giá trước khi đổi điểm trả."
       ]
     ]
+  },
+  {
+    "key": "group",
+    "path": "/xe-dua-don-khach-doan-noi-bai",
+    "title": "Đón khách đoàn sân bay Nội Bài, xe 16 chỗ | Car Match",
+    "heading": "Đón khách đoàn tại sân bay Nội Bài",
+    "label": "Đón đoàn tại Nội Bài",
+    "description": "Gửi giờ hạ cánh, nhà ga, số khách và vali từng đợt. Car Match kiểm tra xe 16 chỗ hoặc nhiều xe đón đoàn tại Nội Bài theo lịch.",
+    "intro": "Cùng ga, cùng giờ, cùng khách sạn? Hãy hỏi xe 16 chỗ. Nếu đoàn đến cả T1 và T2 hoặc cách nhau nhiều giờ, hãy so với phương án chia xe. Car Match xác nhận xe và điểm gặp theo từng lịch.",
+    "image": "don-doan-noi-bai",
+    "alt": "Hai nhóm khách mang hành lý từ hai nhà ga đến các điểm đón riêng",
+    "area": [
+      "Nội Bài",
+      "Hà Nội"
+    ],
+    "section": "Hai chuyến bay, một khách sạn",
+    "example": "Ví dụ đoàn có 12 khách. Năm người hạ cánh ở T1 lúc 08:10, bảy người đến T2 lúc 09:35. Hai chuyến lệch 85 phút, chưa kể thời gian nhận hành lý. Nếu nhóm đầu cần đến họp sớm, hãy xin giá hai lượt đón riêng.",
+    "stops": [
+      [
+        "T1",
+        "5 khách, 3 vali lớn",
+        "Ghi giờ hạ cánh và giờ muộn nhất nhóm cần rời sân bay. Cử một người báo khi cả nhóm đã nhận đủ đồ."
+      ],
+      [
+        "T2",
+        "7 khách, 6 vali lớn",
+        "Gửi mã chuyến bay. Nếu chuyến đến trễ, báo ngay cho đầu mối điều phối để kiểm tra lại giờ gặp và phí chờ."
+      ],
+      [
+        "Gộp",
+        "12 khách, 9 vali lớn",
+        "Nếu cả đoàn muốn đi chung, hỏi trước khả năng xếp đủ vali trên xe 16 chỗ. Chốt ga, cửa gặp và người liên hệ trước khi hướng dẫn đoàn ra xe."
+      ]
+    ],
+    "faq": [
+      [
+        "Đặt xe 16 chỗ đón đoàn ở Nội Bài có cần báo số vali?",
+        "Có. Car Match nhận điều phối xe 16 chỗ theo lịch. Số ghế chưa cho biết có xếp vừa hành lý hay không. Hãy báo số vali lớn, xe đẩy và đồ cồng kềnh để kiểm tra."
+      ],
+      [
+        "Gặp tài xế ở đâu khi hạ cánh?",
+        "Dùng điểm gặp tại nhà ga đã xác nhận cho từng nhóm. Nếu hai nhóm đến hai ga, cần thống nhất riêng ai liên hệ với xe ở mỗi ga."
+      ],
+      [
+        "Có cần gửi danh sách tên cả đoàn?",
+        "Khi hỏi giá, chỉ cần một người liên hệ, số người và hành lý từng đợt. Nếu cần danh sách để điều phối, hãy thống nhất cách gửi riêng với Car Match."
+      ]
+    ],
+    "plan": {
+      "tag": "Nội Bài · T1 và T2",
+      "check": "Đề nghị tách giá theo từng đợt đón, phí vào bãi, thời gian chờ và cách tính khi chuyến bay trễ. Ghi rõ nếu đoàn cần về nhiều khách sạn.",
+      "related": [
+        "/thue-xe-co-lai-su-kien-ha-noi",
+        "/xe-noi-bai-ninh-binh",
+        "/xe-noi-bai-ha-long",
+        "/xe-san-bay-noi-bai"
+      ]
+    }
+  },
+  {
+    "key": "hourly",
+    "path": "/thue-xe-co-tai-xe-theo-gio-ha-noi",
+    "title": "Thuê xe có tài xế theo giờ Hà Nội, lịch 4–8 giờ | Car Match",
+    "heading": "Thuê xe có tài xế theo giờ tại Hà Nội",
+    "label": "Xe có lái theo giờ",
+    "description": "Chọn giờ đón, cộng 4 hoặc 8 tiếng và gửi các điểm ghé ở Hà Nội. Car Match báo giá theo lịch, xác nhận số km, giờ chờ và phần vượt trước khi đặt.",
+    "intro": "Cần ghé nhiều nơi và có xe chờ giữa các cuộc hẹn? Chọn giờ đón và giờ trả để tính thời lượng. Car Match báo giá theo lịch thực tế, xác nhận số km, giờ chờ và phí vượt trước khi bạn đặt.",
+    "image": "lich-xe-theo-gio",
+    "alt": "Đồng hồ và các điểm dừng trên một hành trình có thời gian chờ",
+    "area": [
+      "Hà Nội"
+    ],
+    "section": "Hẹn xe 4 tiếng nhưng cuộc họp kéo dài",
+    "example": "Ví dụ bạn đón đối tác lúc 08:30, kết thúc buổi họp lúc 11:45 và dự kiến cần thêm 45 phút để về khách sạn. Lịch vừa đủ 4 giờ. Nếu cuộc họp kéo dài 30 phút, giờ trả sẽ là 13:00.",
+    "stops": [
+      [
+        "4 giờ",
+        "08:30 đến 12:30",
+        "Gửi cả thời gian họp và chặng trả khách. Hỏi báo giá tính từ lúc gặp khách hay lúc xe rời bãi."
+      ],
+      [
+        "+30′",
+        "Nếu về lúc 13:00",
+        "Xin thêm giá cho 30 phút và số km đi vòng nếu có. Kiểm tra cách làm tròn giờ trước khi chọn."
+      ],
+      [
+        "8 giờ",
+        "Nếu còn lịch đến 16:30",
+        "So tổng giá xe chờ suốt ngày với hai lượt đặt riêng. Hai lượt có thể phù hợp hơn khi bạn ở một địa điểm lâu và biết chắc giờ về."
+      ]
+    ],
+    "faq": [
+      [
+        "Bấm cộng 4 hoặc 8 giờ có phải chọn gói cố định?",
+        "Đó là cách điền nhanh giờ kết thúc trong ngày. Bạn có thể sửa theo lịch thật. Car Match kiểm tra hành trình rồi mới báo giá."
+      ],
+      [
+        "Giờ chờ có tính vào giờ thuê xe không?",
+        "Thời lượng hiển thị tính từ giờ đón đến giờ kết thúc, gồm cả thời gian dừng. Phần chờ đã gồm trong giá và mức tính thêm cần được ghi rõ trong báo giá."
+      ],
+      [
+        "Chỉ đi một điểm rồi tự về thì nên đặt thế nào?",
+        "Hãy xin giá một lượt, ghi rõ xe có thể rời đi sau khi trả khách. Nếu cần xe đón lại, gửi thêm giờ và địa chỉ đón về."
+      ]
+    ],
+    "plan": {
+      "tag": "Hà Nội · Lịch nhiều điểm",
+      "check": "So hai báo giá trên cùng giờ đón và điểm trả. Đối chiếu số km đã gồm, đơn giá vượt km, phí chờ, cách làm tròn giờ và phí gửi xe. Hỏi cách tính nếu vừa vượt giờ vừa vượt km.",
+      "related": [
+        "/thue-xe-co-tai-xe-ha-noi",
+        "/thue-xe-co-lai-su-kien-ha-noi",
+        "/xe-cong-tac-khu-cong-nghiep",
+        "/xe-co-tai-xe-ha-noi-di-tinh"
+      ]
+    }
+  },
+  {
+    "key": "province",
+    "path": "/xe-co-tai-xe-ha-noi-di-tinh",
+    "title": "Thuê xe có lái đi tỉnh từ Hà Nội, một chiều và khứ hồi | Car Match",
+    "heading": "Thuê xe có lái đi tỉnh từ Hà Nội",
+    "label": "Xe đi tỉnh từ Hà Nội",
+    "description": "Đặt xe từ Hà Nội đi Ninh Bình, Hạ Long, Sa Pa, Hải Phòng, Bắc Ninh. Chọn một chiều, đón về theo hẹn hoặc xe chờ và nhận báo giá từng chuyến.",
+    "intro": "Chọn một chiều nếu chỉ cần xe đưa đi. Có giờ về cố định, hãy hỏi giá hai lượt. Nếu cần ghé nhiều nơi hoặc chưa rõ giờ xong việc, hãy xin giá xe chờ. Car Match báo giá từng chuyến theo lịch.",
+    "image": "xe-ha-noi-di-tinh",
+    "alt": "Đường qua núi và vịnh nước, minh họa chuyến xe từ Hà Nội đi tỉnh",
+    "area": [
+      "Hà Nội",
+      "Ninh Bình",
+      "Hạ Long",
+      "Sa Pa",
+      "Hải Phòng",
+      "Bắc Ninh"
+    ],
+    "section": "Chọn lịch theo điểm đến",
+    "example": "Ví dụ đi Ninh Bình trong ngày, đón tại Hà Nội lúc 07:00, trả ở Tràng An và đón về lúc 16:00 tại Tam Cốc. Khoảng 9 giờ giữa hai lần đón có cả thời gian xe chạy. Hãy xin giá hai lượt và giá xe ở lại nếu còn cần di chuyển giữa hai điểm.",
+    "stops": [
+      [
+        "01",
+        "Ninh Bình và Hạ Long",
+        "Ghi đúng bến thuyền, cảng hoặc khách sạn. Nếu giờ về phụ thuộc chuyến tàu, hãy hỏi điều kiện đổi giờ đón."
+      ],
+      [
+        "02",
+        "Sa Pa",
+        "Khi ở lại qua đêm, nhập ngày về riêng. So chi phí hai lượt với phương án giữ xe đi thêm các điểm trong thời gian lưu trú."
+      ],
+      [
+        "03",
+        "Hải Phòng và Bắc Ninh",
+        "Chốt địa chỉ cuối, giờ phải có mặt và nơi xe có thể chờ. Đi nhà máy, hãy ghi thêm tên khu công nghiệp và cổng khách."
+      ]
+    ],
+    "faq": [
+      [
+        "Car Match nhận xe đi tỉnh từ Hà Nội đến đâu?",
+        "Car Match nhận lịch từ Hà Nội đi Ninh Bình, Hạ Long, Sa Pa, Hải Phòng và Bắc Ninh. Giá phụ thuộc chiều đi, thời gian, điểm dừng và loại xe đã xác nhận."
+      ],
+      [
+        "Thuê xe 7 chỗ có lái đi tỉnh cần báo gì?",
+        "Ghi mong muốn xe 7 chỗ, số người đi và số vali lớn. Nếu đi đủ các hàng ghế, hãy hỏi trước chỗ để đồ khi hàng ghế cuối đang sử dụng."
+      ],
+      [
+        "Đón ở Nội Bài đi thẳng đến Hạ Long hoặc Ninh Bình thì chọn trang nào?",
+        "Dùng tuyến riêng từ Nội Bài để nhập nhà ga, giờ bay và nơi trả. Lịch đón tại sân bay cần tính thêm thời gian ra khỏi ga."
+      ]
+    ],
+    "plan": {
+      "tag": "Khởi hành từ Hà Nội · 5 điểm đến",
+      "check": "Hỏi giá đã gồm cao tốc, phí bãi và lượt xe quay về chưa. Với lịch qua đêm, ghi riêng chi phí ăn nghỉ của tài xế nếu phát sinh. Chốt điểm đón lại nếu khác nơi trả.",
+      "related": [
+        "/xe-cong-tac-khu-cong-nghiep",
+        "/xe-noi-bai-ninh-binh",
+        "/xe-noi-bai-ha-long",
+        "/thue-xe-co-tai-xe-ha-noi"
+      ]
+    }
+  },
+  {
+    "key": "factory",
+    "path": "/xe-cong-tac-khu-cong-nghiep",
+    "title": "Xe công tác khu công nghiệp từ Hà Nội | Car Match",
+    "heading": "Xe công tác từ Hà Nội đến khu công nghiệp",
+    "label": "Xe đi khu công nghiệp",
+    "description": "Đặt xe đưa chuyên gia từ Hà Nội đến nhà máy. Gửi tên KCN, cổng khách và giờ đón về để nhận báo giá, yêu cầu hóa đơn hoặc hợp đồng mẫu.",
+    "intro": "Để đặt xe đến nhà máy, hãy gửi tên khu công nghiệp, tên công ty và giờ cần có mặt. Nếu lịch họp có thể kéo dài, hỏi cả giá xe chờ và giá đón lại theo hẹn. Car Match nhận lịch theo từng chuyến.",
+    "image": "cong-tac-nha-may",
+    "alt": "Xe đón chuyên gia trước cổng khách của một nhà máy",
+    "area": [
+      "Hà Nội",
+      "Bắc Ninh"
+    ],
+    "section": "Đến Bắc Ninh trước giờ họp",
+    "example": "Ví dụ đoàn ba người có lịch họp lúc 09:00 tại KCN Yên Phong. Nếu đối tác yêu cầu có mặt trước 20 phút để làm thủ tục, hãy ghi mốc 08:40 tại cổng khách. Nhờ Car Match kiểm tra giờ xuất phát từ Hà Nội theo điểm đón thực tế.",
+    "stops": [
+      [
+        "Đi",
+        "Chốt đúng cổng",
+        "Với Yên Phong hay VSIP Bắc Ninh, gửi thêm tên nhà máy và vị trí cổng khách. Hỏi đối tác xe có được vào trong hay khách cần đi bộ từ cổng."
+      ],
+      [
+        "Chờ",
+        "Nếu có thêm lịch khảo sát",
+        "Ghi thời gian dự kiến ở mỗi xưởng, vị trí được đỗ và người báo giờ ra. Nếu xe phải rời cổng, thống nhất nơi quay lại đón."
+      ],
+      [
+        "Về",
+        "Nếu cuộc họp kết thúc sớm",
+        "Thống nhất với tài xế hoặc đầu mối điều phối trước khi đổi giờ. Nếu đón ở cổng khác, gửi lại vị trí và hỏi chi phí thay đổi."
+      ]
+    ],
+    "faq": [
+      [
+        "Công ty có thể yêu cầu hóa đơn và hợp đồng mẫu không?",
+        "Có. Chọn mục cần hóa đơn công ty khi gửi lịch, ghi yêu cầu hợp đồng mẫu trong phần ghi chú. Đối chiếu giá trước thuế, VAT và tổng thanh toán trên báo giá."
+      ],
+      [
+        "Ai xác nhận xe được vào nhà máy?",
+        "Hãy hỏi đơn vị tiếp đón về cổng, yêu cầu đăng ký trước và nơi xe được dừng. Nếu cần thông tin xe hoặc tài xế, báo thời hạn cho Car Match khi hỏi giá."
+      ],
+      [
+        "Đưa chuyên gia đến nhà máy nhiều ngày có tính như một chuyến lẻ?",
+        "Hãy gửi các ngày làm việc, số lượt mỗi ngày và số người từng ca để xin phương án riêng. Giá một chuyến lẻ chỉ áp dụng cho lịch đã xác nhận."
+      ]
+    ],
+    "plan": {
+      "tag": "Xe có tài xế · Lịch công tác",
+      "check": "Đối chiếu giờ có mặt tại cổng, số lượt, thời gian chờ, phí cao tốc và tổng tiền sau thuế. Nếu cần đặt nhiều ngày, yêu cầu tách chi phí theo ngày và cách xử lý khi đổi ca.",
+      "related": [
+        "/xe-co-tai-xe-ha-noi-di-tinh",
+        "/thue-xe-co-tai-xe-theo-gio-ha-noi",
+        "/thue-xe-co-tai-xe-ha-noi",
+        "/xe-dua-don-khach-doan-noi-bai"
+      ]
+    }
+  },
+  {
+    "key": "event",
+    "path": "/thue-xe-co-lai-su-kien-ha-noi",
+    "title": "Thuê xe có lái sự kiện Hà Nội, đón khách hội nghị | Car Match",
+    "heading": "Thuê xe có lái cho sự kiện tại Hà Nội",
+    "label": "Xe đưa đón sự kiện",
+    "description": "Đón khách hội nghị tại nhiều địa chỉ ở Hà Nội. Gửi giờ có mặt, số người và lịch đón về để Car Match kiểm tra xe riêng hoặc xe 16 chỗ.",
+    "intro": "Để đón khách ở hai địa chỉ, hãy chốt giờ cả đoàn cần có mặt tại sảnh trước. Nếu ghé lần lượt dễ trễ giờ, hãy hỏi phương án chia xe. Car Match nhận điều phối cả xe 16 chỗ và xác nhận theo từng lịch.",
+    "image": "don-khach-hoi-nghi",
+    "alt": "Hai tuyến đón khách từ hai địa chỉ cùng về một trung tâm hội nghị",
+    "area": [
+      "Hà Nội"
+    ],
+    "section": "Hai khách sạn, một giờ khai mạc",
+    "example": "Ví dụ hội nghị bắt đầu lúc 09:00, khách cần 20 phút để nhận thẻ. Hãy ghi giờ có mặt là 08:40. Nhóm A có 4 người ở Hoàn Kiếm, nhóm B có 6 người ở Ba Đình. Gửi cả hai địa chỉ để kiểm tra xe đi nối điểm có kịp hay cần tách lượt.",
+    "stops": [
+      [
+        "Đón",
+        "Tách thông tin từng nhóm",
+        "Ghi giờ nhóm đầu sẵn sàng, giờ dự kiến đón nhóm sau và số khách mỗi điểm. Nếu một khách cần xe riêng, tách lịch của khách đó."
+      ],
+      [
+        "Đến",
+        "Hẹn đúng sảnh",
+        "Xác nhận lối vào với ban tổ chức, nơi khách xuống và nơi xe được chờ. Để một người phụ trách báo thay đổi cho các nhóm."
+      ],
+      [
+        "Về",
+        "Chốt theo giờ kết thúc",
+        "Nếu một nhóm về ngay sau hội nghị, nhóm còn lại dự tiệc, xin giá từng lượt đón về. Hỏi thêm phí chờ khi chương trình kéo dài."
+      ]
+    ],
+    "faq": [
+      [
+        "Có thể đặt xe 16 chỗ đón khách hội nghị không?",
+        "Có thể yêu cầu xe 16 chỗ. Car Match kiểm tra lịch, số khách, hành lý và đường vào điểm đón trước khi xác nhận."
+      ],
+      [
+        "Muốn thuê Carnival có lái đón đối tác thì ghi ở đâu?",
+        "Ghi mẫu xe mong muốn và giờ hẹn trong phần ghi chú. Nếu cần đúng Carnival, hãy chờ xác nhận mẫu xe và báo giá có tài xế trước khi chốt."
+      ],
+      [
+        "Cần đón thêm khách VIP từ sân bay thì gộp lịch thế nào?",
+        "Tách nhóm đến Nội Bài theo giờ bay và nhà ga. Ghi chung tên sự kiện hoặc đầu mối để Car Match đối chiếu giờ đến sảnh với lịch xe nội thành."
+      ]
+    ],
+    "plan": {
+      "tag": "Hội nghị · Đón khách nhiều điểm",
+      "check": "Yêu cầu báo giá riêng từng lượt hoặc từng xe. Chốt giờ đến sảnh, điểm đón sau sự kiện và cách tính thời gian chờ ngoài lịch. Với khách cần đúng mẫu xe, xác nhận phương án thay thế trước.",
+      "related": [
+        "/xe-dua-don-khach-doan-noi-bai",
+        "/thue-xe-co-tai-xe-theo-gio-ha-noi",
+        "/thue-xe-co-tai-xe-ha-noi",
+        "/xe-cong-tac-khu-cong-nghiep"
+      ]
+    }
   }
 ]

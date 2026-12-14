@@ -4,7 +4,7 @@ import { randomUUID } from 'node:crypto';
 import pages from '../src/data/servicePages.json' with { type: 'json' };
 import vercel from '../vercel.json' with { type: 'json' };
 import { fleetBudget, monthlyOptions } from '../src/lib/businessQuote.ts';
-import { AIRPORT_PATH, AIRPORT_EN_PATH, airportVehicleFit } from '../src/data/airportTransfer.mjs';
+import { AIRPORT_PATH, AIRPORT_EN_PATH, NINH_BINH_EN_PATH, airportVehicleFit } from '../src/data/airportTransfer.mjs';
 import { storeAirportLead } from '../api/_airport-lead.js';
 import { buildConversionEventInsert } from '../api/_conversion.js';
 import { buildMonthlyLeadInsert, validateMonthlyLead } from '../api/_monthly-lead.js';
@@ -61,7 +61,7 @@ test('corporate request preserves invoice and contract preferences without presu
 });
 
 test('international airport requests persist the correct page and Hanoi time, with a safe fallback', async () => {
-  for (const [source_page, expected] of [[AIRPORT_EN_PATH, AIRPORT_EN_PATH], [undefined, AIRPORT_PATH], ['/other', AIRPORT_PATH]]) {
+  for (const [source_page, expected] of [[AIRPORT_EN_PATH, AIRPORT_EN_PATH], [NINH_BINH_EN_PATH, NINH_BINH_EN_PATH], [undefined, AIRPORT_PATH], ['/other', AIRPORT_PATH]]) {
     let row;
     const db = {
       from() { return this; }, select() { return this; }, eq() { return this; }, maybeSingle() { return { data: null }; },
@@ -80,11 +80,11 @@ test('international airport requests persist the correct page and Hanoi time, wi
   }
 });
 
-test('airport analytics allow only the two localized paths, never submitted contact details', () => {
+test('airport analytics allow only registered quote paths, never submitted contact details', () => {
   const insert = page_path => buildConversionEventInsert({ companyId: 'test', body: { event_id: randomUUID(),
     event_name: 'airport_quote_submit_attempt', page_path, attribution: { session_id: randomUUID() },
     metadata: { phone: '+6588888888', email: 'sample@example.com', direction: 'to_airport' } } });
-  for (const path of [AIRPORT_PATH, AIRPORT_EN_PATH]) {
+  for (const path of [AIRPORT_PATH, AIRPORT_EN_PATH, NINH_BINH_EN_PATH]) {
     assert.equal(insert(path).page_path, path);
     assert.deepEqual(insert(path).metadata, { direction: 'to_airport' });
   }

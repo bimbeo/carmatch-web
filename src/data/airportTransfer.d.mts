@@ -29,13 +29,16 @@ export interface AirportContact {
   notes: string;
 }
 export interface AirportLeadRequest extends AirportTrip, AirportContact {
-  source_page?: typeof AIRPORT_EN_PATH | typeof AIRPORT_PATH;
+  source_page?: typeof AIRPORT_EN_PATH | typeof AIRPORT_PATH | typeof NINH_BINH_EN_PATH;
   consent?: boolean;
   attribution?: Record<string, unknown> | null;
   website?: string;
 }
 export const AIRPORT_PATH: '/xe-san-bay-noi-bai';
 export const AIRPORT_EN_PATH: '/en/hanoi-airport-transfer';
+export const NINH_BINH_EN_PATH: '/en/noi-bai-airport-to-ninh-binh-private-transfer';
+export const AIRPORT_QUOTE_PATHS: readonly string[];
+export function airportLanguages(path: string): { vi: string; en: string } | undefined;
 export const AIRPORT_SERVICE: 'airport_transfer';
 export const AIRPORT_TIME_ZONE: 'Asia/Ho_Chi_Minh';
 export const AIRPORT_WEB_EVENTS: readonly string[];
@@ -47,7 +50,7 @@ export const AIRPORT_INTERCITY_AREAS: Record<'ninhbinh' | 'halong', string[]>;
 export const AIRPORT_VEHICLE_GUIDES: Record<AirportVehicle, { fit: string; detail: string }>;
 export function airportLegDirections(direction: AirportDirection): AirportLegDirection[];
 export function airportLocalTime(date: string, time: string): string | null;
-export const AIRPORT_LOAD_FIELDS: readonly [string, string, number, number, number][];
+export const AIRPORT_LOAD_FIELDS: readonly [keyof AirportLoad, string, number, number, number][];
 type AirportLoad = Record<'passengers' | 'large_bags' | 'cabin_bags' | 'strollers', number>;
 export function airportLoadFromQuery(params: URLSearchParams): AirportLoad | null;
 export function airportScheduleFromQuery(params: URLSearchParams, now?: Date): Pick<AirportLeg, 'date' | 'time' | 'direction' | 'terminal'> & { area: string } | null;

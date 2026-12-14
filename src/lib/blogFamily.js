@@ -1,4 +1,5 @@
 import { updateElectricExample } from './blogElectric.js';
+import { mountSeasonOptions, seasonQuote } from './blogSeason.js';
 import { vietnamTime } from './blogDuration.js';
 import { setHandoverParams } from './rentalHandover.ts';
 import { planCost } from './rentalPlanner.ts';
@@ -58,7 +59,10 @@ function updateExample(panel, row, cost, params) {
   const perKm = Math.round(unit * rate / 100);
   const liters = km * unit / 100;
   let text = `Khoảng ${liters.toLocaleString('vi-VN')} lít xăng · ${fmtVND(km * perKm)}.`;
-  if (includeEstimate) params.set('rate', String(perKm));
+  if (includeEstimate) {
+    params.set('rate', String(perKm));
+    if (panel.hasAttribute('data-shared-fuel')) params.set('otherRate', String(perKm));
+  }
   if (cost && cost.allowance !== null && Number.isFinite(row.km_surcharge)) {
     const excess = Math.max(0, km - cost.allowance);
     const extra = excess * row.km_surcharge;
@@ -81,15 +85,21 @@ export function mountFamilyGuide(element, form) {
   const dimensions = [...form.querySelectorAll('[data-size-input]')];
   const { today, hour } = vietnamTime();
   const nights = Number(element.dataset.days) - 1;
+  const seasonal = mountSeasonOptions(element, form, {today, hour}, refresh);
   from.min = today;
   if (!from.value) from.value = shift(today, Number(hour >= 8));
   if (!to.value) to.value = shift(from.value, nights);
   let catalog, rules;
+  let selectedNights = nights;
 
   function refresh(event) {
     if (example && event?.type === 'input' && example.contains(event.target)) example.setAttribute('data-edited', '');
     const now = vietnamTime();
-    if (event?.target === from && from.value && to.value < from.value) to.value = shift(from.value, nights);
+    if (seasonal) {
+      // When moving an example to another weekend, keep the length of the selected trip.
+      if (event?.target === from && from.value && from.validity.valid) to.value = shift(from.value, selectedNights);
+      if (from.value && to.value >= from.value) selectedNights = (to.valueAsNumber - from.valueAsNumber) / 86400000;
+    } else if (event?.target === from && from.value && to.value < from.value) to.value = shift(from.value, nights);
     to.min = from.value || now.today;
     for (const option of start.options) {
       option.disabled = from.value === now.today && Number(option.value) <= now.hour;
@@ -111,13 +121,17 @@ export function mountFamilyGuide(element, form) {
         : direction === 'return' ? 'Điểm bạn tự nhận xe' : 'Điểm bạn tự trả xe';
       setHandoverParams(params, handover);
     }
+    const policy = rules && holidayPolicy(rules, from.value, to.value);
+    seasonal?.(policy, now);
     let error = '';
     if (!from.value || !to.value || from.value < now.today || to.value < from.value || !start.value) {
       error = 'Chọn ngày nhận và trả còn hợp lệ.';
     } else if (from.value === to.value && range.returnHour - range.pickupHour < 4) {
       error = 'Cùng ngày, giờ trả phải sau giờ nhận ít nhất 4 tiếng.';
-    } else if (rules && !holidayPolicy(rules, from.value, to.value).allowed) {
-      error = 'Lịch thuộc gói lễ. Đổi ngày hoặc xem khung nhận trả trên trang xe.';
+    } else if (policy && !policy.allowed) {
+      error = seasonal && !form.querySelector('[data-windows]').hidden
+        ? 'Lịch này chỉ nhận theo gói. Chọn ngày nhận và trả bên dưới.'
+        : 'Lịch thuộc gói lễ. Đổi ngày hoặc xem khung nhận trả trên trang xe.';
     }
     let selectedCost;
     for (const car of cars) {
@@ -134,12 +148,18 @@ export function mountFamilyGuide(element, form) {
       const space = baySpace(chosen.dataset.size, ...dimensions.map(el => el.valueAsNumber));
       form.querySelector('[data-space]').textContent = chosen.dataset.name + ' · ' + space;
     }
-    if (!catalog && example && !error) error = 'Xem danh sách xe để kiểm tra giá và lịch hiện tại.';
+    if (!catalog && example && !seasonal && !error) error = 'Xem danh sách xe để kiểm tra giá và lịch hiện tại.';
     if (chosen.disabled && !error) error = chosen.dataset.name + ' chưa có giá đặt trực tuyến. Hãy chọn xe khác hoặc hỏi Car Match.';
+    const selectedRow = catalog?.find(v => v.slug === chosen.value);
+    const confirmFirst = seasonal && (selectedRow?.requires_confirmation !== false || handover.mode === 'delivery');
     output.value = error || (selectedCost
       ? formatRentalBillingDays(selectedCost.billingDays)
-        + (direction ? ' · Giao nhận ' + fmtVND(selectedCost.delivery) : '') + ' · Cọc giữ lịch dự kiến ' + fmtVND(selectedCost.deposit)
+        + (direction ? ' · Giao nhận ' + fmtVND(selectedCost.delivery) : '')
+        + (confirmFirst ? ' · Báo cọc sau khi xác nhận' : ' · Cọc giữ lịch dự kiến ' + fmtVND(selectedCost.deposit))
       : 'Xem giá hiện tại và tiền cọc trên trang xe.');
+    if (seasonal && selectedCost && !error) {
+      output.value += '\n' + seasonQuote(selectedCost, policy, selectedRow);
+    }
     booking.hidden = Boolean(error);
     comparisons.hidden = Boolean(error) || !cars.some(car => !car.checked && !car.disabled);
     fallback.hidden = !error;

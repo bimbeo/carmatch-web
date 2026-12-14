@@ -1,6 +1,7 @@
 import { blogArtworkSize, renderBlogCoverFigure } from './cover-presentation.js';
 import { blogHubTitle, blogHubDescription, blogHubFaqItems, renderBlogHub } from './hub.js';
-import { renderArticleBody, renderPriceGuideSchedule, visibleArticleExcerpt } from './article-presentation.js';
+import { scheduleAfterArticle } from '../../src/data/rentalSupport.mjs';
+import { depositSlug, depositTitle, renderArticleBody, renderPriceGuideSchedule, visibleArticleExcerpt } from './article-presentation.js';
 import { sanitizeBlogHtml } from './sanitize.js';
 import { deTemplateDirectAnswer as normalizeDirectAnswer } from './content-normalize.js';
 
@@ -17,7 +18,7 @@ const socialProfiles = [
 const postTitleOverrides = {
   'kinh-nghiem-thue-xe-tu-lai-ha-noi': 'Kinh Nghiệm Thuê Xe Tự Lái Hà Nội | Car Match',
   'phat-nguoi-thue-xe-tu-lai-ai-tra': 'Phạt Nguội Khi Thuê Xe Tự Lái Ai Trả? | Car Match',
-  'thue-xe-tu-lai-can-giay-to-va-coc-bao-nhieu': 'Thuê Xe Tự Lái Cần Giấy Tờ Gì, Cọc Bao Nhiêu?',
+  [depositSlug]: depositTitle,
   'moi-co-bang-lai-co-thue-xe-tu-lai-duoc-khong': 'Mới Có Bằng Lái Có Thuê Xe Tự Lái Được Không?',
 };
 
@@ -254,7 +255,9 @@ function renderToc(headings) {
 
 function renderRelated(post) {
   const categoryText = (post.categories || []).join(' ').toLowerCase();
-  const serviceLink = categoryText.includes('tháng')
+  const serviceLink = post.ctaPrimaryUrl?.startsWith('/hop-tac')
+    ? { href: '/hop-tac#thu-nhap', label: 'Tính thu nhập theo ngày rảnh', action: 'related_service' }
+    : categoryText.includes('tháng')
     ? { href: '/thue-xe-thang', label: 'Xem gói thuê xe theo tháng', action: 'related_service' }
     : categoryText.includes('điện')
       ? { href: '/thue-xe-dien-ha-noi', label: 'Xem xe điện đang nhận lịch', action: 'related_service' }
@@ -604,6 +607,8 @@ export function renderBlogPage(post) {
   const headings = extractHeadings(rawBodyHtml);
   const bodyHtml = addHeadingIds(rawBodyHtml, headings);
   const excerpt = visibleArticleExcerpt(post.excerpt, bodyHtml);
+  const afterBody = scheduleAfterArticle(post);
+  const schedule = renderPriceGuideSchedule(post);
   const faqItems = extractFaqItems(bodyHtml);
   const hasInlineImages = /<img\b/i.test(bodyHtml);
   const modifiedAt = post.updatedAt || post.publishedAt;
@@ -680,13 +685,14 @@ export function renderBlogPage(post) {
         ${excerpt ? `<p class="excerpt">${escapeHtml(excerpt)}</p>` : ''}
         ${renderToc(headings)}
         ${renderBlogCoverFigure(post.editorialCover) || (post.mainImageUrl && !hasInlineImages ? `<img class="hero" src="${escapeHtml(image)}" srcset="${escapeHtml(optimizeImageSrcSet(post.mainImageUrl, [720, 960, 1200, 1600], 68))}" sizes="(min-width: 1024px) 760px, 100vw" alt="${escapeHtml(post.title)}" loading="eager" decoding="async" fetchpriority="high" width="1200" height="675" />` : '')}
-        ${renderPriceGuideSchedule(post)}
+        ${afterBody ? '' : schedule}
         ${renderArticleBody(post, normalizeCustomerText(bodyHtml))}
+        ${afterBody ? schedule : ''}
         ${renderRelated(post)}
         ${renderCta(post)}
       </article>
     </main>
-    ${renderMobileConversionBar('blog_post', 'Hỏi thuê xe')}
+    ${renderMobileConversionBar('blog_post', post.ctaPrimaryUrl?.startsWith('/hop-tac') ? 'Hỏi về hợp tác' : post.ctaPrimaryUrl?.startsWith('tel:') ? post.ctaZaloLabel || 'Nhắn Zalo' : 'Hỏi thuê xe')}
     ${renderFooter()}
   </body>
 </html>`;
