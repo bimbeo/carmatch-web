@@ -1,5 +1,6 @@
 import { Suspense, useEffect } from 'react';
-import { hydrateRoot } from 'react-dom/client';
+import { createRoot, hydrateRoot } from 'react-dom/client';
+import { watchWebsiteCopy } from './lib/editorialRuntime.mjs';
 import TetOwnerPartnership from './app/pages/TetOwnerPartnership';
 import { trackPageView } from './lib/analytics';
 import { scheduleWebVitalsTracking } from './lib/webVitals';
@@ -16,6 +17,11 @@ function TetOwnerEntry() {
 
 const root = document.getElementById('root');
 if (root?.dataset.prerendered === 'tet-owner') {
-  hydrateRoot(root, <TetOwnerEntry />);
+  if (document.querySelector('meta[name="website-copy"][content="edited"]')) {
+    createRoot(root).render(<TetOwnerEntry />);
+    watchWebsiteCopy(window.location.pathname);
+  } else {
+    hydrateRoot(root, <TetOwnerEntry />);
+  }
   scheduleWebVitalsTracking();
 }

@@ -69,19 +69,20 @@ async function bootApp() {
   const root = document.getElementById('root')!
   if (root.dataset.staticPage || root.dataset.staticFallback) return
 
+  const hasEditedContent = Boolean(document.querySelector('meta[name="website-copy"][content="edited"]'))
   const hadStaticShell = Boolean(root.dataset.staticShell)
   const hadPrerenderedShell = Boolean(root.dataset.prerendered)
   const app = createElement(StrictMode, null, createElement(App))
 
   // A query-free local page has the same initial catalog and links as the
   // prerender. Keep the first paint and let React attach handlers in place.
-  if (root.dataset.prerendered === 'local-rental' && !window.location.search) {
+  if (root.dataset.prerendered === 'local-rental' && !window.location.search && !hasEditedContent) {
     hydrateRoot(root, app)
     delete root.dataset.prerendered
     return
   }
 
-  if (root.dataset.prerendered === 'tet-owner' || root.dataset.prerendered === 'tet-rental') {
+  if ((root.dataset.prerendered === 'tet-owner' || root.dataset.prerendered === 'tet-rental') && !hasEditedContent) {
     await preloadPrerenderedRoute()
     hydrateRoot(root, app)
     delete root.dataset.prerendered

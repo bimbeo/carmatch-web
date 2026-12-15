@@ -1,4 +1,5 @@
 import { rentalPages as discoveryMeta, modelFamily, modelMeta, modelOptions, vehicleFocus } from '../src/lib/rentalDiscovery.ts';
+import { buildEditorCatalog, editPost, publishedVersions } from './website-editor.mjs';
 import { carnivalSeo } from '../src/data/carnivalSeo.mjs';
 import { AIRPORT_PATH, airportLanguages } from '../src/data/airportTransfer.mjs';
 import { blogHubTitle, blogHubDescription, blogHubFaqItems, renderBlogHub } from '../server/blog/hub.js';
@@ -3350,6 +3351,7 @@ function prunePostForClient(post) {
   return {
     ...blogCardForClient(post),
     editorialCover: post.editorialCover,
+    customCover: post.customCover, imageAlt: post.imageAlt, seoTitleEdited: post.seoTitleEdited, editedVersion: post.editedVersion,
     body: post.body || [],
     bodyHtml: deTemplateDirectAnswer(post.bodyHtml || ''),
     seoTitle: post.seoTitle || undefined,
@@ -5869,7 +5871,7 @@ function postUrl(post) {
 }
 
 function postDescription(post) {
-  return descriptionOverrides[post.slug.current] || post.seoDescription || post.excerpt || 'Kinh nghiệm thuê xe tự lái Hà Nội từ Car Match.';
+  return (!post.seoDescriptionEdited && descriptionOverrides[post.slug.current]) || post.seoDescription || post.excerpt || 'Kinh nghiệm thuê xe tự lái Hà Nội từ Car Match.';
 }
 
 function postImage(post) {
@@ -5966,7 +5968,7 @@ function renderBlogIndex(posts) {
 }
 
 function renderPost(post, contentIndex) {
-  const title = postTitleOverrides[post.slug.current] || `${post.seoTitle || post.title} | Car Match`;
+  const title = (!post.seoTitleEdited && postTitleOverrides[post.slug.current]) || `${post.seoTitle || post.title} | Car Match`;
   const description = postDescription(post);
   const canonical = postUrl(post);
   const image = postImage(post);
@@ -5986,7 +5988,7 @@ function renderPost(post, contentIndex) {
     ownerPost: canonical === siteUrl + ownerIncome.guide,
     mobileZaloLabel: post.ctaPrimaryUrl?.startsWith('/hop-tac') ? 'Hỏi về hợp tác'
       : post.ctaPrimaryUrl?.startsWith('tel:') ? post.ctaZaloLabel || 'Nhắn Zalo' : undefined,
-    imageAlt: post.editorialCover?.alt,
+    imageAlt: post.imageAlt || post.editorialCover?.alt,
     imageSize: post.editorialCover ? blogArtworkSize : undefined,
     publishedAt: post.publishedAt,
     modifiedAt,
@@ -5996,7 +5998,7 @@ function renderPost(post, contentIndex) {
         <h1>${escapeHtml(post.title)}</h1>
         <p class="meta">${escapeHtml(postAuthor(post))}${post.publishedAt ? ` · ${escapeHtml(formatDate(post.publishedAt))}` : ''}${modifiedAt && modifiedAt !== post.publishedAt ? ` · Cập nhật ${escapeHtml(formatDate(modifiedAt))}` : ''}</p>
         ${excerpt ? `<p>${escapeHtml(excerpt)}</p>` : ''}
-        ${renderBlogCoverFigure(post.editorialCover) || (post.mainImageUrl && !hasInlineBodyImages ? `<img class="hero" src="${escapeHtml(optimizedStaticImageUrl(post.mainImageUrl, 1200, 68))}" srcset="${escapeHtml(optimizedStaticImageSrcSet(post.mainImageUrl, [720, 960, 1200, 1600], 68))}" sizes="(min-width: 1024px) 760px, 100vw" alt="${escapeHtml(post.title)}" loading="eager" decoding="async" fetchpriority="high" width="1200" height="675" />` : '')}
+        ${renderBlogCoverFigure(post.editorialCover) || (post.mainImageUrl && (post.customCover || !hasInlineBodyImages) ? `<img class="hero" src="${escapeHtml(optimizedStaticImageUrl(post.mainImageUrl, 1200, 68))}" srcset="${escapeHtml(optimizedStaticImageSrcSet(post.mainImageUrl, [720, 960, 1200, 1600], 68))}" sizes="(min-width: 1024px) 760px, 100vw" alt="${escapeHtml(post.imageAlt || post.title)}" loading="eager" decoding="async" fetchpriority="high" width="1200" height="675" />` : '')}
         ${afterBody ? '' : schedule}
         ${schedule.includes('<cm-trip-guide') ? '<script type="module" src="/' + tripGuideModule + '"></script>' : ''}
         ${renderArticleBody(post, articleBody)}
@@ -7897,12 +7899,13 @@ async function writeReactTravelRoutes(baseHtml, vehicles, destinations, collecti
 }
 
 async function main() {
-  const [cmsPosts, vehicles, destinations, cmsCollections, landingPages] = await Promise.all([
+  const [cmsPosts, vehicles, destinations, cmsCollections, landingPages, versions] = await Promise.all([
     fetchBlogPosts(),
     fetchVehicles(),
     fetchTravelDestinations(),
     fetchTravelCollections(),
     fetchLandingPages(),
+    publishedVersions(supabase),
   ]);
   const seoVehicles = await fetchSeoVehicles(vehicles);
   let travelDestinations = mergeBySlug(destinations, fallbackTripDestinations);
@@ -7943,6 +7946,7 @@ async function main() {
     destinations: travelDestinations,
   };
   posts = await assignUniqueBlogCovers(posts, coverOptions);
+  posts = posts.map(post => editPost(post, versions.get('/blog/' + post.slug.current)));
   await assignPriorityRouteCovers(routeMeta, {
     ...coverOptions,
     priorityPaths: [
@@ -8042,6 +8046,7 @@ async function main() {
     'utf8',
   );
 
+  await buildEditorCatalog(distDir, posts.map(prunePostForClient), versions);
   console.log(`Generated static SEO HTML for ${routeMeta.length} routes, ${vehicles.length} vehicles, ${posts.length} posts, ${indexableLandingPages.length} CMS landing pages`);
 }
 

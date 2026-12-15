@@ -1,5 +1,6 @@
 import { Suspense, useEffect } from 'react';
-import { hydrateRoot } from 'react-dom/client';
+import { createRoot, hydrateRoot } from 'react-dom/client';
+import { watchWebsiteCopy } from './lib/editorialRuntime.mjs';
 import { BrowserRouter } from 'react-router';
 import AirportTransfer from './app/pages/AirportTransfer';
 import { trackPageView } from './lib/analytics';
@@ -18,6 +19,11 @@ function AirportEntry() {
 
 const root = document.getElementById('root');
 if (root?.dataset.prerendered === 'airport-transfer') {
-  hydrateRoot(root, <AirportEntry />);
+  if (document.querySelector('meta[name="website-copy"][content="edited"]')) {
+    createRoot(root).render(<AirportEntry />);
+    watchWebsiteCopy(window.location.pathname);
+  } else {
+    hydrateRoot(root, <AirportEntry />);
+  }
   scheduleWebVitalsTracking();
 }

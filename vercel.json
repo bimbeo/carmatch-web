@@ -23,7 +23,16 @@
       "continue": true
     },
     {
-      "src": "/data/(.*)\\.json",
+      "src": "/data/editor/(.*)\\.json",
+      "headers": {
+        "Access-Control-Allow-Origin": "*",
+        "Cache-Control": "public, max-age=0, must-revalidate",
+        "X-Robots-Tag": "noindex"
+      },
+      "continue": true
+    },
+    {
+      "src": "/data/(blog-[^/]+|vehicles|articles/[^/]+)\\.json",
       "headers": { "Cache-Control": "public, s-maxage=3600, stale-while-revalidate=86400" },
       "continue": true
     },
