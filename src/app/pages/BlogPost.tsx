@@ -19,6 +19,10 @@ import { depositSlug, depositTitle, rentalArticleAction, rentalArticleActionOffs
 import { blogArtworkSize, renderBlogCoverFigure, type BlogEditorialCover } from '../../../server/blog/cover-presentation.js';
 
 interface Post {
+  editedVersion?: number;
+  customCover?: boolean;
+  imageAlt?: string;
+  seoTitleEdited?: boolean;
   _id: string;
   title: string;
   slug: { current: string };
@@ -96,14 +100,15 @@ function normalizeOptionalText(value?: string) {
   return normalizeCustomerText(value);
 }
 
-function sanitizeCmsHtml(value = '') {
-  return DOMPurify.sanitize(deTemplateDirectAnswer(normalizeCustomerText(value)), {
+function sanitizeCmsHtml(value = '', edited = false) {
+  return DOMPurify.sanitize(deTemplateDirectAnswer(edited ? value : normalizeCustomerText(value)), {
     ADD_ATTR: ['target', 'rel', 'style', 'srcset', 'sizes', 'loading', 'decoding', 'fetchpriority', 'width', 'height', 'data-caption'],
     FORBID_TAGS: ['script', 'style', 'iframe', 'object', 'embed'],
   });
 }
 
 function normalizePost(post: Post): Post {
+  if (post.editedVersion) return post;
   return {
     ...post,
     title: normalizeCustomerText(post.title),
@@ -244,6 +249,13 @@ async function fetchStaticPost(slug: string): Promise<Post | null> {
 }
 
 async function fetchPostBySlug(slug: string): Promise<Post | null> {
+  // The generated record also includes reviewed content and the published editor changes.
+  try {
+    const post = await fetchJson<Post>('/data/articles/' + encodeURIComponent(slug) + '.json');
+    if (post?._id && post.slug?.current === slug) return post;
+  } catch {
+    // Draft previews and old deployments may have no per-article snapshot.
+  }
   try {
     const post = await fetchJson<Post>(`/api/posts?slug=${encodeURIComponent(slug)}`);
     if (post?._id) return post;
@@ -342,7 +354,7 @@ export default function BlogPost() {
   const [post, setPost] = useState<Post | null>(null);
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
-  const safeBodyHtml = useMemo(() => sanitizeCmsHtml(post?.bodyHtml || ''), [post?.bodyHtml]);
+  const safeBodyHtml = useMemo(() => sanitizeCmsHtml(post?.bodyHtml || '', Boolean(post?.editedVersion)), [post?.bodyHtml, post?.editedVersion]);
   const headings = useMemo(() => extractHeadings(safeBodyHtml), [safeBodyHtml]);
   const htmlWithHeadingIds = useMemo(() => addHeadingIds(safeBodyHtml, headings), [headings, safeBodyHtml]);
   const faqItems = useMemo(() => extractFaqItems(htmlWithHeadingIds), [htmlWithHeadingIds]);
@@ -368,11 +380,11 @@ export default function BlogPost() {
   ] : [];
 
   useSEO({
-    title: post?.slug.current === depositSlug ? depositTitle : post?.seoTitle ?? post?.title ?? 'Blog | Car Match',
+    title: post?.slug.current === depositSlug && !post.seoTitleEdited ? depositTitle : post?.seoTitle ?? post?.title ?? 'Blog | Car Match',
     description: post?.seoDescription ?? post?.excerpt ?? 'Đọc bài viết mới nhất từ Car Match về thuê xe tự lái Hà Nội.',
     canonical: post ? (post.canonicalUrl || `https://www.carmatch.vn/blog/${post.slug.current}`) : undefined,
     ogImage: post?.mainImageUrl ?? undefined,
-    ogImageAlt: post?.editorialCover?.alt,
+    ogImageAlt: post?.imageAlt || post?.editorialCover?.alt,
     ogImageSize: post?.editorialCover ? blogArtworkSize : undefined,
   });
 
@@ -545,13 +557,13 @@ export default function BlogPost() {
               {/* Main Image */}
               {post.editorialCover ? (
                 <div dangerouslySetInnerHTML={{ __html: renderBlogCoverFigure(post.editorialCover) }} />
-              ) : post.mainImageUrl && !hasInlineBodyImages && (
+              ) : post.mainImageUrl && (post.customCover || !hasInlineBodyImages) && (
                 <div className="mb-10">
                   <img
                     src={optimizedImageUrl(post.mainImageUrl, 1200, 68)}
                     srcSet={optimizedImageSrcSet(post.mainImageUrl, [720, 960, 1200, 1600], 68)}
                     sizes="(min-width: 1024px) 760px, 100vw"
-                    alt={post.title}
+                    alt={post.imageAlt || post.title}
                     className="w-full rounded-xl object-cover aspect-[16/9]"
                     width={1200}
                     height={675}

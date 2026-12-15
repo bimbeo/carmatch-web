@@ -2,6 +2,7 @@ import { AIRPORT_PATH } from '../data/airportTransfer.mjs';
 import { Component, lazy, Suspense, useEffect, useLayoutEffect, type ReactNode } from 'react';
 import { BrowserRouter, Routes, Route, useLocation } from 'react-router';
 import Home from './pages/Home';
+import { watchWebsiteCopy } from '../lib/editorialRuntime.mjs';
 import { trackPageView } from '../lib/analytics';
 import { wave2LocalRentalAreas } from '../data/localRentalExpansionAreas';
 
@@ -157,6 +158,7 @@ function ScrollToTop() {
 
 function RouteAnalytics() {
   const { pathname, search } = useLocation();
+  useEffect(() => watchWebsiteCopy(pathname), [pathname]);
 
   useEffect(() => {
     if (pathname === '/admin') return;
