@@ -10,5 +10,15 @@ if (host?.dataset.styles) {
   css.href = host.dataset.styles;
   const mount = document.createElement('div');
   css.onload = () => createRoot(mount).render(<SpecialRequest kind="ownCar" />);
-  shadow.append(css, mount);
+  // Tailwind's @property defaults do not cross the shadow boundary.
+  const controls = document.createElement('style');
+  controls.textContent = `
+    section, input, select, textarea { border-style: solid; }
+    input, select, textarea, button { border-radius: 0.75rem; scroll-margin-block: 7rem; }
+    :is(input, select, textarea, button, a):focus-visible {
+      outline: 2px solid #4338ca;
+      outline-offset: 2px;
+    }
+  `;
+  shadow.append(css, controls, mount);
 }
