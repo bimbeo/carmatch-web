@@ -390,6 +390,7 @@ export default function TetRental() {
               <li><a href="/xe">Danh sách xe tự lái</a></li><li><a href="/thue-xe-7-cho-tu-lai-ha-noi">Thuê xe 7 chỗ</a></li>
               <li><a href="/thue-xe-thang">Thuê xe theo tháng</a></li><li><a href="/di-dau">Đi đâu</a></li>
               <li><a href="/faq">Câu hỏi thường gặp</a></li><li><a href="/chinh-sach">Chính sách thuê xe</a></li>
+              <li><a href="/blog/thue-xe-tu-lai-tet-duong-lich-ha-noi">Thuê xe dịp Tết Dương lịch</a></li>
               <li><a href="/hop-tac-chu-xe-cho-thue-tet">Hợp tác chủ xe Tết</a></li>
             </ul>
           </div>

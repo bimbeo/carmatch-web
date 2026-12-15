@@ -52,6 +52,7 @@ export function choiceForm(slug) {
       ${
         budget
           ? `<div class="choice-links">
+        <a href="/bang-gia/thue-xe-tu-lai-ha-noi-theo-thang-du-lieu" data-blog-action="price_guide_study">So giá cuối tuần qua 248 đơn</a>
         <a href="/cong-cu/tinh-chi-phi-thue-xe-tu-lai" data-blog-action="price_guide_calculator">So chi phí hai xe</a>
         <a href="/thue-xe-tu-lai-theo-tuan-ha-noi" data-blog-action="price_guide_week">Giá thuê theo tuần</a>
         <a href="/thue-xe-7-cho-tu-lai-ha-noi" data-blog-action="price_guide_seven_seat">Xe 7 chỗ</a>

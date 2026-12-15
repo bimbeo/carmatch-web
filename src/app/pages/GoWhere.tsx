@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { useSEO } from '@/hooks/useSEO';
 import { useTravelContent } from '@/hooks/useTravelContent';
+import { tripPlannerLink } from '@/lib/tripLinks';
 import { trackEvent } from '@/lib/analytics';
 import type { TripDestination } from '@/data/tripDestinations';
 import { destinationHeroClass, destinationImageStyle } from '@/lib/travelMedia';
@@ -110,11 +111,10 @@ function getSavedDestinations() {
 
 function tripFinderUrl(destination: TripDestination, params: { travelers?: number; length?: string; vibe?: string } = {}) {
   const search = new URLSearchParams();
-  search.set('diem-den', destination.slug);
   if (params.travelers) search.set('so-nguoi', String(params.travelers));
   if (params.length) search.set('thoi-gian', params.length);
   if (params.vibe) search.set('phong-cach', params.vibe);
-  return `/lap-ke-hoach-chuyen-di/${destination.slug}?${search.toString()}#trip-form`;
+  return tripPlannerLink(destination.slug, search);
 }
 
 function scoreDestinationForNeed(
@@ -321,7 +321,7 @@ export default function GoWhere() {
     <div className="min-h-screen bg-white text-slate-950">
       <Navbar />
 
-      <main className="pt-16">
+      <main id="main-content" className="pt-16">
         <section className="border-b border-slate-200 bg-[#f4f6fa]">
           <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8 lg:py-14">
             <div className="grid overflow-hidden rounded-3xl bg-white shadow-sm ring-1 ring-slate-200 lg:grid-cols-[1.02fr_0.98fr]">
@@ -649,7 +649,7 @@ export default function GoWhere() {
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <div className="mb-7 max-w-2xl">
               <p className="text-xs font-black uppercase tracking-[0.14em] text-brand-600 sm:text-sm sm:tracking-[0.16em]">Chủ đề du lịch</p>
-              <h2 className="mt-2 text-2xl font-black leading-tight sm:text-4xl">Duyệt như một bộ sưu tập chuyến đi</h2>
+              <h2 className="mt-2 text-2xl font-black leading-tight sm:text-4xl">Chọn chuyến đi theo nhu cầu</h2>
               <p className="mt-3 text-sm leading-6 text-slate-600">
                 Chọn theo thời gian, nhóm đi và loại xe trước khi đi sâu vào từng điểm đến.
               </p>
@@ -681,6 +681,22 @@ export default function GoWhere() {
                 );
               })}
             </div>
+            {collections.length > 6 && (
+              <details className="mt-4 rounded-2xl border border-slate-200 bg-white px-4">
+                <summary className="cursor-pointer py-4 text-sm font-bold text-brand-700">
+                  Xem thêm {collections.length - 6} chủ đề
+                </summary>
+                <div className="grid gap-x-5 pb-3 sm:grid-cols-2">
+                  {collections.slice(6).map(item => (
+                    <Link key={item.slug} to={`/di-dau/chu-de/${item.slug}`}
+                      onClick={() => trackGoWhere('go_where_collection_click', { collection: item.slug })}
+                      className="flex min-h-11 items-center justify-between gap-3 border-t border-slate-100 py-3 text-sm font-semibold hover:underline">
+                      {item.title}<ArrowRight size={16} className="shrink-0" />
+                    </Link>
+                  ))}
+                </div>
+              </details>
+            )}
           </div>
         </section>
 

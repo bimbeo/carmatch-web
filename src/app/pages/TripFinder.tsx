@@ -34,6 +34,11 @@ import {
   toDateInput,
 } from '@/lib/tripFinder';
 import { useSEO } from '@/hooks/useSEO';
+import { useSectionAnchor } from '@/hooks/useSectionAnchor';
+import { tripPlannerIntro, tripPlannerLink, tripPlannerPath } from '@/lib/tripLinks';
+import { selectionQuery } from '@/lib/rentalPlanner';
+import { readHandover } from '@/lib/rentalHandover';
+import { DEFAULT_PICKUP_HOUR, DEFAULT_RETURN_HOUR } from '@/lib/rentalDuration';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
 import TravelAssistant from '../components/TravelAssistant';
@@ -119,6 +124,7 @@ function parseTravelersFromText(text: string) {
 
 export default function TripFinder() {
   const { slug } = useParams();
+  useSectionAnchor('trip-form');
   const location = useLocation();
   const tripQuery = useMemo(() => new URLSearchParams(location.search), [location.search]);
   const tetTrip = tripQuery.get('tu') === TET_RENTAL_SOURCE;
@@ -132,10 +138,11 @@ export default function TripFinder() {
   useSEO({
     title: slug
       ? `Thuê Xe Tự Lái Đi ${destinationFromSlug} — Lịch Trình & Chi Phí | Car Match`
-      : 'Lập Kế Hoạch Thuê Xe Tự Lái Theo Chuyến | Car Match',
-    description:
-      `Lập kế hoạch thuê xe tự lái đi ${destinationFromSlug}: gợi ý xe phù hợp, chi phí dự kiến, lịch trình tham khảo và gửi yêu cầu qua Zalo Car Match.`,
-    canonical: `https://www.carmatch.vn/lap-ke-hoach-chuyen-di${slug ? `/${slug}` : ''}`,
+      : 'Lập Kế Hoạch Thuê Xe Tự Lái Từ Hà Nội | Car Match',
+    description: slug
+      ? `Lên lịch đi ${destinationFromSlug} từ Hà Nội, chọn xe theo số người và ước tính chi phí cả chuyến.`
+      : 'Chọn điểm đến, ngày đi và số người để ước tính chi phí từ Hà Nội, so sánh xe và xem lịch thuê.',
+    canonical: 'https://www.carmatch.vn' + tripPlannerPath(slug),
   });
 
   const tomorrow = useMemo(() => {
@@ -198,17 +205,17 @@ export default function TripFinder() {
     if (tripPriority && tripPriorities.some((item) => item.value === tripPriority)) {
       setPriority(tripPriority);
     }
-    if (tetTrip) {
-      const start = search.get('ngay-nhan');
-      const end = search.get('ngay-tra');
-      const area = tetAreaLabel(search.get('khu-vuc') || '');
-      if (isCivilDate(start) && isCivilDate(end) && start >= vietnamToday() && end >= start) {
-        setPickupDate(start);
-        setReturnDate(end);
-      }
-      if (area) setPickupArea(area);
+    const start = search.get('ngay-nhan');
+    const end = search.get('ngay-tra');
+    const area = tetTrip && tetAreaLabel(search.get('khu-vuc') || '');
+    if (area) setPickupArea(area);
+    if (isCivilDate(start) && isCivilDate(end) && start >= vietnamToday() && end >= start) {
+      setPickupDate(start);
+      setReturnDate(end);
+      if (!tetTrip && start === end) setLodging('none');
       return;
     }
+    if (tetTrip) return;
     if (tripLength === 'day') {
       setReturnDate(pickupDate);
       setLodging('none');
@@ -224,7 +231,15 @@ export default function TripFinder() {
   }, [location.search, tetTrip]);
 
   const rentalDays = calculateRentalDays(pickupDate, returnDate);
+  function fleetLink(car?: CarModel) {
+    const path = car ? '/xe/' + car.slug : '/xe';
+    if (tetTrip || typeof window === 'undefined' || !isCivilDate(pickupDate) || !isCivilDate(returnDate)
+      || pickupDate < vietnamToday() || returnDate < pickupDate) return path;
+    const schedule = { pickupDate, returnDate, pickupHour: DEFAULT_PICKUP_HOUR, returnHour: DEFAULT_RETURN_HOUR };
+    return path + '?' + selectionQuery(schedule, readHandover(tripQuery), tripQuery);
+  }
   const tripPlan = findTripDestination(destination);
+  const tip = slug || tripQuery.has('diem-den') ? tripPlannerIntro(tripPlan.slug) : undefined;
   const roundTripKm = Math.max(30, tripPlan.distanceKm * 2);
   const destinationOptions = useMemo(() => {
     const query = destinationSearch.trim().toLowerCase();
@@ -318,18 +333,17 @@ export default function TripFinder() {
   const handleSharePlan = async () => {
     const matchedDestination = tripDestinations.find((item) => item.name === tripPlan.name) || tripPlan;
     const search = new URLSearchParams();
-    search.set('diem-den', matchedDestination.slug);
+    search.set('ngay-nhan', pickupDate);
+    search.set('ngay-tra', returnDate);
     search.set('so-nguoi', String(travelers));
     search.set('phong-cach', style);
     search.set('uu-tien', priority);
     if (tetTrip) {
       search.set('tu', TET_RENTAL_SOURCE);
-      search.set('ngay-nhan', pickupDate);
-      search.set('ngay-tra', returnDate);
       if (tripQuery.has('khu-vuc')) search.set('khu-vuc', tripQuery.get('khu-vuc') || '');
       if (primaryCar) search.set('mau-xe', primaryCar.slug);
     }
-    const shareUrl = `${window.location.origin}/lap-ke-hoach-chuyen-di/${matchedDestination.slug}?${search.toString()}#trip-form`;
+    const shareUrl = window.location.origin + tripPlannerLink(matchedDestination.slug, search);
     const shareTitle = `Kế hoạch đi ${tripPlan.name} cùng Car Match`;
     try {
       if (navigator.share) {
@@ -494,6 +508,7 @@ export default function TripFinder() {
       <Navbar />
       <ZaloFAB />
 
+      <main id="main-content">
       <section className="bg-[#f5f7fb] pt-24 pb-10 sm:pt-28 sm:pb-12">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid overflow-hidden rounded-[1.5rem] bg-white shadow-sm ring-1 ring-slate-100 sm:rounded-[2rem] lg:grid-cols-[0.95fr_1.05fr]">
@@ -501,13 +516,14 @@ export default function TripFinder() {
               <div className="p-6 sm:p-8 lg:p-12">
               <div className="mb-6 inline-flex items-center gap-2 rounded-full bg-brand-50 px-4 py-2 text-sm font-black text-brand-700">
                 <Sparkles className="h-4 w-4" />
-                Trip Finder · Tính nhanh chuyến đi
+                Lập kế hoạch chuyến đi
               </div>
               <h1 className="mb-5 text-4xl font-black leading-tight tracking-tight text-slate-950 sm:text-5xl lg:text-6xl">
-                Tính nhanh chuyến đi, chọn đúng xe trước khi đặt.
+                {tip ? 'Chi phí tự lái từ Hà Nội đi ' + tripPlan.name : 'Tính chi phí chuyến đi từ Hà Nội'}
               </h1>
               <p className="mb-7 max-w-2xl text-base leading-8 text-slate-600 sm:text-xl">
-                Nhập điểm đến, ngày đi và số người. Car Match sẽ gợi ý tuyến, ngân sách, loại xe phù hợp và cách gửi yêu cầu qua Zalo.
+                {tip ? <>Khoảng {tripPlan.distanceKm} km mỗi chiều. {tip}</> :
+                  'Chọn điểm đến, ngày đi và số người để so xe, ước tính tiền thuê, chi phí đi đường và ăn ở.'}
               </p>
               <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap lg:flex-nowrap">
                 <a href="#trip-form" className="inline-flex min-h-11 items-center justify-center gap-1.5 whitespace-nowrap rounded-full bg-brand-600 px-5 py-3 text-sm font-black text-white shadow-sm transition-colors hover:bg-brand-700">
@@ -518,7 +534,7 @@ export default function TripFinder() {
                   Xem điểm đến
                   <MapPin className="h-4 w-4" />
                 </Link>
-                <Link to="/xe" className="inline-flex min-h-11 items-center justify-center gap-1.5 whitespace-nowrap rounded-full border border-slate-200 bg-white px-5 py-3 text-sm font-black text-slate-900 transition-colors hover:border-brand-200 hover:text-brand-700">
+                <Link to={fleetLink()} className="inline-flex min-h-11 items-center justify-center gap-1.5 whitespace-nowrap rounded-full border border-slate-200 bg-white px-5 py-3 text-sm font-black text-slate-900 transition-colors hover:border-brand-200 hover:text-brand-700">
                   Xem đội xe
                   <Car className="h-4 w-4" />
                 </Link>
@@ -586,7 +602,7 @@ export default function TripFinder() {
       </section>
 
       <section id="trip-form" className="scroll-mt-24 py-14 px-4 bg-gray-50">
-        <div className="max-w-7xl mx-auto grid lg:grid-cols-[0.9fr_1.1fr] gap-8">
+        <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] gap-8">
           <div className="bg-white rounded-3xl border border-gray-100 p-5 sm:p-6 shadow-sm h-fit">
             <div className="mb-5">
               <p className="text-brand-600 font-bold text-sm uppercase tracking-wide">Bước 1</p>
@@ -603,7 +619,8 @@ export default function TripFinder() {
                 value={quickPrompt}
                 onChange={(event) => setQuickPrompt(event.target.value)}
                 className="mt-3 min-h-24 w-full rounded-2xl border border-white/10 bg-white px-4 py-3 text-sm font-semibold text-slate-950 outline-none"
-                placeholder="VD: Gia đình 6 người có trẻ em muốn đi Hạ Long 2 ngày 1 đêm, ưu tiên xe rộng..."
+                aria-label="Mô tả chuyến đi"
+                placeholder="Ví dụ: 6 người đi Hạ Long 2 ngày, cần xe rộng"
               />
               <button
                 type="button"
@@ -624,10 +641,11 @@ export default function TripFinder() {
                   value={destinationSearch}
                   onChange={(event) => setDestinationSearch(event.target.value)}
                   className="w-full rounded-2xl border border-slate-200 bg-white py-3 pl-11 pr-4 text-sm font-semibold text-slate-900 outline-none transition focus:border-brand-500 focus:ring-4 focus:ring-brand-100"
-                  placeholder="Tìm nhanh: Hạ Long, Ninh Bình, đi biển..."
+                  aria-label="Tìm điểm đến"
+                  placeholder="Tìm điểm đến"
                 />
               </div>
-              <div className="grid gap-2 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                 {destinationOptions.map((item) => (
                   <button
                     key={item.name}
@@ -686,7 +704,7 @@ export default function TripFinder() {
                 />
               </label>
 
-              <div className="grid gap-3 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <label className="block">
                   <span className="text-sm font-semibold text-gray-700">Ngày đi</span>
                   <div className="mt-1 relative w-full">
@@ -718,7 +736,7 @@ export default function TripFinder() {
                 </label>
               </div>
 
-              <div className="grid gap-3 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <label className="block">
                   <span className="text-sm font-semibold text-gray-700">Số người</span>
                   <select
@@ -758,7 +776,7 @@ export default function TripFinder() {
               <div className={`${showAdvancedOptions ? 'block' : 'hidden'} space-y-4 sm:block`}>
                 <div>
                   <span className="text-sm font-semibold text-gray-700">Ưu tiên chọn xe</span>
-                  <div className="mt-2 grid gap-2 sm:grid-cols-2">
+                  <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
                     {tripPriorities.map((item) => (
                       <button
                         key={item.value}
@@ -777,7 +795,7 @@ export default function TripFinder() {
                   </div>
                 </div>
 
-                <div className="grid gap-3 sm:grid-cols-2">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <label className="block">
                     <span className="text-sm font-semibold text-gray-700">Lưu trú</span>
                     <select
@@ -830,7 +848,7 @@ export default function TripFinder() {
               </div>
 
               <div className="mb-5 overflow-hidden rounded-[1.75rem] bg-slate-950 text-white">
-                <div className="grid gap-4 p-5 md:grid-cols-[minmax(0,1fr)_180px] md:items-stretch">
+                <div className="grid grid-cols-1 gap-4 p-5 md:grid-cols-[minmax(0,1fr)_180px] md:items-stretch">
                   <div className="flex flex-col">
                     <p className="text-xs font-black uppercase tracking-[0.18em] text-cyan-200">Tổng ngân sách dự kiến</p>
                     <div className="mt-3 flex flex-wrap items-end gap-x-4 gap-y-1">
@@ -879,7 +897,7 @@ export default function TripFinder() {
                 </div>
               </div>
 
-              <div className="grid sm:grid-cols-3 gap-3 mb-5">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-5">
                 <div className="rounded-2xl bg-gray-50 p-4">
                   <MapPin className="h-5 w-5 text-brand-600 mb-2" />
                   <p className="text-sm text-gray-500">Tuyến</p>
@@ -933,8 +951,8 @@ export default function TripFinder() {
 
             {primaryCar && (
               <div className="overflow-hidden rounded-3xl border border-brand-100 bg-white shadow-sm">
-                <div className="grid md:grid-cols-[240px_1fr]">
-                  <Link to={`/xe/${primaryCar.slug}`} className="block min-h-56 bg-gray-100">
+                <div className="grid grid-cols-1 md:grid-cols-[240px_minmax(0,1fr)]">
+                  <Link to={fleetLink(primaryCar)} className="block min-h-56 bg-gray-100">
                     <img
                       src={optimizedImageUrl(primaryCar.images[0], 720, 62)}
                       srcSet={optimizedImageSrcSet(primaryCar.images[0], [480, 720, 960], 62)}
@@ -962,7 +980,7 @@ export default function TripFinder() {
                       </div>
                     </div>
 
-                    <div className="mt-5 grid sm:grid-cols-2 gap-3">
+                    <div className="mt-5 grid grid-cols-1 sm:grid-cols-2 gap-3">
                       {recommendationReasons.map((reason) => (
                         <div key={reason} className="flex gap-2 rounded-2xl bg-gray-50 p-3 text-sm text-gray-600">
                           <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-brand-600" />
@@ -986,7 +1004,7 @@ export default function TripFinder() {
                         <ArrowRight className="h-4 w-4" />
                       </a>
                       <Link
-                        to={`/xe/${primaryCar.slug}`}
+                        to={fleetLink(primaryCar)}
                         className="inline-flex flex-1 items-center justify-center gap-2 rounded-2xl border border-gray-200 px-4 py-3 text-sm font-semibold text-gray-700 hover:bg-gray-50"
                       >
                         Xem chi tiết xe
@@ -1009,7 +1027,7 @@ export default function TripFinder() {
               </div>
 
               {recommendedCars.length > 0 ? (
-                <div className="grid gap-4 xl:grid-cols-2">
+                <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
                   {recommendedCars.map((car, index) => (
                     <div
                       key={car.id}
@@ -1018,7 +1036,7 @@ export default function TripFinder() {
                       } ${index === 0 ? 'xl:col-span-2 xl:grid xl:grid-cols-[0.9fr_1.1fr]' : ''}`}
                     >
                       <Link
-                        to={tetTrip ? tetBookingPath : `/xe/${car.slug}`}
+                        to={tetTrip ? tetBookingPath : fleetLink(car)}
                         className={`relative block overflow-hidden bg-gray-100 ${index === 0 ? 'aspect-[16/9] xl:aspect-auto xl:h-full xl:min-h-[280px]' : 'aspect-[16/9]'}`}
                       >
                         <img
@@ -1064,7 +1082,7 @@ export default function TripFinder() {
                               ? 'Phù hợp khi cần thêm cốp, trẻ em hoặc nhiều hành lý.'
                               : 'Dùng để so sánh nhanh trước khi Car Match kiểm tra xe thật.'}
                         </p>
-                        <div className="mt-auto grid grid-cols-[1fr_auto] gap-2 pt-4">
+                        <div className="mt-auto grid grid-cols-1 min-[360px]:grid-cols-[1fr_auto] gap-2 pt-4">
                           <button
                             type="button"
                             onClick={() => setSelectedCarId(car.id)}
@@ -1077,7 +1095,7 @@ export default function TripFinder() {
                             {selectedCarId === car.id ? 'Đang chọn' : 'Chọn xe'}
                           </button>
                           <Link
-                            to={tetTrip ? tetBookingPath : `/xe/${car.slug}`}
+                            to={tetTrip ? tetBookingPath : fleetLink(car)}
                             className="inline-flex min-h-11 items-center justify-center whitespace-nowrap rounded-xl border border-gray-200 px-4 py-2 text-sm font-bold text-gray-700 hover:bg-gray-50"
                           >
                             {tetTrip ? 'Thuê xe Tết' : 'Chi tiết'}
@@ -1279,7 +1297,7 @@ export default function TripFinder() {
             {tripDestinations.slice(0, 3).map((item) => (
               <Link
                 key={item.name}
-                to={`/lap-ke-hoach-chuyen-di/${item.slug}#trip-form`}
+                to={tripPlannerLink(item.slug)}
                 className="grid grid-cols-[118px_minmax(0,1fr)] overflow-hidden rounded-3xl border border-gray-100 bg-white text-left shadow-sm transition-all hover:-translate-y-1 hover:shadow-md md:block"
               >
                 <div className="relative h-full min-h-32 bg-slate-100 md:h-28 md:min-h-0">
@@ -1362,6 +1380,7 @@ export default function TripFinder() {
         </div>
       </div>
 
+      </main>
       <Footer />
     </div>
   );

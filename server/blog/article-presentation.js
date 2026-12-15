@@ -198,6 +198,10 @@ export function renderPriceGuideSchedule(post) {
 
 const checklist = ['/tai-lieu/checklist-nhan-tra-xe-tu-lai', 'Mở checklist nhận và trả xe hoặc tải PDF'];
 const relatedGuides = new Map([
+  ['thue-xe-co-tai-xe-tinh-gia-the-nao', ['/blog/tu-thue-xe-tu-lai-hay-thue-nguoi-lai-xe-ca-nhan', 'Đã có xe riêng? Hỏi tài xế lái hộ']],
+  ['dat-xe-ma-mau-da-chon-khong-con', ['/cong-cu/tim-xe-tu-lai-tuong-tu', 'Xem xe khác phù hợp với số người và lịch thuê']],
+  ['xe-thay-the-khi-bao-duong-xu-ly-the-nao', ['/blog/gara-can-xe-thay-the-cho-khach', 'Mẫu hỏi xe thay thế cho cố vấn dịch vụ gara']],
+  ['thue-xe-tu-lai-tet-2027-nen-dat-truoc-bao-lau', ['/blog/thue-xe-tu-lai-tet-duong-lich-ha-noi', 'Xem cách chọn lịch thuê dịp Tết Dương lịch']],
   ['thue-xe-cho-du-an-ngan-han-ha-noi', ['/blog/thue-xe-thang-nhieu-nguoi-lai', 'Chia ca và bàn giao xe giữa hai người lái']],
   ['co-duoc-cho-nguoi-khac-lai-xe-thue-khong', ['/blog/thue-xe-thang-nhieu-nguoi-lai', 'Đăng ký nhiều người lái cho xe thuê tháng']],
   ['mai-chau-tu-lai-lich-trinh-2-ngay', ['/blog/di-thung-nai-bang-o-to-tu-lai', 'Canh giờ tàu và gửi ô tô ở Thung Nai']],

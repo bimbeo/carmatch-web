@@ -75,7 +75,7 @@ export default function BusinessMonthly() {
 
   return <div className="bg-slate-50 text-[#131b3b] print:bg-white">
     <div className="print:hidden"><Navbar /></div>
-    <main className="mx-auto max-w-6xl px-4 pb-8 pt-24 sm:px-7 lg:pt-28 print:px-12 print:pt-8">
+    <main id="main-content" className="mx-auto max-w-6xl px-4 pb-8 pt-24 sm:px-7 lg:pt-28 print:px-12 print:pt-8">
       <a href="/thue-xe-thang" className="text-sm font-semibold text-slate-600 hover:underline print:hidden">← Bảng giá thuê xe tháng</a>
       <div className="mt-6">
         <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-teal-700"><Building2 size={16}/>Car Match · Xe tự lái</p>

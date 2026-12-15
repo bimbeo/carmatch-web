@@ -4,13 +4,19 @@ import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
 import { ServiceFAQ } from '../components/ServiceQuote';
 import LuggagePlan from '../components/LuggagePlan';
+import RentalRateStudy, { studyCars } from '../components/RentalRateStudy';
 import BatteryPlanner from '../components/BatteryPlanner';
+import VehicleAlternatives from '../components/VehicleAlternatives';
+import { CargoGuide, ServiceGuide } from '../components/SpecialGuides';
 import resources from '@/data/rentalResources.json';
 import { useSEO } from '@/hooks/useSEO';
+import { useSectionAnchor } from '@/hooks/useSectionAnchor';
 import { useVehicles } from '@/hooks/useVehicles';
 import { models } from '@/lib/luggage';
 import { monthlyToday } from '@/lib/monthlyGuide';
-import { dailyEstimate, toolSchedule, timesCity } from '@/lib/scheduledQuote';
+import { useSearchParams } from 'react-router';
+import { readHandover } from '@/lib/rentalHandover';
+import { dailyEstimate, toolSchedule, handoverSummary } from '@/lib/scheduledQuote';
 import { selectionQuery } from '@/lib/rentalPlanner';
 import { fmtVND, loadHolidayRules, type HolidayPricingRule } from '@/lib/rentalPricing';
 import { trackCtaClick } from '@/lib/analytics';
@@ -24,16 +30,18 @@ const card = 'min-w-0 rounded-2xl border border-slate-200 bg-white p-4 sm:p-6';
 const title = 'text-xl font-bold tracking-tight sm:text-2xl';
 const formClass =
   'mt-1 block w-full max-w-full min-w-0 rounded-xl border border-slate-300 bg-white px-2 py-3 text-base font-medium text-slate-900';
-const hours = Array.from({ length: 16 }, (_, i) => 7 + i);
+const hours = Array.from({ length: 17 }, (_, i) => 7 + i);
 
-function CompareCars({ people }: { people: number }) {
+function CompareCars({ people, study = false }: { people: number; study?: boolean }) {
+  useSectionAnchor('gia-theo-lich');
   const { cars, loading } = useVehicles({ preferInitialSnapshot: true });
-  const [range, setRange] = useState(() => toolSchedule(new URLSearchParams()));
+  const [params] = useSearchParams();
+  const handover = readHandover(params);
+  const [range, setRange] = useState(() => toolSchedule(params));
   const [rules, setRules] = useState<HolidayPricingRule[] | null>(null);
   const [failed, setFailed] = useState(false);
   useEffect(() => {
     let live = true;
-    setRange(toolSchedule(new URLSearchParams(window.location.search)));
     loadHolidayRules()
       .then((rows) => {
         if (live) setRules(rows);
@@ -46,20 +54,20 @@ function CompareCars({ people }: { people: number }) {
     };
   }, []);
   const today = monthlyToday();
-  const list = models
+  const list = (study ? studyCars : models)
     .flatMap(([slug, name, hint]) => {
       const car = cars.find((c) => c.slug === slug && c.available && c.price > 0 && c.hasVerifiedSeats);
-      return car ? [{ car, name, hint, quote: dailyEstimate(car, range, rules) }] : [];
+      return car ? [{ car, name, hint, quote: dailyEstimate(car, range, rules, new Date(), handover, params) }] : [];
     })
     .sort((a, b) => Number(a.car.seats < people) - Number(b.car.seats < people));
   const schedule = list[0]?.quote;
   const blocked = schedule?.policy?.allowed === false;
-  const query = schedule ? '?' + selectionQuery(range, timesCity, new URLSearchParams()) : '';
+  const query = schedule && typeof window !== 'undefined' ? '?' + selectionQuery(range, handover, params) : '';
   return (
     <section className="mt-8 scroll-mt-24" id="gia-theo-lich">
-      <h2 className={title}>So giá thuê xe cho {people} người</h2>
+      <h2 className={title}>{study ? 'Giá dự kiến cho lịch của bạn' : 'So giá thuê xe cho ' + people + ' người'}</h2>
       <p className="mt-2 text-sm leading-6 text-slate-600">
-        Tự nhận và trả tại Times City. Tổng tạm tính theo giờ Hà Nội, gồm điều chỉnh ngày lễ nếu có. Chọn xe để
+        {handoverSummary(handover)} Tổng trước ưu đãi, gồm phí giao nhận và điều chỉnh ngày lễ nếu có. Chọn xe để
         kiểm tra lịch trống và đổi điểm giao nhận.
       </p>
       <div className="my-4 grid gap-4 rounded-2xl border border-slate-200 bg-white p-4 md:grid-cols-2">
@@ -70,7 +78,7 @@ function CompareCars({ people }: { people: number }) {
           return (
             <div
               key={k}
-              className="grid min-w-0 grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] gap-2 text-sm font-semibold"
+              className="grid min-w-0 grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)] max-[359px]:grid-cols-1 gap-2 text-sm font-semibold"
             >
               <label className="min-w-0">
                 Ngày {action}
@@ -123,7 +131,7 @@ function CompareCars({ people }: { people: number }) {
                 : !rules
                   ? 'Đang tính giá…'
                   : list.filter((r) => r.car.seats >= people).length +
-                    ' mẫu đủ ghế · Cần xác nhận riêng chỗ xếp đồ'}
+                    (study ? ' mẫu có giá tham khảo' : ' mẫu đủ ghế · Cần xác nhận riêng chỗ xếp đồ')}
       </p>
       {blocked && (
         <div className="mb-4 flex flex-wrap gap-3">
@@ -183,7 +191,7 @@ function CompareCars({ people }: { people: number }) {
                   href={
                     '/blog/don-vi-thue-xe-tu-lai-ha-noi-nen-chon-ben-nao' +
                     query +
-                    '&car=' +
+                    (query ? '&car=' : '?car=') +
                     car.slug +
                     '#so-bao-gia'
                   }
@@ -203,8 +211,8 @@ function CompareCars({ people }: { people: number }) {
                   <a
                     className={button}
                     aria-label={'Xem lịch và đặt ' + name}
-                    href={quote.href}
-                    onClick={() => trackCtaClick('cargo_vehicle', { target_path: '/xe/' + car.slug })}
+                    href={query ? quote.href : '/xe/' + car.slug + '#booking'}
+                    onClick={() => trackCtaClick(study ? 'study_vehicle' : 'cargo_vehicle', { target_path: '/xe/' + car.slug })}
                   >
                     Xem lịch và đặt <ArrowRight size={16} />
                   </a>
@@ -291,6 +299,8 @@ function Handover({ page }: { page: Resource }) {
 
 export default function RentalResources({ page }: { page: Resource }) {
   const cargo = page.key === 'cargo';
+  const service = page.key === 'largeGroup' || page.key === 'monthlyDriver';
+  const van = page.key === 'cargoVan';
   const [people, setPeople] = useState(4);
   useSEO({
     title: page.title,
@@ -301,14 +311,24 @@ export default function RentalResources({ page }: { page: Resource }) {
     <div className="min-h-screen bg-slate-50 text-slate-900">
       <Navbar />
       <main id="main-content" className="mx-auto max-w-5xl px-4 pb-12 pt-24 sm:px-6 lg:pt-28">
-        <nav aria-label="Đường dẫn" className="mb-4 flex items-center gap-2 text-sm text-slate-600">
-          <a href="/">Trang chủ</a> / <a href="/xe">Thuê xe tự lái</a>
+        <nav aria-label="Đường dẫn" className="mb-4 flex flex-wrap items-center gap-2 text-sm text-slate-600">
+          <a href="/">Trang chủ</a> / {page.key === 'monthlyDriver' ? <a href="/thue-xe-co-tai-xe-ha-noi">Xe có tài xế</a> : <a href="/xe">Thuê xe tự lái</a>}
         </nav>
         <h1 className="text-balance text-3xl font-extrabold tracking-tight text-brand-700 sm:text-4xl">
           {page.heading}
         </h1>
         <p className="mb-6 mt-3 max-w-3xl leading-7 text-slate-600">{page.lead}</p>
-        {page.key === 'battery' ? <BatteryPlanner/> : cargo ? (
+        {page.key === 'largeGroup' || page.key === 'monthlyDriver' ? (
+          <ServiceGuide kind={page.key} />
+        ) : van ? (
+          <CargoGuide />
+        ) : page.key === 'alternatives' ? (
+          <VehicleAlternatives />
+        ) : page.key === 'rates' ? (
+          <><RentalRateStudy /><CompareCars people={1} study /></>
+        ) : page.key === 'battery' ? (
+          <BatteryPlanner />
+        ) : cargo ? (
           <>
             <section className={card}>
               <div className="mb-3 flex flex-wrap items-center justify-between gap-x-4">
@@ -341,6 +361,8 @@ export default function RentalResources({ page }: { page: Resource }) {
                   trước khi xếp các kiện nhỏ.
                 </p>
                 <div className="mt-2 flex flex-wrap gap-x-4">
+                  <a className={link} href="/thue-xe-van-cho-hang-tu-lai-ha-noi">Tính chỗ cho thùng hàng</a>
+                  <a className={link} href="/thue-xe-9-cho-tu-lai-ha-noi">Hỏi xe 8–9 chỗ</a>
                   <a className={link} href="/blog/xpander-cho-duoc-bao-nhieu-vali">
                     Xếp vali trên Xpander
                   </a>
@@ -358,7 +380,8 @@ export default function RentalResources({ page }: { page: Resource }) {
           <Handover page={page} />
         )}
         <ServiceFAQ title="Câu hỏi thường gặp" items={page.faq} />
-        <section className={card + ' flex flex-wrap items-center justify-between gap-4'}>
+        {service && <a className={button} href="#hoi-gia">Hỏi giá theo lịch <ArrowRight size={16} /></a>}
+        {!service && !van && <section className={card + ' flex flex-wrap items-center justify-between gap-4'}>
           <a className={link} href={resources[cargo ? 1 : 0].path}>
             <FileText size={17} />
             {resources[cargo ? 1 : 0].heading}
@@ -366,7 +389,7 @@ export default function RentalResources({ page }: { page: Resource }) {
           <a className={button} href={page.key !== 'handover' ? '#gia-theo-lich' : '/cong-cu/tinh-chi-phi-thue-xe-tu-lai'}>
             Xem giá theo lịch và chọn xe <ArrowRight size={16} />
           </a>
-        </section>
+        </section>}
       </main>
       <Footer />
     </div>

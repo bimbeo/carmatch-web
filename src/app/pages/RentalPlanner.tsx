@@ -31,7 +31,7 @@ const field = 'mt-1 block h-11 w-full min-w-0 rounded-xl border border-slate-200
 const label = 'block min-w-0 text-xs font-semibold leading-5 text-slate-600';
 const action = 'inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-brand-600 px-4 py-2 text-sm font-bold text-white transition hover:bg-brand-700';
 const outline = 'inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 text-sm font-semibold text-brand-700 hover:bg-brand-50';
-const icons = { cost: Calculator, four: Users, five: Users, week: CalendarDays, spring: CalendarDays, delivery: MapPin, replacement: RotateCw };
+const icons = { cost: Calculator, four: Users, five: Users, week: CalendarDays, spring: CalendarDays, delivery: MapPin, hoangMai: MapPin, replacement: RotateCw };
 
 function HandoverFields({ value, change }: { value: Handover; change: (next: Handover) => void }) {
   const paid = value.mode !== 'self';
@@ -77,7 +77,7 @@ function CostLine({ title, amount }: { title: string; amount: number }) {
   </div>;
 }
 
-function Advice({ page }: { page: Page }) {
+function Advice({ page, withRange }: { page: Page; withRange: (path: string) => string }) {
   return (
     <section className="mt-12 border-t border-slate-200 pt-8">
       <h2 className="text-2xl font-bold tracking-tight">{page.section}</h2>
@@ -113,7 +113,7 @@ function Advice({ page }: { page: Page }) {
           <h2 className="font-bold">Trước khi nhận xe</h2>
           <p className="my-3 text-sm leading-6 text-slate-600">Chuẩn bị CCCD và giấy phép lái xe hạng B còn hạn. Chờ Car Match xác nhận lịch, tổng tiền và tài sản bảo đảm trước khi chuyển cọc.</p>
           {[[ '/blog/thue-xe-tu-lai-can-giay-to-va-coc-bao-nhieu', 'Giấy tờ và tiền cọc' ], ...page.links].map(([href, title]) =>
-            <a key={href} href={href} className="flex min-h-11 items-center justify-between gap-3 border-t border-slate-200 py-2 text-sm font-semibold text-brand-700 hover:underline">
+            <a key={href} href={href.startsWith('/bang-gia/') ? withRange(href) : href} className="flex min-h-11 items-center justify-between gap-3 border-t border-slate-200 py-2 text-sm font-semibold text-brand-700 hover:underline">
               {title}<ChevronRight size={16} className="shrink-0" />
             </a>)}
         </aside>
@@ -127,7 +127,7 @@ export default function RentalPlanner({ page }: { page: Page }) {
   const [search] = useSearchParams();
   const { cars, loading } = useVehicles();
   const compare = page.key === 'cost';
-  const isDelivery = page.key === 'delivery';
+  const isDelivery = page.key === 'delivery' || page.key === 'hoangMai';
   const requestedDays = Number(search.get('days'));
   const days = page.key === 'week' || page.key === 'replacement' ? 7
     : compare && [2, 3, 4].includes(requestedDays) ? requestedDays : 1;
@@ -150,7 +150,7 @@ export default function RentalPlanner({ page }: { page: Page }) {
     return spring && initial.get('from') !== schedule.pickupDate ? presets[0] : schedule;
   });
   const [handover, setHandover] = useState<Handover>(() => isDelivery && !initial.has('hub')
-    ? { ...readHandover(initial), mode: 'delivery', direction: 'pickup' } : readHandover(initial));
+    ? { ...readHandover(initial), mode: 'delivery', direction: 'pickup', point: page.key === 'hoangMai' ? 'manor' : readHandover(initial).point } : readHandover(initial));
   const [availability, setAvailability] = useState<AvailabilityResult>({ unavailableVehicleIds: [], unavailableModels: [] });
   const [checked, setChecked] = useState(false);
   const [rules, setRules] = useState<HolidayPricingRule[] | null>(null);
@@ -293,7 +293,7 @@ export default function RentalPlanner({ page }: { page: Page }) {
                 <p className="mt-2 text-xs text-slate-600">{handover.mode === 'delivery' ? 'Nhập địa chỉ trên trang xe để xác nhận phí.' : 'Xác nhận điểm hẹn trước khi đến.'}</p>
               </div>
             </details>
-            {isDelivery && <p className="mt-1 text-sm text-slate-600">
+            {page.key === 'hoangMai' ? <p className="mt-1 text-sm text-slate-600">Linh Đàm, Gamuda và Giáp Bát · 100.000đ một chiều, 200.000đ hai chiều.</p> : isDelivery && <p className="mt-1 text-sm text-slate-600">
               Tận nơi tạm tính {fmtVND(DELIVERY_FEE_PER_WAY)}/chiều · Nội Bài {fmtVND(AIRPORT_DELIVERY_FEE_PER_WAY)}/chiều.
               {' '}<a href="/blog/nhan-xe-tu-lai-noi-bai-tra-trong-ha-noi" className="font-semibold text-brand-700 underline">Hướng dẫn nhận ở Nội Bài</a>
             </p>}
@@ -430,7 +430,7 @@ export default function RentalPlanner({ page }: { page: Page }) {
           </div>
           {compare && <p className="mt-3 text-sm leading-6 text-slate-600">Km vượt tạm tính theo định mức cả kỳ cho số ngày thuê nguyên. Với ca lẻ, dự toán chưa gồm phí vượt km. Xác nhận cách tính theo hợp đồng của từng xe.</p>}
         </section>
-        <Advice page={page} />
+        <Advice page={page} withRange={linkWithRange} />
       </main>
       <Footer />
     </div>

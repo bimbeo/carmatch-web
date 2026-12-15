@@ -4,6 +4,7 @@ import { ArrowRight, CalendarDays, Car, CheckCircle2, CircleDollarSign, Clock, H
 import { useSEO } from '@/hooks/useSEO';
 import { submitLead } from '@/hooks/useLeads';
 import { useTravelContent } from '@/hooks/useTravelContent';
+import { tripPlannerLink } from '@/lib/tripLinks';
 import { trackEvent } from '@/lib/analytics';
 import { optimizedImageSrcSet, optimizedImageUrl } from '@/lib/imageUrl';
 import { destinationHeroClass, destinationImageStyle } from '@/lib/travelMedia';
@@ -142,7 +143,7 @@ export default function GoWhereDetail() {
     return (
       <div className="min-h-screen bg-[#f7f8fb] text-slate-950">
         <Navbar />
-        <main className="pt-32">
+        <main id="main-content" className="pt-32">
           <div className="mx-auto max-w-7xl px-4 text-sm font-bold text-slate-500 sm:px-6 lg:px-8">Đang tải dữ liệu...</div>
         </main>
       </div>
@@ -246,7 +247,7 @@ export default function GoWhereDetail() {
     <div className="min-h-screen bg-white text-slate-950">
       <Navbar />
 
-      <main className="pt-16">
+      <main id="main-content" className="pt-16">
         <section className="border-b border-slate-200 bg-[#f4f6fa]">
           <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8 lg:py-14">
           <div className="grid overflow-hidden rounded-3xl bg-white shadow-sm ring-1 ring-slate-200 lg:grid-cols-[1.02fr_0.98fr]">
@@ -295,7 +296,7 @@ export default function GoWhereDetail() {
 
               <div className="mt-7 flex flex-col gap-3 sm:mt-8 sm:flex-row">
                 <Link
-                  to={`/lap-ke-hoach-chuyen-di/${destination.slug}?diem-den=${destination.slug}#trip-form`}
+                  to={tripPlannerLink(destination.slug)}
                   onClick={() => trackGoWhereDetail('go_where_detail_cta_click', { destination: destination.slug, cta: 'trip_finder_hero' })}
                   className="inline-flex items-center justify-center rounded-full bg-brand-600 px-5 py-3 text-sm font-black text-white shadow-sm transition hover:bg-brand-700 sm:px-6 sm:text-base"
                 >
@@ -610,7 +611,7 @@ export default function GoWhereDetail() {
                 <p className="mt-3 text-[15px] leading-7 text-slate-300 sm:text-base">Mở Trip Finder để chọn ngày đi, số người, phong cách chuyến đi và gửi yêu cầu về Car Match.</p>
               </div>
               <Link
-                to={`/lap-ke-hoach-chuyen-di/${destination.slug}?diem-den=${destination.slug}#trip-form`}
+                to={tripPlannerLink(destination.slug)}
                 onClick={() => trackGoWhereDetail('go_where_detail_cta_click', { destination: destination.slug, cta: 'trip_finder_bottom' })}
                 className="mt-6 inline-flex items-center justify-center rounded-full bg-white px-6 py-3 font-bold text-slate-950 transition hover:bg-brand-50"
               >

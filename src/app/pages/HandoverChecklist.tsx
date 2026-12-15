@@ -35,7 +35,7 @@ export default function HandoverChecklist() {
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900">
       <Navbar />
-      <main className="mx-auto max-w-5xl px-4 pt-24 pb-16 sm:px-6 lg:pt-28">
+      <main id="main-content" className="mx-auto max-w-5xl px-4 pt-24 pb-16 sm:px-6 lg:pt-28">
         <nav className="mb-5 flex gap-2 text-sm text-slate-600" aria-label="Đường dẫn">
           <a href="/">Trang chủ</a> / <a href="/xe">Thuê xe tự lái</a>
         </nav>

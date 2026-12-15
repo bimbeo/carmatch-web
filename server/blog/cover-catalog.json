@@ -1,4 +1,14 @@
 {
+  "tu-thue-xe-tu-lai-hay-thue-nguoi-lai-xe-ca-nhan": {
+    "file": "hen-tai-xe-lai-ho",
+    "alt": "Minh họa chìa khóa xe riêng và hành trình lái hộ qua Hà Nội buổi tối",
+    "sources": [{ "title": "Hẹn tài xế lái hộ", "artist": "Car Match" }]
+  },
+  "gara-can-xe-thay-the-cho-khach": {
+    "file": "gara-xe-thay-the",
+    "alt": "Minh họa gara sửa ô tô và xe thay thế đang chờ giao cho khách",
+    "sources": [{ "title": "Đổi xe tại gara", "artist": "Ban biên tập Car Match" }]
+  },
   "thue-xe-thang-nhieu-nguoi-lai": {
     "file": "giao-ca-xe-thang",
     "alt": "Hai đồng nghiệp bàn giao chìa khóa và sổ theo dõi xe giữa hai ca",

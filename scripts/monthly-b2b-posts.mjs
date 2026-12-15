@@ -290,7 +290,7 @@ export function createMonthlyB2bPosts({ siteUrl, brandSocialImage }) {
       faq: [{ question: 'Km thuê tháng có tính theo ngày không?', answer: 'Tùy hợp đồng. Có gói nêu tổng theo kỳ, có gói có cấu trúc khác; phải đọc đúng cách cộng và đối soát.' }, { question: 'Có thể mua thêm km giữa kỳ không?', answer: 'Có thể đề nghị nhưng không mặc định được chấp thuận. Hãy báo sớm và lấy xác nhận về hạn mức cùng chi phí mới.' }],
       seoTitle: 'Thuê Xe Tháng Có Giới Hạn Km Không?',
       seoDescription: 'Cách đọc giới hạn km thuê xe tháng, ước lượng nhu cầu, ghi nhận đồng hồ, tính vượt km và kiểm tra quy tắc cộng dồn.',
-      relatedPostSlugs: ['thue-xe-thang-cho-nhan-vien-di-cong-tac', 'hop-dong-thue-xe-thang-can-dieu-khoan-gi', 'xe-thue-tu-lai-gioi-han-km-va-phi-vuot-km'],
+      relatedPostSlugs: ['thue-xe-thang-cho-nhan-vien-di-cong-tac', 'hop-dong-thue-xe-thang-can-dieu-khoan-gi', 'thue-xe-tu-lai-duoc-di-bao-nhieu-km-moi-ngay'],
       ...shared,
     }),
     createPost({

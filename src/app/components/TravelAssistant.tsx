@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router';
 import { Bot, Loader2, Send, Sparkles } from 'lucide-react';
+import { tripPlannerLink } from '@/lib/tripLinks';
 import { tripDestinations, type TripDestination } from '@/data/tripDestinations';
 
 type TravelAssistantProps = {
@@ -309,10 +310,10 @@ export default function TravelAssistant({ pageType, destinationSlug, destination
 
       <div className="mt-4 flex flex-col gap-2 sm:flex-row">
         <Link
-          to={`/lap-ke-hoach-chuyen-di${destinationSlug ? `/${destinationSlug}` : ''}${destinationSlug ? `?diem-den=${destinationSlug}` : ''}#trip-form`}
+          to={destinationSlug ? tripPlannerLink(destinationSlug) : '/lap-ke-hoach-chuyen-di#trip-form'}
           className="inline-flex flex-1 items-center justify-center rounded-full bg-brand-600 px-5 py-3 text-sm font-black text-white transition hover:bg-brand-700"
         >
-          Mở Trip Finder
+          Tính chi phí chuyến đi
         </Link>
         <a
           href="https://zalo.me/0971163290"

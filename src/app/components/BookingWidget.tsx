@@ -259,8 +259,8 @@ export type DeliveryDirection = 'pickup' | 'return' | 'roundtrip';
 
 
 const DELIVERY_DIRECTION_OPTIONS: Array<{ value: DeliveryDirection; label: string }> = [
-  { value: 'pickup', label: 'Chỉ giao' },
-  { value: 'return', label: 'Chỉ nhận' },
+  { value: 'pickup', label: 'Lúc nhận' },
+  { value: 'return', label: 'Lúc trả' },
   { value: 'roundtrip', label: 'Hai chiều' },
 ];
 
@@ -983,11 +983,11 @@ function StandardBookingWidget({
   const selectedDurationLabel = formatRentalBillingDays(billingDays);
 
   const deliveryDirectionLabel = deliveryDirection === 'pickup'
-    ? 'Chỉ giao xe'
-    : deliveryDirection === 'return' ? 'Chỉ nhận xe' : 'Hai chiều';
+    ? 'Khi nhận xe'
+    : deliveryDirection === 'return' ? 'Khi trả xe' : 'Hai chiều';
   const deliveryDirectionAction = deliveryDirection === 'pickup'
-    ? 'Giao xe'
-    : deliveryDirection === 'return' ? 'Nhận lại xe' : 'Giao và nhận xe';
+    ? 'Bạn nhận xe'
+    : deliveryDirection === 'return' ? 'Bạn trả xe' : 'Bạn nhận và trả xe';
   const deliveryFee = handoverCost({ mode: deliveryMode, direction: deliveryDirection, point: selectedLocation });
   const deliveryAddressMissing = deliveryMode === 'delivery' && !deliveryAddress.trim();
   const chooseDeliveryMode = (mode: DeliveryMode) => {
@@ -2035,7 +2035,7 @@ function StandardBookingWidget({
                     feePerWay={AIRPORT_DELIVERY_FEE_PER_WAY}
                   />
                   <p className="mt-2 text-xs leading-5 text-gray-500">
-                    {deliveryDirectionAction}. Phí {fmtVND(deliveryFee)}.
+                    {deliveryDirectionAction} tại Nội Bài. Phí {fmtVND(deliveryFee)}.
                   </p>
                 </div>
               )}
@@ -2072,8 +2072,8 @@ function StandardBookingWidget({
                     ref={deliveryAddressRef}
                     value={deliveryAddress}
                     onChange={e => setDeliveryAddress(e.target.value)}
-                    placeholder={deliveryDirection === 'return' ? 'Địa chỉ nhận lại xe' : 'Địa chỉ nhận xe'}
-                    aria-label={deliveryDirection === 'return' ? 'Địa chỉ nhận lại xe' : 'Địa chỉ nhận xe'}
+                    placeholder={deliveryDirection === 'return' ? 'Địa chỉ trả xe' : 'Địa chỉ nhận xe'}
+                    aria-label={deliveryDirection === 'return' ? 'Địa chỉ trả xe' : 'Địa chỉ nhận xe'}
                     className="mt-2 w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-brand-400 focus:ring-2 focus:ring-brand-100 transition-colors"
                   />
                   {separateReturnAddress && deliveryDirection === 'roundtrip' && (

@@ -13,6 +13,8 @@ import { useSEO } from '@/hooks/useSEO';
 import { trackCtaClick, trackEvent } from '@/lib/analytics';
 import { optimizedImageSrcSet, optimizedImageUrl } from '@/lib/imageUrl';
 import { scheduleAfterArticle } from '../../data/rentalSupport.mjs';
+import SpecialRequest from '../components/SpecialRequest';
+import { deTemplateDirectAnswer } from '../../../server/blog/content-normalize.js';
 import { depositSlug, depositTitle, rentalArticleAction, rentalArticleActionOffset, renderPriceGuideSchedule, visibleArticleExcerpt } from '../../../server/blog/article-presentation.js';
 import { blogArtworkSize, renderBlogCoverFigure, type BlogEditorialCover } from '../../../server/blog/cover-presentation.js';
 
@@ -95,7 +97,7 @@ function normalizeOptionalText(value?: string) {
 }
 
 function sanitizeCmsHtml(value = '') {
-  return DOMPurify.sanitize(normalizeCustomerText(value), {
+  return DOMPurify.sanitize(deTemplateDirectAnswer(normalizeCustomerText(value)), {
     ADD_ATTR: ['target', 'rel', 'style', 'srcset', 'sizes', 'loading', 'decoding', 'fetchpriority', 'width', 'height', 'data-caption'],
     FORBID_TAGS: ['script', 'style', 'iframe', 'object', 'embed'],
   });
@@ -584,6 +586,9 @@ export default function BlogPost() {
               ) : null}
 
               {afterBody && schedule}
+              {post.slug.current === 'tu-thue-xe-tu-lai-hay-thue-nguoi-lai-xe-ca-nhan' && (
+                <div className="mt-8"><SpecialRequest kind="ownCar" /></div>
+              )}
 
               {relatedLinks.length > 0 && (
                 <aside className="mt-10 rounded-2xl border border-orange-200 bg-orange-50 p-6">

@@ -3,6 +3,7 @@ import { ArrowRight, CalendarDays, MapPin, Phone } from 'lucide-react';
 import { isPlan } from '@/lib/driverPlan';
 import { DriverPlanQuote } from '../components/DriverPlanQuote';
 import { useSEO } from '@/hooks/useSEO';
+import { useSectionAnchor } from '@/hooks/useSectionAnchor';
 import { NINH_BINH_EN_PATH } from '@/data/airportTransfer.mjs';
 import pages from '@/data/driverServices.json';
 import { SITE_PHONE, SITE_PHONE_HREF, SITE_ZALO_URL } from '@/data/siteContact';
@@ -20,6 +21,7 @@ const campaign = {
 export default function DriverService({ page }: { page: DriverPage }) {
   const [landingTime, setLandingTime] = useState('');
   const day = page.key === 'day';
+  useSectionAnchor('xe-16-cho');
   const airport = !day && (!page.plan || page.key === 'group');
   const related = [...pages, { key: 'airport', path: '/xe-san-bay-noi-bai', label: 'Xe Nội Bài ↔ Hà Nội' }]
     .filter(other => {
@@ -64,6 +66,21 @@ export default function DriverService({ page }: { page: DriverPage }) {
         </div>
       </div>
       <div className="mx-auto max-w-6xl px-4 sm:px-8">
+        {day && <section className="mt-7 scroll-mt-24 rounded-2xl border border-teal-100 bg-teal-50 p-5 sm:p-7" id="xe-16-cho">
+          <h2 className="text-balance text-xl font-bold">Cần thuê xe 16 chỗ có lái tại Hà Nội?</h2>
+          <p className="mt-2 leading-7 text-slate-700">Car Match điều phối xe đón đoàn ở Nội Bài và đưa đón sự kiện theo từng lịch. Đoàn 12 người mang 12 vali lớn nên báo cả kích thước hành lý để so một xe 16 chỗ với phương án chia xe.</p>
+          <div className="mt-4 grid gap-3 sm:grid-cols-2">
+            <a className="rounded-xl border border-teal-200 bg-white p-4 hover:border-teal-700" href="/xe-dua-don-khach-doan-noi-bai#dat-xe">
+              <strong className="text-teal-900">Đón đoàn ở Nội Bài →</strong>
+              <span className="mt-1 block text-sm leading-6">Ghi giờ hạ cánh, nhà ga, số khách và vali của từng chuyến bay.</span>
+            </a>
+            <a className="rounded-xl border border-teal-200 bg-white p-4 hover:border-teal-700" href="/thue-xe-co-lai-su-kien-ha-noi#dat-xe">
+              <strong className="text-teal-900">Xe đưa đón sự kiện →</strong>
+              <span className="mt-1 block text-sm leading-6">Ghi các điểm đón, giờ cần có mặt tại sảnh và giờ về dự kiến.</span>
+            </a>
+          </div>
+          <p className="mt-3 text-sm leading-6">Chọn “Xe 16 chỗ” ở mục “Phương án muốn hỏi giá”. Chờ xác nhận đường vào, vị trí dừng, giờ chờ và giá trọn lịch trước khi đặt.</p>
+        </section>}
         <section id="hanh-trinh" className="grid scroll-mt-20 grid-cols-1 items-start gap-7 border-b border-slate-200 py-10 lg:grid-cols-2 lg:gap-14 lg:py-14">
           <div>
             <img className="mb-6 w-full rounded-2xl lg:hidden" src={image} width={1200} height={675} alt={page.alt} loading="lazy" decoding="async" />
@@ -84,6 +101,10 @@ export default function DriverService({ page }: { page: DriverPage }) {
             ? 'Hỏi mốc bắt đầu tính giờ, số km, thời gian chờ giữa hai điểm và đơn giá vượt gói. Ghi riêng phí gửi xe, cầu đường và chi phí ăn nghỉ của tài xế nếu có.'
             : 'So cùng chiều, ngày giờ và điểm dừng. Hỏi phí cao tốc, bãi đỗ, thời gian chờ khi máy bay trễ và giá chiều về. Gửi số khách, số vali và kích thước đồ cồng kềnh trước khi chọn xe.'}</p>
           <div className="mt-4 flex flex-wrap gap-x-6 gap-y-3 text-sm font-bold text-indigo-800">
+            {day && <>
+              <a href="/thue-xe-co-lai-theo-thang-ha-noi">Xe kèm lái theo tháng →</a>
+              <a href="/blog/tu-thue-xe-tu-lai-hay-thue-nguoi-lai-xe-ca-nhan">Có xe riêng, cần người lái →</a>
+            </>}
             <a href="/blog/thue-xe-co-tai-xe-tinh-gia-the-nao">So hai báo giá có lái →</a>
             {!airport ? <a href="/blog/nen-thue-xe-tu-lai-hay-xe-co-tai-xe-taxi-xe-cong-nghe">So với giá tự lái theo lịch →</a> :
               <><a href="/blog/kinh-nghiem-don-khach-san-bay-noi-bai-t1-t2">Điểm đón tại T1, T2 →</a>
