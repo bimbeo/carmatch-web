@@ -1062,7 +1062,7 @@ function VehicleDetail({ slug, catalog }: { slug?: string; catalog: ReturnType<t
       <Navbar />
       <ZaloFAB />
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-24 pb-24">
+      <main id="main-content" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-24 pb-24">
 
         {/* Breadcrumb */}
         <nav className="flex items-center gap-2 text-sm text-gray-400 mb-6">
@@ -1216,7 +1216,7 @@ function VehicleDetail({ slug, catalog }: { slug?: string; catalog: ReturnType<t
             </div>
           </div>
         )}
-      </div>
+      </main>
 
       {/* ── STICKY MOBILE BOTTOM BAR ─────────────────────────── */}
       <div className="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-100 shadow-lg px-4 py-3 flex items-center gap-3 lg:hidden z-40">

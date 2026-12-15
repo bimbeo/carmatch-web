@@ -2,6 +2,7 @@ import { Link, Navigate, useParams } from 'react-router';
 import { ArrowRight, CalendarDays, ChevronRight, Clock, Compass, MapPin, Route, ShieldCheck, Wallet } from 'lucide-react';
 import { useSEO } from '@/hooks/useSEO';
 import { useTravelContent } from '@/hooks/useTravelContent';
+import { tripPlannerLink } from '@/lib/tripLinks';
 import { trackEvent } from '@/lib/analytics';
 import type { TripDestination } from '@/data/tripDestinations';
 import { destinationHeroClass, destinationImageStyle } from '@/lib/travelMedia';
@@ -41,7 +42,7 @@ export default function GoWhereCollection() {
     return (
       <div className="min-h-screen bg-[#f5f7fb] text-slate-950">
         <Navbar />
-        <main className="pt-32">
+        <main id="main-content" className="pt-32">
           <div className="mx-auto max-w-7xl px-4 text-sm font-bold text-slate-500 sm:px-6 lg:px-8">Đang tải dữ liệu...</div>
         </main>
       </div>
@@ -63,7 +64,7 @@ export default function GoWhereCollection() {
     <div className="min-h-screen bg-white text-slate-950">
       <Navbar />
 
-      <main className="pt-16">
+      <main id="main-content" className="pt-16">
         <section className="border-b border-slate-200 bg-[#f4f6fa]">
           <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8 lg:py-14">
           <div className="grid overflow-hidden rounded-3xl bg-white shadow-sm ring-1 ring-slate-200 lg:grid-cols-[1.02fr_0.98fr]">
@@ -247,7 +248,7 @@ export default function GoWhereCollection() {
                         Xem guide
                       </Link>
                       <Link
-                        to={`/lap-ke-hoach-chuyen-di/${destination.slug}#trip-form`}
+                        to={tripPlannerLink(destination.slug)}
                         onClick={() => trackCollection('go_where_collection_card_click', { collection: collection.slug, destination: destination.slug, action: 'calculate_cost' })}
                         className="flex-1 rounded-full border border-slate-200 px-4 py-3 text-center text-sm font-black text-slate-900 transition hover:border-brand-200 hover:text-brand-700"
                       >

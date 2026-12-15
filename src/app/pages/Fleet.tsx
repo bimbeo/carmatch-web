@@ -877,11 +877,13 @@ export default function Fleet() {
           {[
             ['/xe/vf3', 'So các đời VF3'],
             ['/xe/vinfast-vf5', 'So các bản VF5'],
+            ['/cong-cu/tim-xe-tu-lai-tuong-tu', 'Tìm xe tương tự theo mẫu'],
             ['/blog/thue-xe-tu-lai-can-giay-to-va-coc-bao-nhieu', 'Giấy tờ và cọc'],
             ['/cong-cu/tinh-chi-phi-thue-xe-tu-lai', 'Tính chi phí chuyến đi'],
             ['/tai-lieu/so-sanh-cop-xe-thue-theo-vali', 'So cốp xe theo vali'],
             ['/thue-xe-4-cho-tu-lai-ha-noi', 'So giá xe 4 chỗ'],
             ['/thue-xe-5-cho-tu-lai-ha-noi', 'So giá xe 5 chỗ'],
+            ['/thue-xe-9-cho-tu-lai-ha-noi', 'Hỏi giá xe 8–9 chỗ'],
             ['/giao-nhan-xe-tu-lai-ha-noi', 'Phí giao nhận xe'],
             ['/thue-xe-tu-lai-theo-tuan-ha-noi', 'Thuê theo tuần'],
             ['/thue-xe-thay-the-khi-sua-oto-ha-noi', 'Xe thay thế khi sửa ô tô'],

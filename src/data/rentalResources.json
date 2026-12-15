@@ -68,5 +68,115 @@
         "Xác nhận trụ và phạm vi gói sạc của xe trước khi đi. Chỉ tính phần tự trả ngoài gói. Kiểm tra hóa đơn tại trạm để đối chiếu điện năng thực tế và các khoản phí khác."
       ]
     ]
+  },
+  {
+    "key": "rates",
+    "path": "/bang-gia/thue-xe-tu-lai-ha-noi-theo-thang-du-lieu",
+    "heading": "Giá thuê xe tự lái Hà Nội qua 248 đơn thuê một ngày",
+    "title": "Giá thuê xe tự lái Hà Nội theo tháng và cuối tuần | Car Match",
+    "description": "Đối chiếu 248 đơn một ngày tại Car Match từ tháng 4 đến tháng 11/2026. Xem giá trung vị VF3, VF5, Raize theo ngày nhận và kiểm tra giá cho lịch của bạn.",
+    "lead": "Từ 15/4 đến 30/11/2026, giá thuê trung vị trong mẫu của Car Match là 800.000đ cho một ngày. Với VF3, mức này là 500.000đ khi nhận từ thứ Hai đến thứ Sáu và 600.000đ khi nhận cuối tuần.",
+    "faq": [
+      [
+        "Giá trung vị 800.000đ có phải giá đặt hôm nay?",
+        "Đây là mức giữa của các đơn trong kỳ khảo sát. Để biết giá dự kiến của chuyến đi, hãy chọn ngày, giờ và xe. Kiểm tra thêm phí giao nhận và hạn mức km trước khi đặt."
+      ],
+      [
+        "Thuê xe cuối tuần có luôn đắt hơn không?",
+        "Hai nhóm ngày nhận của VF5 cùng có trung vị 800.000đ. Với VF3, trung vị cuối tuần cao hơn 100.000đ. Mức chênh này phụ thuộc vào các xe và ngày trong mẫu, không phải phụ phí cố định."
+      ],
+      [
+        "Có thể lấy giá này nhân 30 để tính tiền thuê tháng không?",
+        "Mẫu chỉ gồm đơn tính một ngày. Thuê dài hạn có báo giá, hạn mức km và điều kiện riêng. Hãy so cùng dòng xe và cùng thời hạn."
+      ]
+    ]
+  },
+  {
+    "key": "alternatives",
+    "path": "/cong-cu/tim-xe-tu-lai-tuong-tu",
+    "heading": "Tìm xe tự lái tương tự tại Hà Nội",
+    "title": "Tìm xe tự lái tương tự tại Hà Nội, so giá theo lịch | Car Match",
+    "description": "Bạn đang tìm Vios, Accent, Veloz hoặc VF9? Chọn mẫu tham khảo và số người để so giá những xe khác trong danh mục Car Match theo ngày giờ nhận trả.",
+    "lead": "Chọn mẫu tham khảo và số người, kể cả người lái. Giá bên dưới áp dụng cho từng xe gợi ý.",
+    "faq": [
+      [
+        "Chọn Toyota Vios có đặt được đúng Vios không?",
+        "Vios là mẫu tham khảo. Nếu bạn chọn thẻ Mazda 3, yêu cầu thuê sẽ ghi Mazda 3. Nếu cần đúng mẫu, hãy xác nhận tên xe, đời xe và hộp số với Car Match trước khi đặt cọc."
+      ],
+      [
+        "Vì sao chọn xe nhỏ lại thấy xe 7 chỗ?",
+        "Số người tính cả người lái và trẻ em. Khi nhóm có sáu hoặc bảy người, công cụ chỉ gợi ý xe đủ ghế. Nếu mang vali lớn, hãy kiểm tra thêm chỗ để đồ khi dựng hàng ghế cuối."
+      ],
+      [
+        "So giá thuê xe cùng lịch thế nào?",
+        "Chọn ngày giờ nhận và trả một lần rồi so tổng tạm tính trên các thẻ. Khi đổi nơi giao nhận, kiểm tra lại phí từng chiều, số km được đi và tiền cọc tại trang xe trước khi gửi yêu cầu."
+      ]
+    ]
+  },
+  {
+    "key": "largeGroup",
+    "path": "/thue-xe-9-cho-tu-lai-ha-noi",
+    "title": "Thuê xe 8–9 chỗ tự lái Hà Nội, hỏi giá theo lịch | Car Match",
+    "heading": "Thuê xe 8–9 chỗ tự lái tại Hà Nội",
+    "description": "Chọn xe 8 hay 9 chỗ theo số người, vali và lịch đi tỉnh. Gửi ngày giờ nhận trả để Car Match kiểm tra đúng số ghế, khoang hành lý và báo giá.",
+    "lead": "Đi 8 người và có thêm một người lái thì cần xe 9 chỗ. Car Match cho thuê xe 8–9 chỗ tự lái theo lịch, xác nhận từng xe và báo giá trước khi bạn đặt cọc.",
+    "faq": [
+      [
+        "Xe 9 chỗ có chở được 9 khách và một tài xế không?",
+        "Không. Xe 9 chỗ tính cả người lái, nên còn tối đa 8 chỗ cho hành khách. Nếu có 9 khách và 1 tài xế, hãy hỏi xe lớn hơn hoặc chia đoàn."
+      ],
+      [
+        "Thuê xe 9 chỗ đi tỉnh có được giới hạn km như xe 7 chỗ không?",
+        "Hãy xin hạn mức và đơn giá vượt km của chính chiếc xe được báo. Gửi cả điểm đi, nơi nghỉ và các điểm ghé để ước tính quãng đường hai chiều."
+      ],
+      [
+        "Có thể yêu cầu đúng Hyundai Staria không?",
+        "Bạn có thể ghi mẫu mong muốn. Car Match sẽ xác nhận tên xe, đời xe, số ghế và lịch còn trống trước khi nhận đặt. Không phải mọi cấu hình của cùng một mẫu đều có cùng số ghế."
+      ]
+    ]
+  },
+  {
+    "key": "monthlyDriver",
+    "path": "/thue-xe-co-lai-theo-thang-ha-noi",
+    "title": "Thuê xe có tài xế theo tháng tại Hà Nội | Car Match",
+    "heading": "Thuê xe có tài xế theo tháng tại Hà Nội",
+    "description": "Tính km theo lịch đưa đón chuyên gia, giám đốc hoặc nhân viên. Gửi tuyến, số ngày và khung giờ để nhận báo giá xe kèm lái theo tháng tại Hà Nội.",
+    "lead": "Car Match nhận xe kèm tài xế theo tháng và báo giá riêng theo tuyến, giờ làm việc và số ngày dùng xe. Nếu chỉ cần đón sáng và trả chiều, hãy ghi rõ có cần xe chờ giữa hai lượt hay không.",
+    "faq": [
+      [
+        "Bảng giá thuê xe tháng trên web đã gồm tài xế chưa?",
+        "Giá của gói tự lái không bao gồm tài xế. Để nhận giá kèm lái, gửi điểm đón, giờ về, số ngày chạy, quãng đường và yêu cầu chờ."
+      ],
+      [
+        "Nếu tài xế nghỉ thì có người thay không?",
+        "Đề nghị ghi trong báo giá cách bố trí người thay, thời gian thông báo, đầu mối xử lý và phương án khi xe phải bảo dưỡng. Hai bên chốt theo từng hợp đồng."
+      ],
+      [
+        "Có thể lấy hóa đơn và xem hợp đồng mẫu trước không?",
+        "Có. Chọn mục hóa đơn công ty và ghi yêu cầu gửi hợp đồng mẫu. Đối chiếu VAT, phí vượt giờ, vượt km và các khoản thu hộ trước khi duyệt."
+      ]
+    ]
+  },
+  {
+    "key": "cargoVan",
+    "path": "/thue-xe-van-cho-hang-tu-lai-ha-noi",
+    "title": "Thuê xe van tự lái chở hàng Hà Nội, cách đo đồ và tính tải",
+    "heading": "Cần xe van cỡ nào để chở đồ tại Hà Nội?",
+    "description": "Nhập số thùng, kích thước và cân nặng để ước tính thể tích, khối lượng và diện tích sàn. Xem cách hỏi đơn vị cho thuê xe van tự lái trước khi chuyển đồ.",
+    "lead": "Car Match hiện chưa cho thuê xe van chở hàng. Bạn có thể tính lượng đồ bên dưới để hỏi đơn vị có xe phù hợp, kể cả khi chỉ cần chuyển vài thùng trong ngày.",
+    "faq": [
+      [
+        "Có thể đặt EC Van hoặc xe bán tải chở hàng ở Car Match không?",
+        "Car Match chưa nhận đặt xe van chở hàng. Công cụ chỉ tính lượng đồ và không xác nhận có EC Van, xe bán tải hoặc một mẫu cụ thể."
+      ],
+      [
+        "Tổng thể tích nhỏ hơn khoang xe đã chắc chắn xếp vừa chưa?",
+        "Chưa. Đo cửa sau, khoảng giữa hai hốc bánh và chiều cao hữu dụng. Thử đưa kiện cứng lớn nhất qua cửa trước khi chốt xe."
+      ],
+      [
+        "Nếu có cả thùng giấy và đồ không thể xếp chồng thì tính thế nào?",
+        "Tính riêng từng nhóm cùng kích thước. Cộng khối lượng của tất cả các nhóm, rồi phác vị trí những món phải đặt trên sàn trước. Không tính khoảng trống phía trên đồ dễ vỡ là chỗ cho thùng khác."
+      ]
+    ]
   }
 ]

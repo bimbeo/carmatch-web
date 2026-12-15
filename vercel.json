@@ -329,6 +329,11 @@
     { "src": "/en/guides/hanoi-car-rental-with-or-without-driver/?", "dest": "/en/guides/hanoi-car-rental-with-or-without-driver/index.html" },
     { "src": "/en/hanoi-airport-transfer/?", "dest": "/en/hanoi-airport-transfer/index.html" },
     { "src": "/thue-xe-thang-cho-doanh-nghiep-ha-noi/?", "dest": "/thue-xe-thang-cho-doanh-nghiep-ha-noi/index.html" },
+    { "src": "/thue-xe-tu-lai-linh-dam-hoang-mai/?", "dest": "/thue-xe-tu-lai-linh-dam-hoang-mai/index.html" },
+    { "src": "/thue-xe-9-cho-tu-lai-ha-noi/?", "dest": "/thue-xe-9-cho-tu-lai-ha-noi/index.html" },
+    { "src": "/thue-xe-co-lai-theo-thang-ha-noi/?", "dest": "/thue-xe-co-lai-theo-thang-ha-noi/index.html" },
+    { "src": "/thue-xe-van-cho-hang-tu-lai-ha-noi/?", "dest": "/thue-xe-van-cho-hang-tu-lai-ha-noi/index.html" },
+    { "src": "/cong-cu/tim-xe-tu-lai-tuong-tu/?", "dest": "/cong-cu/tim-xe-tu-lai-tuong-tu/index.html" },
     { "src": "/cong-cu/du-toan-pin-xe-dien-di-tinh/?", "dest": "/cong-cu/du-toan-pin-xe-dien-di-tinh/index.html" },
     { "src": "/cong-cu/tinh-chi-phi-thue-xe-tu-lai/?", "dest": "/cong-cu/tinh-chi-phi-thue-xe-tu-lai/index.html" },
     {
@@ -336,6 +341,7 @@
       "headers": { "Link": "<https://www.carmatch.vn/tai-lieu/checklist-nhan-tra-xe-tu-lai>; rel=\"canonical\"" },
       "continue": true
     },
+    { "src": "/bang-gia/thue-xe-tu-lai-ha-noi-theo-thang-du-lieu/?", "dest": "/bang-gia/thue-xe-tu-lai-ha-noi-theo-thang-du-lieu/index.html" },
     { "src": "/tai-lieu/so-sanh-cop-xe-thue-theo-vali/?", "dest": "/tai-lieu/so-sanh-cop-xe-thue-theo-vali/index.html" },
     { "src": "/tai-lieu/mau-bien-ban-ban-giao-oto-tu-lai/?", "dest": "/tai-lieu/mau-bien-ban-ban-giao-oto-tu-lai/index.html" },
     {
@@ -381,6 +387,16 @@
       "src": "/thue-xe-7-cho-tu-lai-ha-noi-gia-bao-nhieu/?",
       "status": 301,
       "headers": { "Location": "https://www.carmatch.vn/thue-xe-7-cho-tu-lai-ha-noi" }
+    },
+    {
+      "src": "/blog/xe-thue-tu-lai-gioi-han-km-va-phi-vuot-km/?",
+      "status": 301,
+      "headers": { "Location": "https://www.carmatch.vn/blog/thue-xe-tu-lai-duoc-di-bao-nhieu-km-moi-ngay" }
+    },
+    {
+      "src": "/lap-ke-hoach-chuyen-di/(ba-be|ba-vi|bac-ninh|co-to|dai-lai|duong-lam|ecopark|hai-duong|hai-phong|ho-nui-coc|mai-chau|sam-son|soc-son|thanh-hoa|trang-an-tam-coc|van-don)/?",
+      "status": 301,
+      "headers": { "Location": "https://www.carmatch.vn/lap-ke-hoach-chuyen-di?diem-den=$1#trip-form" }
     },
     {
       "src": "/blog/([^/]+)/?",

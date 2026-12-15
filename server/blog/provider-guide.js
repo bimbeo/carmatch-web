@@ -36,7 +36,7 @@ export const providerGuide = {
 export function providerForm() {
   const hours = (hour) =>
     Array.from(
-      { length: 16 },
+      { length: 17 },
       (_, i) => `<option value="${i + 7}"${i + 7 === hour ? ' selected' : ''}>${i + 7}:00</option>`,
     ).join('');
   const fields = [
@@ -54,7 +54,10 @@ export function providerForm() {
  <label>Ngày trả<input name="to" type="date"></label><label>Giờ trả<select name="returnHour">${hours(20)}</select></label>
  <label class="wide">Giao nhận tại Hà Nội<select name="handover">
  <option value="self">Tự nhận và trả tại Times City</option><option value="pickup">Giao tận nơi, trả tại Times City</option>
- <option value="return">Nhận tại Times City, trả tận nơi</option><option value="roundtrip">Giao và trả tận nơi</option></select></label>
+ <option value="return">Nhận tại Times City, trả tận nơi</option><option value="roundtrip">Giao và trả tận nơi</option>
+ <option value="airport-pickup">Nhận tại Nội Bài, trả tại Times City</option>
+ <option value="airport-return">Nhận tại Times City, trả tại Nội Bài</option>
+ <option value="airport-roundtrip">Nhận và trả tại Nội Bài</option></select></label>
  <div class="wide quote-inputs"><strong id="other-price">Báo giá khác cho cùng lịch (đồng)</strong><p>Nhập 0 nếu đã gồm phí. Để trống khi chưa rõ. Dữ liệu chỉ dùng trên trang này.</p>
  <div>${fields.map(([key, name]) => `<label>${name}<input type="text" name="${key}" maxlength="13" inputmode="numeric" placeholder="Chưa nhập"></label>`).join('')}</div></div>
  <div class="wide quote-grid" role="group" aria-label="Đối chiếu các khoản bằng đồng"><span>Khoản phí</span><strong>Car Match</strong><strong>Bên khác</strong>

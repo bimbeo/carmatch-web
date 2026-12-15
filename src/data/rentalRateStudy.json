@@ -1,0 +1,96 @@
+{
+  "count": 248,
+  "median": 800000,
+  "weekday": {
+    "count": 162,
+    "median": 800000
+  },
+  "weekend": {
+    "count": 86,
+    "median": 800000
+  },
+  "vehicles": 30,
+  "months": [
+    {
+      "label": "04",
+      "count": 27,
+      "median": 800000
+    },
+    {
+      "label": "05",
+      "count": 41,
+      "median": 800000
+    },
+    {
+      "label": "06",
+      "count": 41,
+      "median": 800000
+    },
+    {
+      "label": "07",
+      "count": 9,
+      "median": null
+    },
+    {
+      "label": "08",
+      "count": 41,
+      "median": 900000
+    },
+    {
+      "label": "09",
+      "count": 24,
+      "median": 650000
+    },
+    {
+      "label": "10",
+      "count": 40,
+      "median": 800000
+    },
+    {
+      "label": "11",
+      "count": 25,
+      "median": 600000
+    }
+  ],
+  "models": [
+    {
+      "name": "Raize",
+      "count": 31,
+      "median": 900000,
+      "weekday": {
+        "count": 17,
+        "median": 900000
+      },
+      "weekend": {
+        "count": 14,
+        "median": 900000
+      }
+    },
+    {
+      "name": "VF3",
+      "count": 42,
+      "median": 600000,
+      "weekday": {
+        "count": 22,
+        "median": 500000
+      },
+      "weekend": {
+        "count": 20,
+        "median": 600000
+      }
+    },
+    {
+      "name": "VF5",
+      "count": 80,
+      "median": 800000,
+      "weekday": {
+        "count": 63,
+        "median": 800000
+      },
+      "weekend": {
+        "count": 17,
+        "median": 800000
+      }
+    }
+  ]
+}

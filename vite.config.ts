@@ -43,6 +43,7 @@ export default defineConfig({
       input: {
         main: path.resolve(__dirname, 'index.html'),
         airport: path.resolve(__dirname, 'src/airportEntry.tsx'),
+        ownCar: path.resolve(__dirname, 'src/ownCarEntry.tsx'),
         tripGuide: path.resolve(__dirname, 'src/tripGuideEntry.js'),
         tetOwner: path.resolve(__dirname, 'src/tetOwnerEntry.tsx'),
       },

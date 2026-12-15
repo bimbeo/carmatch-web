@@ -1,4 +1,6 @@
 import { dailyEstimate, toolSchedule } from './scheduledQuote.ts';
+import { readHandover } from './rentalHandover.ts';
+import { BOOKING_PICKUP_LOCATIONS } from '../data/bookingPickupLocations.ts';
 import { monthlyToday } from './monthlyGuide.ts';
 import { fmtVND, loadHolidayRules } from './rentalPricing.ts';
 
@@ -27,6 +29,14 @@ export function mountProviderGuide(root, form) {
     output = form.querySelector('output');
   const params = new URLSearchParams(location.search);
   const start = toolSchedule(params);
+  const initial = readHandover(params);
+  const point = BOOKING_PICKUP_LOCATIONS.find(p => p.id === initial.point);
+  const handoverField = field('handover');
+  for (const option of handoverField.options) {
+    option.text = option.text.replace('Times City', point.name);
+  }
+  handoverField.value = initial.mode === 'self' ? 'self'
+    : (initial.mode === 'airport' ? 'airport-' : '') + initial.direction;
   const from = field('from'),
     to = field('to'),
     vehicle = field('vehicle');
@@ -61,10 +71,11 @@ export function mountProviderGuide(root, form) {
     const amounts = inputs.map((input) => parseDong(input.value));
     const other = compareTotals(amounts);
     const row = rows.find((r) => r.slug === vehicle.value);
-    const direction = field('handover').value;
+    const selected = handoverField.value;
+    const direction = selected.replace(/^airport-/, '');
     const handover = {
-      mode: direction === 'self' ? 'self' : 'delivery',
-      point: 'times-city',
+      mode: direction === 'self' ? 'self' : selected.startsWith('airport-') ? 'airport' : 'delivery',
+      point: initial.point,
       direction: direction === 'self' ? 'roundtrip' : direction,
     };
     const range = {
@@ -87,6 +98,7 @@ export function mountProviderGuide(root, form) {
         rules,
         new Date(),
         handover,
+        params,
       );
     const cost = quote?.cost;
     write('other', [...amounts.slice(0, 3), other.total, amounts[3]]);

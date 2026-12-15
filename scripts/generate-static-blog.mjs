@@ -61,6 +61,8 @@ import rentalPages from '../src/data/rentalPages.json' with { type: 'json' };
 import { airportHandoverPost } from './airport-handover-post.mjs';
 import { itineraryPosts, refreshItinerary } from '../server/blog/itinerary-guides.js';
 import { familyChoicePost, refreshChoiceGuide } from '../server/blog/choice-guides.js';
+import { garagePost } from './garage-post.mjs';
+import { ownCarDriverPost } from './own-car-driver-post.mjs';
 import { ownerAvailabilityPost } from './owner-availability-post.mjs';
 import ownerIncome from '../src/data/ownerIncome.json' with { type: 'json' };
 import { provincialCostPosts } from './provincial-cost-posts.mjs';
@@ -136,6 +138,7 @@ let prerenderedElectricRoot = '';
 let prerenderedSevenSeatRoot = '';
 const plannerRoots = new Map();
 let tripGuideModule;
+let ownCarForm;
 let prerenderedLocalRoots = new Map();
 let prerenderedContactRoot = '';
 let prerenderedAboutRoot = '';
@@ -626,7 +629,7 @@ const routeMeta = [
     path: '/lap-ke-hoach-chuyen-di',
     title: 'Lập Kế Hoạch Thuê Xe Tự Lái Từ Hà Nội | Car Match',
     description:
-      'Lập kế hoạch thuê xe tự lái từ Hà Nội theo điểm đến, số người và ngân sách: gợi ý xe, chi phí dự kiến, lịch trình và CTA Zalo.',
+      'Chọn điểm đến, ngày đi và số người để ước tính chi phí từ Hà Nội, so sánh xe và xem lịch thuê.',
     canonical: `${siteUrl}/lap-ke-hoach-chuyen-di`,
     priority: '0.85',
     changefreq: 'weekly',
@@ -747,7 +750,7 @@ const routeMeta = [
     priority: '0.82', changefreq: 'weekly', lastmod: '2026-12-14',
   })),
   ...rentalResources.map(({path, title, description, key}) => ({
-    path, title, description, canonical: siteUrl + path, priority: '0.76', changefreq: 'monthly', lastmod: key === 'battery' ? '2026-12-14' : '2026-12-13',
+    path, title, description, canonical: siteUrl + path, priority: '0.76', changefreq: 'monthly', lastmod: ['largeGroup','monthlyDriver','cargoVan'].includes(key) ? '2026-12-15' : ['battery','rates','alternatives'].includes(key) ? '2026-12-14' : '2026-12-13',
   })),
   ...internationalPages.map(({ path, title, description, image, alt, width, height, key, imageFolder = 'generated/blog-artwork' }) => ({
     path, title, description, canonical: siteUrl + path,
@@ -769,7 +772,7 @@ const routeMeta = [
   })),
   ...rentalPages.map(({ key, path, title, description }) => ({
     path, title, description, canonical: siteUrl + path,
-    priority: '0.82', changefreq: 'weekly', lastmod: ['four', 'five'].includes(key) ? '2026-12-13' : '2026-12-12',
+    priority: '0.82', changefreq: 'weekly', lastmod: ['hoangMai','delivery'].includes(key) ? '2026-12-15' : ['four', 'five'].includes(key) ? '2026-12-13' : '2026-12-12',
   })),
   ...localRentalAreas.map((area) => ({
     path: area.path,
@@ -1722,6 +1725,8 @@ const staticBlogPosts = [
   ...rentalDecisions(siteUrl),
   ...itineraryPosts(siteUrl),
   familyChoicePost(siteUrl),
+  garagePost(siteUrl),
+  ownCarDriverPost(siteUrl),
   ownerAvailabilityPost(siteUrl),
   ...provincialCostPosts(siteUrl),
   ...tripGuides(siteUrl),
@@ -2930,15 +2935,30 @@ function routeStructuredData(meta, vehicles) {
   }
   const resource = rentalResources.find(page => page.path === meta.path);
   if (resource) {
-    const calculator = ['cargo', 'battery'].includes(resource.key);
-    const id = meta.canonical + (calculator ? '#calculator' : '#document');
+    if (['largeGroup', 'monthlyDriver'].includes(resource.key)) {
+      const id = meta.canonical + '#service';
+      const parent = resource.key === 'monthlyDriver'
+        ? { name: 'Xe có tài xế', path: '/thue-xe-co-tai-xe-ha-noi' } : { name: 'Thuê xe tự lái', path: '/xe' };
+      return [
+        organizationData(), localBusinessData(), webPageData(meta, { fields: { mainEntity: { '@id': id } } }),
+        buildServiceSchema(meta, {
+          serviceType: resource.heading, name: resource.heading, areaServed: { '@type':'City', name:'Hà Nội' },
+          fields: { '@id': id, provider: { '@id': siteUrl + '/#organization' } },
+        }, seoSchemaConfig),
+        buildFAQSchema(meta, resource.faq.map(([question, answer]) => ({ question, answer })), seoSchemaConfig, meta.canonical + '#faq'),
+        breadcrumbData([{ name: 'Trang chủ', path: '/' }, parent, { name: resource.heading, path: meta.path }]),
+      ];
+    }
+    const calculator = ['cargo', 'battery', 'alternatives', 'cargoVan'].includes(resource.key);
+    const study = resource.key === 'rates';
+    const id = meta.canonical + (study ? '#study' : calculator ? '#calculator' : '#document');
     return [
       organizationData(), webPageData(meta, { fields: { mainEntity: { '@id': id } } }),
       {
-        '@context': 'https://schema.org', '@type': calculator ? 'WebApplication' : 'DigitalDocument', '@id': id,
+        '@context': 'https://schema.org', '@type': study ? 'Article' : calculator ? 'WebApplication' : 'DigitalDocument', '@id': id,
         name: resource.heading, description: resource.description, inLanguage: 'vi-VN', url: meta.canonical,
         author: { '@id': siteUrl + '/#organization' },
-        ...(calculator ? { applicationCategory: 'UtilitiesApplication', operatingSystem: 'Web' } : {
+        ...(study ? { headline: resource.heading, datePublished: '2026-12-14', dateModified: '2026-12-14', temporalCoverage: '2026-04-15/2026-11-30', mainEntityOfPage: meta.canonical } : calculator ? { applicationCategory: 'UtilitiesApplication', operatingSystem: 'Web' } : {
           encoding: [
             { '@type': 'MediaObject', contentUrl: meta.canonical + '.pdf', encodingFormat: 'application/pdf' },
             { '@type': 'MediaObject', contentUrl: meta.canonical + '.docx', encodingFormat: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' },
@@ -5274,6 +5294,9 @@ async function writeStaticRouteShells(vehicles, seoVehicles = vehicles) {
   const baseHtml = await readFile(path.join(distDir, 'index.html'), 'utf8');
   const manifest = JSON.parse(await readFile(path.join(distDir, '.vite', 'manifest.json'), 'utf8'));
   tripGuideModule = manifest['src/tripGuideEntry.js'].file;
+  const ownCarEntry = manifest['src/ownCarEntry.tsx'].file;
+  const [appStyles] = manifest['index.html'].css;
+  ownCarForm = `<div id="hoi-gia" style="scroll-margin-top:96px" data-styles="/${appStyles}"></div><script type="module" src="/${ownCarEntry}"></script>`;
   const visitedAssets = new Set();
   const collectCss = (key) => {
     if (visitedAssets.has(key) || !manifest[key]) return [];
@@ -5341,7 +5364,7 @@ async function writeStaticRouteShells(vehicles, seoVehicles = vehicles) {
     }
     for (const page of [...Object.values(servicePages), ...internationalPages, ...rentalResources]) {
       const body = renderServicePage(page.path, initial);
-      const snapshot = page.key === 'cargo' || page === servicePages.business || (internationalPages.includes(page) && !['airport', 'ninhbinh'].includes(page.key)) ? `<script>window.__CM_INITIAL_VEHICLES__=${data};</script>` : '';
+      const snapshot = ['cargo', 'rates', 'alternatives'].includes(page.key) || page === servicePages.business || (internationalPages.includes(page) && !['airport', 'ninhbinh'].includes(page.key)) ? `<script>window.__CM_INITIAL_VEHICLES__=${data};</script>` : '';
       plannerRoots.set(page.path, `<div id="root" data-prerendered="service-page">${body}</div>${snapshot}`);
     }
     for (const page of rentalPages) {
@@ -5977,6 +6000,7 @@ function renderPost(post, contentIndex) {
         ${afterBody ? '' : schedule}
         ${schedule.includes('<cm-trip-guide') ? '<script type="module" src="/' + tripGuideModule + '"></script>' : ''}
         ${renderArticleBody(post, articleBody)}
+        ${post.slug.current === 'tu-thue-xe-tu-lai-hay-thue-nguoi-lai-xe-ca-nhan' ? ownCarForm : ''}
         ${afterBody ? schedule : ''}
         ${renderInternalLinks(post, contentIndex)}
         ${renderPostCta(post)}
@@ -7208,7 +7232,7 @@ function renderGoWhereLanding() {
 
 function renderTripPlannerLanding() {
   const title = 'Lập Kế Hoạch Thuê Xe Tự Lái Từ Hà Nội | Car Match';
-  const description = 'Lập kế hoạch thuê xe tự lái từ Hà Nội theo điểm đến, số người và ngân sách: gợi ý xe, chi phí dự kiến, lịch trình và CTA Zalo.';
+  const description = 'Chọn điểm đến, ngày đi và số người để ước tính chi phí từ Hà Nội, so sánh xe và xem lịch thuê.';
   const canonical = `${siteUrl}/lap-ke-hoach-chuyen-di`;
   const faqItems = [
     ['Trang lập kế hoạch chuyến đi dùng để làm gì?', 'Trang này giúp khách ước tính trước loại xe phù hợp, số ngày thuê, chi phí di chuyển và lịch trình tham khảo trước khi nhắn Car Match kiểm tra xe thật.'],

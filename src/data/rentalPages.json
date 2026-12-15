@@ -18,7 +18,7 @@
       ["Làm sao ước tính chi phí sạc xe điện?", "Nhân số kWh tiêu thụ cho 100 km với giá mỗi kWh rồi chia 100. Nhập kết quả vào ô chi phí mỗi km. Nếu được hỗ trợ sạc, kiểm tra trạm và thời gian áp dụng."],
       ["Vì sao giá cuối cùng có thể thay đổi?", "Mã ưu đãi, địa chỉ giao thực tế và thay đổi giờ trả có thể làm tổng tiền khác dự toán. Đối chiếu lại trên trang xe trước khi gửi yêu cầu."]
     ],
-    "links": [["/blog/thue-xe-tu-lai-ha-noi-gia-bao-nhieu", "Bảng giá thuê xe Hà Nội"], ["/blog/chi-phi-thue-xe-tu-lai-2-ngay-tai-ha-noi", "Ví dụ chuyến đi 2 ngày"], ["/thue-xe-tu-lai-theo-tuan-ha-noi", "Tính giá thuê 7 ngày"], ["/blog/thue-xe-tu-lai-duoc-di-bao-nhieu-km-moi-ngay#tinh-phi-vuot-km", "Tính phí từ số ODO"]]
+    "links": [["/blog/thue-xe-tu-lai-ha-noi-gia-bao-nhieu", "Bảng giá thuê xe Hà Nội"], ["/bang-gia/thue-xe-tu-lai-ha-noi-theo-thang-du-lieu", "So giá ngày thường và cuối tuần"], ["/blog/chi-phi-thue-xe-tu-lai-2-ngay-tai-ha-noi", "Ví dụ chuyến đi 2 ngày"], ["/thue-xe-tu-lai-theo-tuan-ha-noi", "Tính giá thuê 7 ngày"], ["/blog/thue-xe-tu-lai-duoc-di-bao-nhieu-km-moi-ngay#tinh-phi-vuot-km", "Tính phí từ số ODO"]]
   },
   {
     "key": "week",
@@ -103,7 +103,7 @@
       ["Phí giao tại nhà có áp dụng cho mọi địa chỉ không?", "Phí trên web là tạm tính. Car Match kiểm tra địa chỉ, giờ hẹn và khả năng dừng đỗ trước khi xác nhận. Hãy hỏi riêng về phí gửi xe nếu vào hầm."],
       ["Có thể nhận tại Nội Bài rồi nhờ lấy xe ở khách sạn không?", "Hai chiều này thuộc hai loại dịch vụ khác nhau. Gửi địa chỉ khách sạn và giờ trả để Car Match báo phí riêng cho từng lượt trước khi đặt."]
     ],
-    "links": [["/blog/nhan-xe-tu-lai-noi-bai-tra-trong-ha-noi", "Nhận ở Nội Bài, tự trả trong Hà Nội"], ["/blog/giao-xe-tu-lai-tan-noi-ha-noi", "Quy trình giao tận sảnh"], ["/thue-xe-tu-lai-dong-anh-noi-bai", "Thuê xe ở Đông Anh và Nội Bài"]]
+    "links": [["/thue-xe-tu-lai-linh-dam-hoang-mai", "Giao xe ở Linh Đàm, Gamuda, Giáp Bát"], ["/blog/nhan-xe-tu-lai-noi-bai-tra-trong-ha-noi", "Nhận ở Nội Bài, tự trả trong Hà Nội"], ["/blog/giao-xe-tu-lai-tan-noi-ha-noi", "Quy trình giao tận sảnh"], ["/thue-xe-tu-lai-dong-anh-noi-bai", "Thuê xe ở Đông Anh và Nội Bài"]]
   },
   {
     "key": "replacement",
@@ -124,7 +124,7 @@
       ["Gara sửa xong sớm thì có được hoàn phần còn lại?", "Điều kiện đổi lịch và trả sớm phụ thuộc thỏa thuận thuê. Hãy hỏi cách tính lại tiền và khoản cọc trước khi chốt thời hạn."],
       ["Đây có phải xe miễn phí do bảo hiểm cấp không?", "Đây là dịch vụ thuê xe tự lái có phí. Nếu cần bên khác thanh toán, hãy xác nhận trước với họ về chứng từ và chi phí được chấp nhận."]
     ],
-    "links": [["/thue-xe-tu-lai-theo-tuan-ha-noi", "Tính chi phí thuê một tuần"], ["/thue-xe-thang", "Hỏi báo giá theo tháng"], ["/giao-nhan-xe-tu-lai-ha-noi", "Phí giao xe tại gara"]]
+    "links": [["/thue-xe-tu-lai-theo-tuan-ha-noi", "Tính chi phí thuê một tuần"], ["/thue-xe-thang", "Hỏi báo giá theo tháng"], ["/giao-nhan-xe-tu-lai-ha-noi", "Phí giao xe tại gara"], ["/blog/gara-can-xe-thay-the-cho-khach", "Mẫu yêu cầu dành cho gara"]]
   },
   {
     "key": "spring",
@@ -147,5 +147,57 @@
       ["Nếu về Hà Nội muộn sau kỳ nghỉ thì sao?", "Liên hệ đầu mối bàn giao trước giờ trả, báo giờ về dự kiến và hỏi xe có thể gia hạn không. Xin xác nhận mức phí và địa điểm trả mới trước khi đổi lịch."]
     ],
     "links": [["/thue-xe-7-cho-tu-lai-ha-noi", "So xe 7 chỗ"], ["/blog/chi-phi-thue-xe-tu-lai-di-ha-long", "Dự trù chuyến Hạ Long"], ["/blog/gia-thue-xe-le-tet-tinh-the-nao", "Cách tính giá lễ"], ["/blog/thue-xe-tu-lai-doi-gio-doi-ngay", "Đổi giờ nhận, trả"]]
+  },
+  {
+    "key": "hoangMai",
+    "path": "/thue-xe-tu-lai-linh-dam-hoang-mai",
+    "label": "Linh Đàm, Hoàng Mai",
+    "title": "Thuê xe tự lái Linh Đàm, Hoàng Mai · Giao xe 100.000đ/chiều",
+    "description": "Thuê ô tô tự lái ở Linh Đàm, Gamuda hoặc Giáp Bát. Chọn ngày, so tổng tiền khi giao một hay hai chiều hoặc tự nhận tại The Manor Central Park.",
+    "heading": "Thuê xe tự lái tại Linh Đàm, Hoàng Mai",
+    "lead": "Car Match giao và nhận lại xe tại Linh Đàm, Gamuda và Giáp Bát với phí 100.000đ mỗi chiều. Bạn chọn ngày và chiều cần hỗ trợ, rồi hẹn nơi được phép dừng theo địa chỉ.",
+    "section": "Hẹn xe ở đâu cho thuận tiện?",
+    "tips": [
+      [
+        "Linh Đàm",
+        "Gửi tên tòa, lối ô tô vào và mốc dễ tìm. Nếu sảnh chỉ cho đón khách nhanh, hẹn chỗ đỗ gần đó để kiểm tra xe trước khi đi."
+      ],
+      [
+        "Gamuda",
+        "Cho biết phân khu và cổng thuận đường đến nơi bạn ở. Hỏi trước ban quản lý về thủ tục xe khách vào và phí đỗ nếu cần."
+      ],
+      [
+        "Giáp Bát",
+        "Nếu vừa xuống xe khách, gửi giờ dự kiến đến và vị trí bạn có thể đi bộ ra gặp. Chờ xác nhận nơi đỗ trước khi ra cổng."
+      ]
+    ],
+    "faq": [
+      [
+        "Nhận tại Linh Đàm rồi tự trả xe ở The Manor hết bao nhiêu?",
+        "Chọn Tận nơi tại Hà Nội, Chỉ giao xe và điểm tự trả The Manor Central Park. Phí giao nhận là 100.000đ cho một chiều, cộng vào tiền thuê theo lịch."
+      ],
+      [
+        "Nhận tại Gamuda và trả ở Giáp Bát được không?",
+        "Chọn hai chiều và ghi rõ hai địa chỉ khi đặt. Phí giao nhận là 200.000đ. Car Match hẹn vị trí được phép dừng tại từng nơi."
+      ],
+      [
+        "Có điểm lấy xe miễn phí ở sảnh tòa nhà không?",
+        "Giao tận sảnh là dịch vụ có phí. Nếu muốn tự đến lấy và trả xe, chọn điểm hẹn như The Manor Central Park trên đường Nguyễn Xiển và xác nhận giờ trước khi đi."
+      ]
+    ],
+    "links": [
+      [
+        "/thue-xe-tu-lai-the-manor",
+        "Tự nhận xe ở The Manor Central Park"
+      ],
+      [
+        "/giao-nhan-xe-tu-lai-ha-noi",
+        "So các điểm giao nhận"
+      ],
+      [
+        "/thue-xe-9-cho-tu-lai-ha-noi",
+        "Đi cùng nhóm 8–9 người"
+      ]
+    ]
   }
 ]

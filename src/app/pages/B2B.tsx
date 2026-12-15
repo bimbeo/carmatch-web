@@ -136,6 +136,7 @@ const monthlyGuides = [
   ['/blog/thue-xe-dien-hay-xe-xang-theo-thang', 'So chi phí xe điện và xe xăng theo tháng'],
   ['/blog/goi-thue-xe-22-ngay-va-30-ngay-khac-gi-nhau', 'So sánh gói 22 và 30 ngày'],
   ['/blog/thue-vf5-theo-ngay-hay-theo-thang', 'Thuê VF5 theo ngày hay theo tháng?'],
+  ['/thue-xe-co-lai-theo-thang-ha-noi', 'Báo giá xe tháng kèm tài xế'],
   ['/blog/thue-xe-thang-cho-doanh-nghiep-nho', 'Thuê xe tháng cho doanh nghiệp nhỏ'],
   ['/blog/thue-xe-thang-cho-chuyen-gia-nuoc-ngoai', 'Xe tháng cho chuyên gia nước ngoài'],
   ['/blog/thue-xe-thang-cho-nhan-vien-di-cong-tac', 'Xe tháng cho nhân viên công tác'],
@@ -508,7 +509,7 @@ export default function B2B() {
     <div className="min-h-screen bg-[#f7f5ef] pb-20 text-[#101936] lg:pb-0" style={{ fontFamily: "'Be Vietnam Pro', 'Inter', sans-serif" }}>
       <Navbar />
       <ZaloFAB />
-      <main>
+      <main id="main-content">
         <section className="relative overflow-hidden bg-[#0d1934] px-4 pb-16 pt-28 text-white sm:pb-20 sm:pt-32">
           <div className="absolute inset-0 bg-[radial-gradient(circle_at_90%_20%,rgba(10,132,111,0.34),transparent_34%),linear-gradient(120deg,transparent_55%,rgba(8,93,82,0.18))]" />
           <div className="relative mx-auto grid max-w-7xl items-center gap-10 lg:grid-cols-[1.03fr_0.97fr]">
