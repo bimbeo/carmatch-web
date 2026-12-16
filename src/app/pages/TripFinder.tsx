@@ -23,7 +23,8 @@ import { submitLead } from '@/hooks/useLeads';
 import { cars as fallbackCars, formatPrice, type Car as CarModel } from '@/data/cars';
 import { tetAreaLabel } from '@/data/tetRentalCampaign';
 import { isCivilDate, TET_RENTAL_SOURCE, vietnamToday } from '@/data/tetRentalDates.mjs';
-import { tripDestinations } from '@/data/tripDestinations';
+import { useTravelContent } from '@/hooks/useTravelContent';
+import type { TripDestination } from '@/data/tripDestinations';
 import {
   addTripDays,
   calculateRentalDays,
@@ -35,6 +36,7 @@ import {
 } from '@/lib/tripFinder';
 import { useSEO } from '@/hooks/useSEO';
 import { useSectionAnchor } from '@/hooks/useSectionAnchor';
+import TravelQuoteLinks from '../components/TravelQuoteLinks';
 import { tripPlannerIntro, tripPlannerLink, tripPlannerPath } from '@/lib/tripLinks';
 import { selectionQuery } from '@/lib/rentalPlanner';
 import { readHandover } from '@/lib/rentalHandover';
@@ -74,6 +76,7 @@ const mealStyles = [
   { value: 'simple', label: 'Ăn đơn giản', costPerPersonDay: 220000 },
   { value: 'local', label: 'Đặc sản địa phương', costPerPersonDay: 350000 },
   { value: 'comfort', label: 'Ăn thoải mái', costPerPersonDay: 550000 },
+  { value: 'none', label: 'Không tính tiền ăn', costPerPersonDay: 0 },
 ];
 
 const featuredDestinationSlugs = ['ha-long', 'ninh-binh', 'tam-dao', 'hai-phong', 'cat-ba', 'moc-chau', 'ba-vi', 'soc-son'];
@@ -108,7 +111,7 @@ function carRecommendationReasons(car: CarModel | undefined, travelers: number, 
   ];
 }
 
-function findDestinationFromText(text: string) {
+function findDestinationFromText(text: string, tripDestinations: TripDestination[]) {
   const normalized = text.toLowerCase();
   return tripDestinations.find((item) => normalized.includes(item.name.toLowerCase()));
 }
@@ -124,15 +127,19 @@ function parseTravelersFromText(text: string) {
 
 export default function TripFinder() {
   const { slug } = useParams();
+  const { destinations: tripDestinations } = useTravelContent();
   useSectionAnchor('trip-form');
   const location = useLocation();
   const tripQuery = useMemo(() => new URLSearchParams(location.search), [location.search]);
   const tetTrip = tripQuery.get('tu') === TET_RENTAL_SOURCE;
+  const airportTrip = !tetTrip && (tripQuery.get('diem-den') || slug) === 'noi-bai';
+  const defaultDayTrip = !tetTrip && (tripQuery.get('thoi-gian') === 'day'
+    || (airportTrip && !tripQuery.has('thoi-gian')));
   const tetVehicleSlug = tetTrip ? tripQuery.get('mau-xe') : null;
   const tetBookingPath = '/thue-xe-tu-lai-tet-ha-noi#booking';
   const destinationFromSlug = useMemo(
     () => tripDestinations.find((item) => item.slug === slug)?.name || 'Hạ Long',
-    [slug]
+    [slug, tripDestinations]
   );
 
   useSEO({
@@ -161,11 +168,11 @@ export default function TripFinder() {
   const [destination, setDestination] = useState(destinationFromSlug);
   const [travelers, setTravelers] = useState(4);
   const [pickupDate, setPickupDate] = useState(tomorrow);
-  const [returnDate, setReturnDate] = useState(dayAfterTomorrow);
+  const [returnDate, setReturnDate] = useState(defaultDayTrip ? tomorrow : dayAfterTomorrow);
   const [style, setStyle] = useState('family');
   const [priority, setPriority] = useState('balanced');
-  const [lodging, setLodging] = useState('homestay');
-  const [mealStyle, setMealStyle] = useState('local');
+  const [lodging, setLodging] = useState(defaultDayTrip ? 'none' : 'homestay');
+  const [mealStyle, setMealStyle] = useState(airportTrip ? 'none' : 'local');
   const [pickupArea, setPickupArea] = useState('Vinhomes Ocean Park / nội thành Hà Nội');
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
@@ -205,6 +212,7 @@ export default function TripFinder() {
     if (tripPriority && tripPriorities.some((item) => item.value === tripPriority)) {
       setPriority(tripPriority);
     }
+    if (airportTrip) setMealStyle('none');
     const start = search.get('ngay-nhan');
     const end = search.get('ngay-tra');
     const area = tetTrip && tetAreaLabel(search.get('khu-vuc') || '');
@@ -216,7 +224,7 @@ export default function TripFinder() {
       return;
     }
     if (tetTrip) return;
-    if (tripLength === 'day') {
+    if (defaultDayTrip) {
       setReturnDate(pickupDate);
       setLodging('none');
     }
@@ -228,7 +236,7 @@ export default function TripFinder() {
       setReturnDate(addTripDays(pickupDate, 2));
       setLodging('hotel');
     }
-  }, [location.search, tetTrip]);
+  }, [location.search, tetTrip, tripDestinations, airportTrip, defaultDayTrip]);
 
   const rentalDays = calculateRentalDays(pickupDate, returnDate);
   function fleetLink(car?: CarModel) {
@@ -238,7 +246,7 @@ export default function TripFinder() {
     const schedule = { pickupDate, returnDate, pickupHour: DEFAULT_PICKUP_HOUR, returnHour: DEFAULT_RETURN_HOUR };
     return path + '?' + selectionQuery(schedule, readHandover(tripQuery), tripQuery);
   }
-  const tripPlan = findTripDestination(destination);
+  const tripPlan = findTripDestination(destination, tripDestinations);
   const tip = slug || tripQuery.has('diem-den') ? tripPlannerIntro(tripPlan.slug) : undefined;
   const roundTripKm = Math.max(30, tripPlan.distanceKm * 2);
   const destinationOptions = useMemo(() => {
@@ -259,7 +267,7 @@ export default function TripFinder() {
       ? [currentDestination, ...baseOptions]
       : baseOptions;
     return withCurrent.slice(0, query ? 12 : showAllDestinations ? tripDestinations.length : 8);
-  }, [destination, destinationSearch, showAllDestinations]);
+  }, [destination, destinationSearch, showAllDestinations, tripDestinations]);
   const hiddenDestinationCount = Math.max(0, tripDestinations.length - destinationOptions.length);
   useEffect(() => {
     const controller = new AbortController();
@@ -426,7 +434,9 @@ export default function TripFinder() {
 
   const handlePickupDateChange = (value: string) => {
     setPickupDate(value);
-    if (!returnDate || (parseTripDate(returnDate)?.getTime() || 0) < (parseTripDate(value)?.getTime() || 0)) {
+    if (pickupDate === returnDate && value) {
+      setReturnDate(value);
+    } else if (!returnDate || (parseTripDate(returnDate)?.getTime() || 0) < (parseTripDate(value)?.getTime() || 0)) {
       setReturnDate(addTripDays(value, 1));
     }
   };
@@ -435,7 +445,7 @@ export default function TripFinder() {
     const normalized = quickPrompt.trim().toLowerCase();
     if (!normalized) return;
 
-    const matchedDestination = findDestinationFromText(normalized);
+    const matchedDestination = findDestinationFromText(normalized, tripDestinations);
     const parsedTravelers = parseTravelersFromText(normalized);
     const updates: string[] = [];
 
@@ -488,7 +498,7 @@ export default function TripFinder() {
     }
 
     const resultText = updates.length
-      ? `Đã tự điền: ${Array.from(new Set(updates)).join(', ')}. Bạn kiểm tra lại ngày đi/ngày về trước khi gửi lead.`
+      ? `Đã tự điền: ${Array.from(new Set(updates)).join(', ')}. Kiểm tra lại ngày đi và ngày về trước khi gửi yêu cầu.`
       : 'Chưa nhận ra đủ thông tin. Bạn thử ghi rõ điểm đến, số người, thời gian và ưu tiên xe.';
     setQuickPromptResult(resultText);
   };
@@ -527,18 +537,25 @@ export default function TripFinder() {
               </p>
               <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap lg:flex-nowrap">
                 <a href="#trip-form" className="inline-flex min-h-11 items-center justify-center gap-1.5 whitespace-nowrap rounded-full bg-brand-600 px-5 py-3 text-sm font-black text-white shadow-sm transition-colors hover:bg-brand-700">
-                  Tính chuyến đi ngay
+                  {tip && tripPlan.slug === 'noi-bai' ? 'Tính chi phí tự lái' : 'Tính chuyến đi ngay'}
                   <ArrowRight className="h-4 w-4" />
                 </a>
-                <Link to="/di-dau" className="inline-flex min-h-11 items-center justify-center gap-1.5 whitespace-nowrap rounded-full border border-slate-200 bg-white px-5 py-3 text-sm font-black text-slate-900 transition-colors hover:border-brand-200 hover:text-brand-700">
-                  Xem điểm đến
-                  <MapPin className="h-4 w-4" />
-                </Link>
-                <Link to={fleetLink()} className="inline-flex min-h-11 items-center justify-center gap-1.5 whitespace-nowrap rounded-full border border-slate-200 bg-white px-5 py-3 text-sm font-black text-slate-900 transition-colors hover:border-brand-200 hover:text-brand-700">
-                  Xem đội xe
-                  <Car className="h-4 w-4" />
-                </Link>
+                {!(tip && tripPlan.slug === 'noi-bai') && (
+                  <>
+                    <Link to="/di-dau" className="inline-flex min-h-11 items-center justify-center gap-1.5 whitespace-nowrap rounded-full border border-slate-200 bg-white px-5 py-3 text-sm font-black text-slate-900 transition-colors hover:border-brand-200 hover:text-brand-700">
+                      Xem điểm đến
+                      <MapPin className="h-4 w-4" />
+                    </Link>
+                    <Link to={fleetLink()} className="inline-flex min-h-11 items-center justify-center gap-1.5 whitespace-nowrap rounded-full border border-slate-200 bg-white px-5 py-3 text-sm font-black text-slate-900 transition-colors hover:border-brand-200 hover:text-brand-700">
+                      Xem đội xe
+                      <Car className="h-4 w-4" />
+                    </Link>
+                  </>
+                )}
               </div>
+              {!tetTrip && tip && (
+                <TravelQuoteLinks slug={tripPlan.slug} schedule={{ pickupDate, returnDate, travelers }} />
+              )}
               <div className="mt-6 flex flex-wrap gap-x-5 gap-y-2 text-xs font-bold text-slate-500 sm:text-sm">
                 {['Gợi ý xe theo người', 'Ước tính chi phí', 'Gửi Zalo nhanh'].map((item) => (
                   <div key={item} className="flex items-center gap-1.5 whitespace-nowrap">
@@ -858,7 +875,7 @@ export default function TripFinder() {
                     <p className="mt-3 max-w-2xl text-sm leading-6 text-slate-300">
                       Tuyến {tripPlan.route}. {tetTrip
                         ? 'Ngân sách hành trình chưa gồm giá thuê xe Tết. Hỏi Car Match về điều kiện sạc nếu chọn xe điện.'
-                        : 'Chi phí gồm thuê xe, xăng/sạc, phí đường, ăn uống và lưu trú ước tính.'}
+                        : 'Dự toán gồm tiền xe, xăng hoặc sạc, phí đường, ăn ở. Tiền xe tạm tính theo giá cơ bản, nhận lúc 8h và trả lúc 20h. Xem giá theo lịch khi chọn xe.'}
                     </p>
                     <a
                       href={`${ZALO_LINK}?text=${zaloMessage}`}
@@ -897,6 +914,9 @@ export default function TripFinder() {
                 </div>
               </div>
 
+              {!tetTrip && (
+                <TravelQuoteLinks slug={tripPlan.slug} schedule={{ pickupDate, returnDate, travelers }} />
+              )}
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-5">
                 <div className="rounded-2xl bg-gray-50 p-4">
                   <MapPin className="h-5 w-5 text-brand-600 mb-2" />
@@ -1360,7 +1380,9 @@ export default function TripFinder() {
             href="#trip-form"
             className="flex min-h-12 flex-1 flex-col justify-center rounded-2xl bg-slate-950 px-4 text-white"
           >
-            <span className="text-[11px] font-bold uppercase tracking-wide text-white/55">Dự kiến</span>
+            <span className="text-[11px] font-bold uppercase tracking-wide text-white/70">
+              {tripPlan.slug === 'noi-bai' && !tetTrip ? `Tự lái · ${rentalDays} ngày` : 'Dự kiến'}
+            </span>
             <span className="text-sm font-black">{formatCurrencyShort(totalEstimate)} · chỉnh chuyến</span>
           </a>
           <a

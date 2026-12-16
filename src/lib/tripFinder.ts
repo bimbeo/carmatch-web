@@ -1,4 +1,5 @@
-import { defaultTripDestination, tripDestinations, type TripDestination } from '@/data/tripDestinations';
+import { defaultTripDestination, tripDestinations, type TripDestination } from '../data/tripDestinations.ts';
+import { calculateRentalPricingUnits, DEFAULT_PICKUP_HOUR, DEFAULT_RETURN_HOUR } from './rentalDuration.ts';
 
 export function normalizeText(value: string) {
   return value
@@ -9,14 +10,14 @@ export function normalizeText(value: string) {
     .replace(/đ/g, 'd');
 }
 
-export function findTripDestination(destination: string): TripDestination {
+export function findTripDestination(destination: string, destinations: TripDestination[] = tripDestinations): TripDestination {
   const normalized = normalizeText(destination);
-  if (!normalized) return defaultTripDestination;
+  if (!normalized) return destinations[0] ?? defaultTripDestination;
 
   return (
-    tripDestinations.find((item) => normalizeText(item.name) === normalized) ||
-    tripDestinations.find((item) => normalizeText(item.name).includes(normalized)) ||
-    tripDestinations.find((item) => normalized.includes(normalizeText(item.name))) ||
+    destinations.find((item) => normalizeText(item.name) === normalized) ||
+    destinations.find((item) => normalizeText(item.name).includes(normalized)) ||
+    destinations.find((item) => normalized.includes(normalizeText(item.name))) ||
     {
       slug: 'custom',
       name: destination,
@@ -63,11 +64,11 @@ export function addTripDays(dateInput: string, days: number) {
 }
 
 export function calculateRentalDays(pickupDate: string, returnDate: string) {
-  const pickup = parseTripDate(pickupDate);
-  const returned = parseTripDate(returnDate);
-  if (!pickup || !returned) return 1;
-  const diff = Math.ceil((returned.getTime() - pickup.getTime()) / (24 * 60 * 60 * 1000));
-  return Math.max(1, diff || 1);
+  // The planner links to the fleet with this same morning-to-evening schedule.
+  const { billingDays } = calculateRentalPricingUnits(
+    pickupDate, DEFAULT_PICKUP_HOUR, returnDate, DEFAULT_RETURN_HOUR,
+  );
+  return billingDays || 1;
 }
 
 export function estimateEnergyCost(roundTripKm: number, fuel: string | undefined, destination?: TripDestination) {

@@ -32,6 +32,7 @@ import {
   buildWebSiteSchema,
   safeJsonLdStringify,
 } from '../src/lib/seoSchemas.ts';
+import { publicDestination, publicCollection } from '../src/data/publicTravel.ts';
 import { tripDestinations as fallbackTripDestinations } from '../src/data/tripDestinations.ts';
 import { getLocalHubData } from '../src/data/localHubsData.ts';
 import { localRentalAreas } from '../src/data/localRentalAreas.ts';
@@ -3660,11 +3661,12 @@ function renderReactGoWhereCollectionRoot(renderer, routePath, travelContent) {
   ])}`;
 }
 
-function renderReactTripFinderRoot(renderer, routePath, vehicles) {
+function renderReactTripFinderRoot(renderer, routePath, vehicles, travelContent) {
   const initialVehicles = vehicles.map(pruneVehicleForClient);
-  const html = renderer.renderTripFinder(routePath, initialVehicles);
+  const html = renderer.renderTripFinder(routePath, initialVehicles, travelContent);
   return `<div id="root" data-prerendered="trip-finder">${html}</div>${inlineInitialStateScript([
     initialVehiclesScript(initialVehicles),
+    initialTravelContentScript(travelContent),
   ])}`;
 }
 
@@ -7863,7 +7865,7 @@ async function writeReactTravelRoutes(baseHtml, vehicles, destinations, collecti
 
     await writeSpaShell(baseHtml, {
       ...metaForStaticTravelRoute('/lap-ke-hoach-chuyen-di', vehicles),
-      prerenderedRoot: renderReactTripFinderRoot(rendererBundle.renderer, '/lap-ke-hoach-chuyen-di', vehicles),
+      prerenderedRoot: renderReactTripFinderRoot(rendererBundle.renderer, '/lap-ke-hoach-chuyen-di', vehicles, travelContent),
     }, vehicles);
 
     const plannerRoutes = routeMeta
@@ -7873,7 +7875,7 @@ async function writeReactTravelRoutes(baseHtml, vehicles, destinations, collecti
     for (const routePath of plannerRoutes) {
       await writeSpaShell(baseHtml, {
         ...metaForStaticTravelRoute(routePath, vehicles),
-        prerenderedRoot: renderReactTripFinderRoot(rendererBundle.renderer, routePath, vehicles),
+        prerenderedRoot: renderReactTripFinderRoot(rendererBundle.renderer, routePath, vehicles, travelContent),
       }, vehicles);
     }
 
@@ -7907,8 +7909,8 @@ async function main() {
     publishedVersions(supabase),
   ]);
   const seoVehicles = await fetchSeoVehicles(vehicles);
-  let travelDestinations = mergeBySlug(destinations, fallbackTripDestinations);
-  let travelCollections = mergeBySlug(cmsCollections, fallbackTravelCollections);
+  let travelDestinations = mergeBySlug(destinations, fallbackTripDestinations).map(publicDestination);
+  let travelCollections = mergeBySlug(cmsCollections, fallbackTravelCollections).map(publicCollection);
   vehicleCoverCacheUrls = await cacheVehicleCoverImages(seoVehicles, distDir, {
     loggerPrefix: 'generate-static-blog',
     sourceBaseUrl: siteUrl,
