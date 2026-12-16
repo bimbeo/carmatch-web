@@ -9,7 +9,7 @@ export function carnivalSeo({ slug, name, seats, dailyPrice }) {
   const seating = Number.isInteger(seatCount) && seatCount > 0 ? ` ${seatCount} chỗ` : '';
   const rateCopy = dailyRate ? `, giá cơ sở ${dailyRate}` : '';
   return {
-    title: `Thuê Kia Carnival tự lái Hà Nội | ${dailyRate ? `Từ ${dailyRate}` : 'Giá & lịch xe'}`,
-    description: `Kia Carnival${seating} tự lái tại Hà Nội${rateCopy}. Chọn ngày giờ để xem lịch trống, tổng giá, phí giao nhận và cọc giữ xe.`,
+    title: `Thuê xe Kia Carnival tự lái Hà Nội | ${dailyRate ? `Từ ${dailyRate}` : 'Giá & lịch xe'}`,
+    description: `Kia Carnival${seating} tự lái tại Hà Nội${rateCopy}. Chọn lịch để xem tổng giá, phí giao nhận và cọc giữ xe. Kiểm tra chỗ để vali khi đi đông.`,
   };
 }

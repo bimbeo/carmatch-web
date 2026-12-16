@@ -32,6 +32,16 @@ export const supportGuides = [
   },
 ];
 
+export const policyGuides = [
+  { slug: 'thue-xe-tu-lai-khong-can-the-chap', title: 'Không thế chấp có cần cọc không?', text: 'Phân biệt tiền giữ lịch với tài sản bảo đảm khi nhận xe.' },
+  { slug: 'thue-xe-tu-lai-doi-gio-doi-ngay', title: 'Đổi giờ hoặc đổi ngày thuê', text: 'Kiểm tra lịch trống và chênh lệch giá trước khi đổi.' },
+  { slug: 'thue-xe-tu-lai-duoc-di-bao-nhieu-km-moi-ngay', title: 'Cách tính giới hạn km và phí vượt km', text: 'So quãng đường dự kiến với hạn mức của xe.' },
+  { slug: 'tra-xe-thue-muon-tinh-phi-the-nao', title: 'Cách tính phí khi trả xe muộn', text: 'Cách báo giờ trả mới và đối chiếu chi phí phát sinh.' },
+  { slug: 'huy-lich-thue-xe-co-duoc-hoan-coc-khong', title: 'Điều kiện hủy lịch và hoàn cọc', text: 'Xem các khoản cần xác nhận trước khi hủy lịch.' },
+  { slug: 'bao-lau-sau-khi-tra-xe-duoc-hoan-coc', title: 'Khi nào nhận lại cọc sau khi trả xe?', text: 'Kiểm tra biên bản trả xe, thời hạn và khoản còn chờ đối soát.' },
+  ...supportGuides,
+];
+
 // Keep contextual links and calculators below the answer in the article.
 const itineraryGuides = new Set([
   'thue-xe-cho-du-an-ngan-han-ha-noi',

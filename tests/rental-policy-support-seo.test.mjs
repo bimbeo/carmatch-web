@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
+import { policyGuides } from '../src/data/rentalSupport.mjs';
 
 const GENERATOR_PATH = new URL('../scripts/generate-static-blog.mjs', import.meta.url);
 const FAQ_PATH = new URL('../src/app/pages/FAQ.tsx', import.meta.url);
@@ -73,9 +74,13 @@ test('FAQ, policy and GEO knowledge connect the three support guides', async () 
     'huy-lich-thue-xe-co-duoc-hoan-coc-khong',
   ];
 
+  assert.match(policy, /policyGuides\.map\(/);
+  assert.match(policy, /to=\{'\/blog\/' \+ slug\}/);
+  const generator = await readFile(GENERATOR_PATH, 'utf8');
+  assert.match(generator, /guideLinks: policyGuides\.map\(/);
   for (const slug of slugs) {
     assert.match(faq, new RegExp(`/blog/${slug}`));
-    assert.match(policy, new RegExp(`/blog/${slug}`));
+    assert.ok(policyGuides.some(guide => guide.slug === slug && guide.title), slug);
     assert.match(knowledge, new RegExp(`/blog/${slug}`));
   }
 

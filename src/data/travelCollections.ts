@@ -9,6 +9,11 @@ export interface TravelCollection {
   ctaLabel: string;
 }
 
+export const sevenSeatTrip = {
+  seoTitle: 'Thuê xe 7 chỗ đi tỉnh từ Hà Nội | Tự lái hoặc có tài xế',
+  seoDescription: 'So giá thuê Xpander, Limo Green và Carnival theo ngày đi. Ước tính tiền nhiên liệu, phí đường bộ từng tuyến hoặc hỏi giá xe có tài xế.',
+};
+
 export const travelCollections: TravelCollection[] = [
   {
     slug: 'cuoi-tuan-gan-ha-noi',
@@ -45,8 +50,7 @@ export const travelCollections: TravelCollection[] = [
     title: 'Tuyến nên đi xe 7 chỗ',
     eyebrow: 'Đi đông, nhiều đồ',
     description: 'Các tuyến nên chọn xe 7 chỗ hoặc gầm cao để ngồi thoải mái, đủ cốp và hợp cung đường dài.',
-    seoTitle: 'Thuê Xe 7 Chỗ Đi Tỉnh Từ Hà Nội',
-    seoDescription: 'Gợi ý các tuyến nên thuê xe 7 chỗ đi tỉnh từ Hà Nội: Hạ Long, Mộc Châu, Mai Châu, Pù Luông, Sapa, Cát Bà, kèm lưu ý hành lý và chi phí.',
+    ...sevenSeatTrip,
     destinationSlugs: ['ha-long', 'moc-chau', 'mai-chau', 'pu-luong', 'sapa', 'cat-ba'],
     ctaLabel: 'Tìm xe 7 chỗ',
   },

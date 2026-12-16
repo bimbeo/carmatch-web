@@ -74,7 +74,7 @@ import { airportCityPosts } from './airport-city-posts.mjs';
 import { airportPickupGuide } from '../server/blog/airport-pickup-guide.js';
 import { hotelPosts } from './hotel-post.mjs';
 import { electricPosts } from './electric-posts.mjs';
-import { cleaningPolicy, insurancePolicy, lostItemPolicy, scheduleAfterArticle, supportGuides } from '../src/data/rentalSupport.mjs';
+import { cleaningPolicy, insurancePolicy, lostItemPolicy, scheduleAfterArticle, policyGuides } from '../src/data/rentalSupport.mjs';
 import { refreshInsurancePost } from '../server/blog/insurance-revision.js';
 import { supportPosts } from './rental-support-posts.mjs';
 import { seasonalPosts } from './seasonal-posts.mjs';
@@ -99,7 +99,7 @@ let generatedTripDestinations = fallbackTripDestinations;
 let vehicleCoverCacheUrls = new Map();
 let vehicleGalleryCacheUrls = new Map();
 let staticImageCacheUrls = new Map();
-import { travelCollections as fallbackTravelCollections } from '../src/data/travelCollections.ts';
+import { sevenSeatTrip, travelCollections as fallbackTravelCollections } from '../src/data/travelCollections.ts';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(__dirname, '..');
@@ -475,9 +475,8 @@ const routeMeta = [
   },
   {
     path: '/di-dau/chu-de/xe-7-cho-di-tinh',
-    title: 'Thuê Xe 7 Chỗ Đi Tỉnh Từ Hà Nội | Car Match',
-    description:
-      'Gợi ý các tuyến nên thuê xe 7 chỗ đi tỉnh từ Hà Nội: Hạ Long, Mộc Châu, Mai Châu, Pù Luông, Sapa, Cát Bà, kèm lưu ý hành lý và chi phí.',
+    title: `${sevenSeatTrip.seoTitle} | Car Match`,
+    description: sevenSeatTrip.seoDescription,
     canonical: `${siteUrl}/di-dau/chu-de/xe-7-cho-di-tinh`,
     priority: '0.8',
     changefreq: 'weekly',
@@ -4629,7 +4628,7 @@ function policyStaticShell() {
       { title: 'Quy định sử dụng xe', text: 'Không sử dụng xe cho mục đích vận tải thương mại, không để người không có tên trong hợp đồng lái xe và không dùng xe khi đã uống rượu bia.' },
       { title: 'Giao nhận xe', text: 'Khi nhận và trả xe, hai bên kiểm tra tình trạng xe, chụp ảnh hiện trạng, ghi nhận km, nhiên liệu hoặc pin và đối soát chi phí phát sinh.' },
     ],
-    guideLinks: supportGuides.map(({ slug, title, text }) => ({ href: '/blog/' + slug, title, text })),
+    guideLinks: policyGuides.map(({ slug, title, text }) => ({ href: '/blog/' + slug, title, text })),
     stepsTitle: 'Cách đọc chính sách trước khi chốt xe',
     stepsLead: 'Chính sách nên được dùng như checklist để khách hỏi rõ trước khi đặt cọc, không phải đọc sau khi phát sinh vấn đề.',
     steps: [

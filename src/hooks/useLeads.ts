@@ -80,6 +80,16 @@ export async function submitLead(payload: LeadPayload | { airport_transfer: Airp
     const data = await res.json();
     if (!res.ok) return { ok: false, error: data.error || `HTTP ${res.status}`, errorCode: data.code || data.error || `http_${res.status}` };
     if (data?.ok !== true || (airport && !/^HAN-[0-9A-F]{20}$/.test(data.request_id ?? ''))) return { ok: false, error: 'Máy chủ chưa xác nhận đã lưu yêu cầu. Vui lòng thử lại.', errorCode: 'unconfirmed' };
+    // The CRM owns airport_lead_created. Count only a new, acknowledged form in GA4.
+    // Keep identifiers, passenger details and the URL query out of analytics.
+    if (airport && !data.duplicate) {
+      try {
+        window.gtag?.('event', 'cm_airport_request_received', {
+          page_location: window.location.origin + window.location.pathname,
+          page_referrer: document.referrer.split(/[?#]/, 1)[0],
+        });
+      } catch { /* An analytics error must not change the response shown to the customer. */ }
+    }
     return { ok: true, requestId: data.request_id, duplicate: Boolean(data.duplicate) };
   } catch (err) {
     if (!('airport_transfer' in payload)) console.error('[submitLead]', err);

@@ -1,4 +1,5 @@
-import { Link, Navigate, useParams } from 'react-router';
+import { sevenSeatTrip } from '@/data/travelCollections';
+import { Link, Navigate, useParams, useSearchParams } from 'react-router';
 import { ArrowRight, CalendarDays, ChevronRight, Clock, Compass, MapPin, Route, ShieldCheck, Wallet } from 'lucide-react';
 import { useSEO } from '@/hooks/useSEO';
 import { useTravelContent } from '@/hooks/useTravelContent';
@@ -29,12 +30,20 @@ function estimateMobility(destination: TripDestination) {
 
 export default function GoWhereCollection() {
   const { slug } = useParams();
+  const [search] = useSearchParams();
+  const isSevenSeat = slug === 'xe-7-cho-di-tinh';
+  const schedule = new URLSearchParams();
+  for (const key of ['from', 'to', 'pickupHour', 'returnHour', 'hub', 'direction', 'point', 'promo']) {
+    const value = search.get(key);
+    if (value) schedule.set(key, value);
+  }
+  const prices = '/thue-xe-7-cho-tu-lai-ha-noi' + (schedule.size ? '?' + schedule : '') + '#seven-seat-fleet';
   const { destinations: allDestinations, collections, loading } = useTravelContent();
   const collection = collections.find((item) => item.slug === slug);
 
   useSEO({
-    title: collection?.seoTitle || 'Chủ Đề Du Lịch Quanh Hà Nội',
-    description: collection?.seoDescription || 'Gợi ý điểm đến, lịch trình và xe phù hợp cho các chuyến đi từ Hà Nội.',
+    title: isSevenSeat ? sevenSeatTrip.seoTitle : collection?.seoTitle || 'Chủ Đề Du Lịch Quanh Hà Nội',
+    description: isSevenSeat ? sevenSeatTrip.seoDescription : collection?.seoDescription || 'Gợi ý điểm đến, lịch trình và xe phù hợp cho các chuyến đi từ Hà Nội.',
     canonical: `https://www.carmatch.vn/di-dau/chu-de/${collection?.slug || ''}`,
   });
 
@@ -77,8 +86,10 @@ export default function GoWhereCollection() {
                   {collection.eyebrow}
                 </p>
               </div>
-              <h1 className="mt-5 text-[2rem] font-black leading-[1.12] sm:text-5xl sm:leading-[1.08] lg:text-[3.5rem]">{collection.title}</h1>
-              <p className="mt-5 max-w-3xl text-[15px] leading-7 text-slate-600 sm:text-lg sm:leading-8">{collection.description}</p>
+              <h1 className="mt-5 text-[2rem] font-black leading-[1.12] sm:text-5xl sm:leading-[1.08] lg:text-[3.5rem]">{isSevenSeat ? 'Thuê xe 7 chỗ đi tỉnh từ Hà Nội' : collection.title}</h1>
+              <p className="mt-5 max-w-3xl text-[15px] leading-7 text-slate-600 sm:text-lg sm:leading-8">{isSevenSeat
+                ? 'So giá thuê Xpander, Limo Green và Carnival theo lịch. Nếu đi đủ 7 người kể cả tài xế, hãy kiểm tra chỗ để vali khi dựng hàng ghế cuối.'
+                : collection.description}</p>
 
               <div className="mt-6 grid grid-cols-3 divide-x divide-slate-200 border-y border-slate-200 py-3 text-xs sm:mt-7 sm:py-4 sm:text-sm">
                 <div className="pr-3">
@@ -94,24 +105,32 @@ export default function GoWhereCollection() {
                 <div className="pl-2 sm:pl-3">
                   <Wallet className="mb-2 h-4 w-4 text-brand-600 sm:h-5 sm:w-5" />
                   <p className="text-[15px] font-black sm:text-base">Từ {money(lowestMobility)}</p>
-                  <p className="text-xs text-slate-500">di chuyển</p>
+                  <p className="text-xs text-slate-500">{isSevenSeat ? 'xăng và phí đường hai chiều' : 'di chuyển'}</p>
                 </div>
               </div>
 
-              <div className="mt-7 flex flex-col gap-3 sm:mt-8 sm:flex-row">
+              <div className="mt-7 flex flex-col gap-3 sm:mt-8 sm:flex-row sm:flex-wrap">
                 <Link
-                  to="/lap-ke-hoach-chuyen-di#trip-form"
-                  onClick={() => trackCollection('go_where_collection_cta_click', { collection: collection.slug, cta: 'hero_trip_finder' })}
+                  to={isSevenSeat ? prices : '/lap-ke-hoach-chuyen-di#trip-form'}
+                  onClick={() => trackCollection('go_where_collection_cta_click', { collection: collection.slug, cta: isSevenSeat ? 'seven_seat_rates' : 'hero_trip_finder' })}
                   className="inline-flex items-center justify-center rounded-full bg-brand-600 px-5 py-3 text-sm font-black text-white transition hover:bg-brand-700 sm:px-6 sm:text-base"
                 >
-                  {collection.ctaLabel} <ArrowRight className="ml-2 h-5 w-5" />
+                  {isSevenSeat ? 'So giá xe theo lịch' : collection.ctaLabel} <ArrowRight className="ml-2 h-5 w-5" />
                 </Link>
-                <a
+                {isSevenSeat ? (
+                  <a
+                    href="/xe-co-tai-xe-ha-noi-di-tinh#dat-xe"
+                    onClick={() => trackCollection('go_where_collection_cta_click', { collection: collection.slug, cta: 'driver_quote' })}
+                    className="inline-flex min-h-11 items-center justify-center rounded-full border border-slate-300 px-4 py-3 text-sm font-bold text-brand-700 hover:bg-brand-50"
+                  >
+                    Hỏi giá xe có tài xế
+                  </a>
+                ) : <a
                   href="#routes"
                   className="inline-flex items-center justify-center rounded-full border border-slate-200 bg-white px-5 py-3 text-sm font-black text-slate-900 transition hover:border-brand-200 hover:text-brand-700 sm:px-6 sm:text-base"
                 >
                   So sánh điểm đến
-                </a>
+                </a>}
               </div>
             </div>
 
@@ -133,7 +152,7 @@ export default function GoWhereCollection() {
                       <div className="px-2 sm:px-3">
                         <Wallet className="mb-2 h-4 w-4 sm:h-5 sm:w-5" />
                         <p className="font-black">{money(estimateMobility(heroDestination))}</p>
-                        <p className="mt-0.5 text-xs text-white/60">di chuyển</p>
+                        <p className="mt-0.5 text-xs text-white/60">{isSevenSeat ? 'xăng và phí đường' : 'di chuyển'}</p>
                       </div>
                       <div className="px-2 sm:px-3">
                         <CalendarDays className="mb-2 h-4 w-4 sm:h-5 sm:w-5" />
@@ -158,7 +177,23 @@ export default function GoWhereCollection() {
         </section>
 
         <section className="border-b border-slate-200 bg-white">
-          <div className="mx-auto grid max-w-7xl md:grid-cols-3">
+          {isSevenSeat ? (
+            <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
+              <h2 className="text-lg font-bold">Cần dự trù bao nhiêu ngoài tiền thuê?</h2>
+              {heroDestination && (
+                <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-700">
+                  Đi {heroDestination.name} và về khoảng {heroDestination.distanceKm * 2} km.
+                  {' '}Tạm tính {money(heroDestination.fuelCostPerKm || 1800)}/km tiền xăng và {money(heroDestination.tollEstimate)} phí đường bộ,
+                  tổng khoảng <strong>{money(estimateMobility(heroDestination))}</strong>. Khoản này chưa gồm tiền thuê, phí đỗ xe hay đi thêm tại điểm đến.
+                </p>
+              )}
+              <div className="mt-3 flex flex-wrap gap-x-6 text-sm font-bold text-brand-700">
+                <a href="#routes" className="py-3 hover:underline">So chi phí từng tuyến</a>
+                <a href="/blog/thue-xe-7-cho-di-tinh-2-ngay-tu-ha-noi" className="py-3 hover:underline">Dự toán chuyến 2 ngày</a>
+                <a href="/tai-lieu/so-sanh-cop-xe-thue-theo-vali" className="py-3 hover:underline">Ước tính chỗ để vali</a>
+              </div>
+            </div>
+          ) : <div className="mx-auto grid max-w-7xl md:grid-cols-3">
             {[
               ['Đã lọc đúng nhu cầu', `${destinations.length} tuyến trong chủ đề này, không cần xem lại toàn bộ danh sách.`, Compass],
               ['Có chi phí để so sánh', 'Mỗi tuyến đều hiển thị quãng đường, thời gian và chi phí di chuyển ước tính.', Wallet],
@@ -172,7 +207,7 @@ export default function GoWhereCollection() {
                 </div>
               </div>
             ))}
-          </div>
+          </div>}
         </section>
 
         <section id="routes" className="scroll-mt-24 bg-white py-10 sm:py-16">
@@ -181,7 +216,7 @@ export default function GoWhereCollection() {
             <div>
               <p className="text-xs font-black uppercase tracking-[0.14em] text-brand-600 sm:text-sm sm:tracking-[0.16em]">Danh sách gợi ý</p>
               <h2 className="mt-2 text-2xl font-black leading-tight sm:text-4xl">{destinations.length} điểm đến phù hợp</h2>
-              <p className="mt-3 max-w-2xl text-sm leading-6 text-slate-600">So sánh nhanh trước khi mở guide chi tiết và chọn xe cho chuyến đi.</p>
+              <p className="mt-3 max-w-2xl text-sm leading-6 text-slate-600">{isSevenSeat ? 'Chi phí ước tính cho hai chiều, chưa gồm tiền thuê xe. Nếu thuê xe có tài xế, hãy hỏi rõ các phí đã gồm trong báo giá.' : 'So quãng đường, thời gian và chi phí trước khi chọn xe.'}</p>
             </div>
             <Link
               to="/lap-ke-hoach-chuyen-di#trip-form"
@@ -200,7 +235,7 @@ export default function GoWhereCollection() {
                     onClick={() => trackCollection('go_where_collection_card_click', { collection: collection.slug, destination: destination.slug, action: 'hero_image' })}
                     className={`relative block h-52 bg-gradient-to-br bg-cover bg-center ${destinationHeroClass(destination)}`}
                     style={destinationImageStyle(destination)}
-                    aria-label={`Xem guide ${destination.name}`}
+                    aria-label={`Xem tuyến ${destination.name}`}
                   >
                     <span className="absolute left-4 top-4 rounded-full bg-white/92 px-3 py-1 text-xs font-black text-slate-950 shadow-sm">
                       Tuyến {index + 1}
@@ -230,7 +265,7 @@ export default function GoWhereCollection() {
                       <div className="pl-2 sm:pl-3">
                         <Wallet className="mb-2 h-4 w-4 text-brand-600" />
                         <p className="font-black">{money(estimateMobility(destination))}</p>
-                        <p className="text-xs text-slate-500">di chuyển</p>
+                        <p className="text-xs text-slate-500">{isSevenSeat ? 'xăng và phí đường' : 'di chuyển'}</p>
                       </div>
                     </div>
 

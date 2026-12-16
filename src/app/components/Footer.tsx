@@ -1,3 +1,4 @@
+import RelatedGuides from './RelatedGuides';
 import { Link } from 'react-router';
 import { Phone, Mail, MapPin, Facebook, Instagram } from 'lucide-react';
 import { trackCtaClick, trackPhoneClick, trackZaloClick } from '@/lib/analytics';
@@ -9,7 +10,8 @@ const FACEBOOK_LINK = 'https://www.facebook.com/carmatchvn';
 const INSTAGRAM_LINK = 'https://www.instagram.com/carmatchvn/';
 
 export default function Footer({ reloadDocument = false }: { reloadDocument?: boolean } = {}) {
-  return (
+  return (<>
+    <RelatedGuides />
     <footer className="bg-gray-900 pb-28 pt-10 text-white md:pb-8 md:pt-16">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Mobile: keep only the actions and links people need at the end of the page. */}
@@ -190,5 +192,5 @@ export default function Footer({ reloadDocument = false }: { reloadDocument?: bo
         </div>
       </div>
     </footer>
-  );
+  </>);
 }
