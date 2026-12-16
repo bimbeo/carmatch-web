@@ -30,7 +30,7 @@ test('GSC priority pages use exact commercial intent in titles and internal link
   assert.match(generator, /function vehicleSeoTitle/);
   assert.match(generator, /carnivalSeo\(\{/);
   const carnival = carnivalSeo({ slug: 'kia-carnival', name: 'Kia Carnival', seats: 7, dailyPrice: 2000000 });
-  assert.equal(carnival.title, 'Thuê Kia Carnival tự lái Hà Nội | Từ 2.000.000đ/ngày');
+  assert.equal(carnival.title, 'Thuê xe Kia Carnival tự lái Hà Nội | Từ 2.000.000đ/ngày');
 });
 
 test('blog renderer removes repeated AI labels and adds a contextual service link', async () => {

@@ -119,6 +119,13 @@ export default function Partner() {
     .replace(/đù ngày/gi, 'đủ ngày')
     .replace('<section class="section soft" id="cau-hoi">', `${PARTNER_RESPONSIBILITY_MARKUP}<section class="section soft" id="cau-hoi">`)
     .replace('<details><summary>Tôi giới thiệu một chủ xe khác thì có quyền lợi gì?</summary>', '<details><summary>Tôi giới thiệu một chủ xe khác thì có quyền lợi gì?</summary>')
+    .replace('</div><div class="faq-micro">', `<details>
+      <summary>Tôi cần xe cho khách hoặc cần người lái xe riêng thì sao?</summary>
+      <p>Gara có thể <a href="/blog/gara-can-xe-thay-the-cho-khach">tìm xe thay thế cho khách</a>.
+      Nếu đã có xe, hãy xem <a href="/blog/tu-thue-xe-tu-lai-hay-thue-nguoi-lai-xe-ca-nhan">khi nào nên thuê người lái hộ</a>.
+      Đi theo đoàn, bạn có thể <a href="/thue-xe-co-tai-xe-ha-noi#xe-16-cho">hỏi xe 16 chỗ có tài xế</a>.
+      Nếu cần chuyển đồ, Car Match chưa cho thuê xe van. Bạn có thể <a href="/thue-xe-van-cho-hang-tu-lai-ha-noi">ước tính cỡ van theo kiện hàng</a>.</p>
+    </details></div><div class="faq-micro">`)
     .replace('</div><div class="faq-micro">', '<details><summary>Trách nhiệm và điều kiện hợp tác được xác nhận ở đâu?</summary><p>Phạm vi công việc, quyền sử dụng xe, cách bàn giao, đối soát, bảo hiểm và xử lý phát sinh cần được ghi trong xác nhận hoặc hợp đồng áp dụng cho phương án cụ thể.</p></details><details><summary>Tôi cần chuẩn bị gì trước khi gửi thông tin?</summary><p>Bạn nên chuẩn bị thông tin hiện trạng xe, giấy tờ và bảo hiểm, lịch rảnh, khu vực giao nhận cùng các kỳ vọng hoặc điều kiện riêng để Car Match thẩm định đầy đủ hơn.</p></details><details><summary>Nếu đột xuất cần dùng xe vào ngày đã mở lịch thì sao?</summary><p>Việc đổi hoặc giữ lịch cần tuân theo thời hạn báo trước, giao dịch đã xác nhận và điều khoản trong hợp đồng hoặc biên bản bàn giao. Car Match sẽ phối hợp trao đổi khi nhận được thông tin.</p></details><details><summary>Xe cần những điều kiện bảo hiểm nào?</summary><p>Xe cần có đăng ký, đăng kiểm và bảo hiểm trách nhiệm dân sự bắt buộc còn hiệu lực. Bảo hiểm vật chất và trách nhiệm khi khai thác cho thuê cần được hai bên trao đổi, xác nhận trước khi ký.</p></details><details><summary>Sau khi gửi form bao lâu tôi được phản hồi?</summary><p>Car Match sẽ kiểm tra thông tin xe và khu vực, sau đó liên hệ qua điện thoại hoặc Zalo 0971 163 290 trong khung giờ hỗ trợ để trao đổi bước tiếp theo.</p></details></div><div class="faq-micro">');
 
   const regionSelect = PARTNER_PREVIEW_BODY.match(/<select id="regionCalc">[\s\S]*?<\/select>/)?.[0];

@@ -1,4 +1,4 @@
-import { cleaningPolicy, insurancePolicy, lostItemPolicy, supportGuides } from '../../data/rentalSupport.mjs';
+import { cleaningPolicy, insurancePolicy, lostItemPolicy, policyGuides } from '../../data/rentalSupport.mjs';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
 import { Link } from 'react-router';
@@ -70,22 +70,6 @@ const sections = [
   },
 ];
 
-const policyGuides = [
-  ...supportGuides.map(({ slug, title }) => ({ to: '/blog/' + slug, label: title })),
-  {
-    to: '/blog/thue-xe-tu-lai-duoc-di-bao-nhieu-km-moi-ngay',
-    label: 'Cách tính giới hạn km và phí vượt km',
-  },
-  {
-    to: '/blog/tra-xe-thue-muon-tinh-phi-the-nao',
-    label: 'Cách tính phí khi trả xe muộn',
-  },
-  {
-    to: '/blog/huy-lich-thue-xe-co-duoc-hoan-coc-khong',
-    label: 'Điều kiện hủy lịch và hoàn cọc',
-  },
-];
-
 export default function Policy() {
   useSEO({
     title: 'Chính sách thuê xe — Car Match',
@@ -140,13 +124,13 @@ export default function Policy() {
               Chọn tình huống bạn cần kiểm tra.
             </p>
             <ul className="mt-3 grid gap-2 sm:grid-cols-2">
-              {policyGuides.map(guide => (
-                <li key={guide.to}>
+              {policyGuides.map(({ slug, title }) => (
+                <li key={slug}>
                   <Link
-                    to={guide.to}
+                    to={'/blog/' + slug} reloadDocument
                     className="block rounded-xl border border-slate-100 px-4 py-3 text-sm font-bold leading-5 text-cyan-700 transition hover:border-cyan-200 hover:bg-cyan-50"
                   >
-                    {guide.label}
+                    {title}
                   </Link>
                 </li>
               ))}
