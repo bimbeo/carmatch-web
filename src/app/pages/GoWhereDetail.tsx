@@ -4,6 +4,7 @@ import { ArrowRight, CalendarDays, Car, CheckCircle2, CircleDollarSign, Clock, H
 import { useSEO } from '@/hooks/useSEO';
 import { submitLead } from '@/hooks/useLeads';
 import { useTravelContent } from '@/hooks/useTravelContent';
+import TravelQuoteLinks from '../components/TravelQuoteLinks';
 import { tripPlannerLink } from '@/lib/tripLinks';
 import { trackEvent } from '@/lib/analytics';
 import { optimizedImageSrcSet, optimizedImageUrl } from '@/lib/imageUrl';
@@ -294,7 +295,10 @@ export default function GoWhereDetail() {
                 </div>
               </div>
 
-              <div className="mt-7 flex flex-col gap-3 sm:mt-8 sm:flex-row">
+              <p className="mt-3 text-sm text-slate-600">
+                Khoảng {destination.distanceKm} km mỗi chiều. Tiền xăng và phí đường bộ tạm tính cho cả hai lượt, chưa gồm tiền thuê xe và phí đỗ xe.
+              </p>
+              <div className="mt-5 flex flex-col gap-3 sm:flex-row">
                 <Link
                   to={tripPlannerLink(destination.slug)}
                   onClick={() => trackGoWhereDetail('go_where_detail_cta_click', { destination: destination.slug, cta: 'trip_finder_hero' })}
@@ -312,6 +316,7 @@ export default function GoWhereDetail() {
                   Hỏi xe qua Zalo
                 </a>
               </div>
+              <TravelQuoteLinks slug={destination.slug} />
               <div className="mt-4 flex flex-wrap gap-2">
                 <button
                   type="button"
@@ -608,14 +613,14 @@ export default function GoWhereDetail() {
               <div>
                 <CircleDollarSign className="h-8 w-8 text-brand-200" />
                 <h2 className="mt-4 text-2xl font-black leading-tight sm:text-3xl">Muốn biết xe nào còn trống cho tuyến này?</h2>
-                <p className="mt-3 text-[15px] leading-7 text-slate-300 sm:text-base">Mở Trip Finder để chọn ngày đi, số người, phong cách chuyến đi và gửi yêu cầu về Car Match.</p>
+                <p className="mt-3 text-[15px] leading-7 text-slate-300 sm:text-base">Chọn ngày đi và số người để xem xe phù hợp cùng chi phí dự kiến.</p>
               </div>
               <Link
                 to={tripPlannerLink(destination.slug)}
                 onClick={() => trackGoWhereDetail('go_where_detail_cta_click', { destination: destination.slug, cta: 'trip_finder_bottom' })}
                 className="mt-6 inline-flex items-center justify-center rounded-full bg-white px-6 py-3 font-bold text-slate-950 transition hover:bg-brand-50"
               >
-                Mở Trip Finder <ArrowRight className="ml-2 h-5 w-5" />
+                Tính chi phí theo lịch <ArrowRight className="ml-2 h-5 w-5" />
               </Link>
             </div>
 

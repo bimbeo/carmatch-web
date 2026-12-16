@@ -248,18 +248,18 @@ export function renderGoWhereCollection(routePath: string, travelContent?: Trave
   ));
 }
 
-export function renderTripFinder(routePath: string, vehicles: unknown[]) {
+export function renderTripFinder(routePath: string, vehicles: unknown[], travelContent: TravelContentState) {
   globalThis.__CM_INITIAL_VEHICLES__ = vehicles as typeof globalThis.__CM_INITIAL_VEHICLES__;
 
   try {
-    return renderToString(
+    return withInitialTravelContent(travelContent, () => renderToString(
       <MemoryRouter initialEntries={[routePath]}>
         <Routes>
           <Route path="/lap-ke-hoach-chuyen-di" element={<TripFinder />} />
           <Route path="/lap-ke-hoach-chuyen-di/:slug" element={<TripFinder />} />
         </Routes>
       </MemoryRouter>,
-    );
+    ));
   } finally {
     delete globalThis.__CM_INITIAL_VEHICLES__;
   }

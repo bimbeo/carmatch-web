@@ -56,7 +56,7 @@ export const tripDestinations: TripDestination[] = [
     summary: 'Tuyến nghỉ biển cuối tuần phổ biến nhất từ Hà Nội, hợp với gia đình cần xe rộng, cốp lớn và lịch trình 2 ngày 1 đêm.',
     imageUrl: 'https://commons.wikimedia.org/wiki/Special:Redirect/file/H%E1%BA%A1_Long_Bay_15.jpg?width=1600',
     tags: ['2 ngày 1 đêm', 'Gia đình', 'Xe 7 chỗ', 'Cao tốc'],
-    distanceKm: 160,
+    distanceKm: 190,
     duration: '2 ngày 1 đêm',
     ideal: 'Gia đình 4-6 người, nhóm bạn cuối tuần',
     route: 'Hà Nội → cao tốc Hải Phòng - Hạ Long → Bãi Cháy/Tuần Châu',
@@ -344,7 +344,7 @@ export const tripDestinations: TripDestination[] = [
         items: ['Nhận xe tại Hà Nội', 'Đi cafe/hồ Đồng Đò', 'Check-in villa hoặc ăn trưa', 'Về trong ngày hoặc ngủ lại 1 đêm'],
       },
     ],
-    notes: ['Tuyến tốt để tạo lead nhóm bạn cuối tuần.', 'Nên hỏi nhu cầu chở đồ ăn/uống để chọn cốp xe.'],
+    notes: ['Nếu mang theo thùng đá hoặc bếp dã ngoại, hãy đo món đồ lớn nhất trước khi chọn xe.', 'Hỏi nơi ở xem ô tô có vào tận cửa và quay đầu được không.'],
     faq: [
       {
         question: 'Sóc Sơn nên thuê xe tự lái hay taxi?',
@@ -379,7 +379,7 @@ export const tripDestinations: TripDestination[] = [
         items: ['Nhận xe buổi sáng hoặc đầu chiều', 'Đi cafe/ăn trưa tại Ecopark', 'Picnic hoặc đi dạo công viên', 'Về Hà Nội trong ngày'],
       },
     ],
-    notes: ['Tuyến tốt để bán xe theo ngày ngắn hoặc khách thử xe điện.', 'Nên gợi ý khách chọn giờ tránh cao điểm cầu Vĩnh Tuy.'],
+    notes: ['Ghi lại tên phân khu và bãi đỗ gần nơi bạn muốn đến.', 'Nếu qua cầu Vĩnh Tuy, hãy xem tình trạng giao thông trước khi chọn giờ đi.'],
     faq: [
       {
         question: 'Đi Ecopark thuê xe tự lái có hợp lý không?',
@@ -419,7 +419,7 @@ export const tripDestinations: TripDestination[] = [
         items: ['Ăn sáng, đi dạo hồ', 'Trả phòng', 'Về Hà Nội đầu giờ chiều'],
       },
     ],
-    notes: ['Phù hợp bán xe 7 chỗ cuối tuần.', 'Nếu khách đi resort, cần xác nhận giờ check-in/check-out.'],
+    notes: ['Khi đi đông, hãy tính cả vali và xe đẩy trước khi chọn số ghế.', 'Hỏi nơi nghỉ về chỗ đỗ trước giờ nhận phòng và sau giờ trả phòng.'],
     faq: [
       {
         question: 'Đi Đại Lải bằng xe điện có được không?',
@@ -459,7 +459,7 @@ export const tripDestinations: TripDestination[] = [
         items: ['Ngày 1 ăn chơi trung tâm', 'Ngày 2 ghé Đồ Sơn hoặc đi tiếp Cát Bà'],
       },
     ],
-    notes: ['Tuyến cao tốc phù hợp SEO thuê xe tự lái đi Hải Phòng.', 'Cần tính cao tốc cao hơn tuyến ngắn.'],
+    notes: ['Dự trù phí cao tốc cả lượt đi và về.', 'Nếu ghé nhiều quán gần nhau, chọn một bãi đỗ rồi đi bộ giữa các điểm.'],
     faq: [
       {
         question: 'Đi Hải Phòng trong ngày có mệt không?',
@@ -503,7 +503,7 @@ export const tripDestinations: TripDestination[] = [
         items: ['Trả phòng', 'Canh giờ phà/cáp treo', 'Về Hà Nội'],
       },
     ],
-    notes: ['Cần tư vấn kỹ lịch di chuyển vì phà/cáp treo ảnh hưởng thời gian.', 'Phù hợp lead nhóm bạn thuê xe 7 chỗ.'],
+    notes: ['Kiểm tra giờ phà chiều về trước khi hẹn giờ trả xe.', 'So chi phí đưa xe qua phà với phí gửi trên bờ và tiền đi lại trên đảo.'],
     faq: [
       {
         question: 'Đi Cát Bà tự lái cần lưu ý gì?',
@@ -585,7 +585,7 @@ export const tripDestinations: TripDestination[] = [
         items: ['Nghỉ biển hoặc nối lịch ra đảo', 'Canh giờ tàu/giờ trả phòng', 'Về Hà Nội theo cao tốc, tránh chạy quá muộn'],
       },
     ],
-    notes: ['Tuyến xa hơn Hạ Long nên cần tư vấn kỹ thời gian nhận/trả xe.', 'Nếu khách ra đảo, cần hỏi rõ phương án gửi xe ở cảng.'],
+    notes: ['Nếu đi đảo, hãy chọn điểm đến theo tên cảng ghi trên vé.', 'Hỏi bãi xe về phí gửi qua đêm và giờ lấy xe khi tàu cập bến.'],
     faq: [
       {
         question: 'Đi Vân Đồn tự lái có khó không?',
@@ -671,7 +671,7 @@ export const tripDestinations: TripDestination[] = [
         items: ['Trả phòng', 'Về Hà Nội, dự phòng thời gian đường đèo'],
       },
     ],
-    notes: ['Không nên tư vấn xe nhỏ nếu khách đi đông hoặc nhiều đồ.', 'Cần hỏi kỹ điểm lưu trú để xác định đường vào.'],
+    notes: ['Gửi địa chỉ nơi ở để kiểm tra chặng đường cuối trước khi chọn xe.', 'Nếu cần chuyển xe, hãy hẹn giờ đón ở điểm gửi ô tô.'],
     faq: [
       {
         question: 'Pù Luông có nên đi xe gầm cao không?',
@@ -714,7 +714,7 @@ export const tripDestinations: TripDestination[] = [
         items: ['Trả phòng', 'Về Hà Nội, tránh chạy đêm nếu không quen'],
       },
     ],
-    notes: ['Cần tư vấn kỹ về người lái, lịch nghỉ và tình trạng xe.', 'Không nên tối ưu lịch quá gấp cho tuyến này.'],
+    notes: ['Chia chặng theo thời gian lái và số lần nghỉ của nhóm.', 'Cộng quãng đường đi các bản khi so với hạn mức km của xe.'],
     faq: [
       {
         question: 'Đi Sapa tự lái cần xe gì?',
@@ -749,7 +749,7 @@ export const tripDestinations: TripDestination[] = [
         items: ['Nhận xe sáng', 'Đi cao tốc lên Thái Nguyên', 'Chơi Hồ Núi Cốc', 'Về Hà Nội cuối ngày'],
       },
     ],
-    notes: ['Tuyến phù hợp gia đình cần xe chủ động.', 'Có thể tạo collection đi trong ngày gần Hà Nội.'],
+    notes: ['Xác nhận cổng vào gần hoạt động gia đình đã chọn.', 'Nếu ghé thêm đồi chè, hãy tính cả thời gian quay lại xe.'],
     faq: [
       {
         question: 'Hồ Núi Cốc đi trong ngày được không?',
@@ -823,7 +823,7 @@ export const tripDestinations: TripDestination[] = [
         items: ['Nhận xe sáng', 'Đi Sơn Tây - Đường Lâm', 'Ăn trưa quanh làng cổ', 'Ghé thành cổ hoặc Ba Vì nhẹ rồi về Hà Nội'],
       },
     ],
-    notes: ['Tuyến tốt để tư vấn xe 5 chỗ, chi phí thấp.', 'Không nên chạy xe sâu vào làng nếu cuối tuần đông.'],
+    notes: ['Hỏi chỗ đỗ gần cổng làng trước khi tới.', 'Nếu đi cùng người lớn tuổi, chọn trước điểm nghỉ dọc đường đi bộ.'],
     faq: [
       {
         question: 'Đi Đường Lâm có cần thuê xe 7 chỗ không?',
@@ -867,7 +867,7 @@ export const tripDestinations: TripDestination[] = [
         items: ['Canh giờ tàu về Vân Đồn', 'Nhận xe ở cảng', 'Về Hà Nội theo cao tốc'],
       },
     ],
-    notes: ['Cần hỏi khách giờ tàu trước khi chốt giờ nhận xe.', 'Tuyến này không chỉ tính chi phí xe, còn có phí gửi xe và vé tàu.'],
+    notes: ['Đối chiếu giờ có mặt ở cảng với giờ nhận xe tại Hà Nội.', 'Dự trù thêm tiền gửi xe trên đất liền và vé tàu ra đảo.'],
     faq: [
       {
         question: 'Đi Cô Tô tự lái có mang xe ra đảo không?',
@@ -949,7 +949,7 @@ export const tripDestinations: TripDestination[] = [
         items: ['Ngày 1 đi Thanh Hóa hoặc Sầm Sơn', 'Ngày 2 xử lý lịch chính rồi về Hà Nội'],
       },
     ],
-    notes: ['Tuyến này hợp nhu cầu công tác và gia đình về quê, không chỉ du lịch.', 'Nếu khách đi biển, nên điều hướng sang Sầm Sơn để tư vấn xe/hành lý kỹ hơn.'],
+    notes: ['Nếu ghé thăm nhà trước khi ra biển, cộng thêm quãng đường vòng.', 'Xác nhận chỗ đỗ ở Sầm Sơn nếu ở lại qua đêm.'],
     faq: [
       {
         question: 'Đi Thanh Hóa trong ngày bằng xe tự lái có mệt không?',
@@ -988,7 +988,7 @@ export const tripDestinations: TripDestination[] = [
         items: ['Ngày 1 đi Tràng An/Tam Cốc', 'Ngủ lại Ninh Bình', 'Ngày 2 Hang Múa hoặc Bái Đính rồi về'],
       },
     ],
-    notes: ['Không nên xếp cả Tràng An, Tam Cốc và Hang Múa quá sát nếu đi trong ngày.', 'Tuyến này nên liên kết với page Ninh Bình để tránh trùng nội dung SEO.'],
+    notes: ['Nếu đi về trong ngày, chọn Tràng An hoặc Tam Cốc làm điểm chính.', 'Kiểm tra giờ nhận khách ở bến trước khi quyết định ghé Hang Múa.'],
     faq: [
       {
         question: 'Tràng An và Tam Cốc nên đi điểm nào nếu chỉ có một ngày?',
@@ -1023,7 +1023,7 @@ export const tripDestinations: TripDestination[] = [
         items: ['Nhận xe buổi sáng', 'Đi cao tốc tới Hải Dương', 'Ăn trưa/đi công việc', 'Về Hà Nội cuối chiều'],
       },
     ],
-    notes: ['Tuyến này tốt cho nhu cầu thuê xe theo ngày ngắn.', 'Có thể dùng làm điểm trung gian trong collection cao tốc/VETC.'],
+    notes: ['Nếu ghé Hải Dương trên đường đi Hải Phòng, hãy tính thêm thời gian vào thành phố.', 'Kiểm tra lối ra cao tốc gần nơi hẹn.'],
     faq: [
       {
         question: 'Đi Hải Dương có cần thuê xe 7 chỗ không?',
@@ -1059,7 +1059,7 @@ export const tripDestinations: TripDestination[] = [
         items: ['Nhận xe linh hoạt trong ngày', 'Đi Bắc Ninh theo điểm hẹn', 'Ăn uống/tham quan/công tác', 'Về Hà Nội trong ngày'],
       },
     ],
-    notes: ['Tuyến tốt để tư vấn xe điện hoặc xe 5 chỗ chi phí thấp.', 'Nếu đi lễ hội, cần hỏi kỹ điểm đỗ và giờ cấm đường tạm thời.'],
+    notes: ['Chọn một điểm gửi xe để đi bộ giữa các điểm gần nhau.', 'Nếu đi vào dịp lễ hội, kiểm tra nơi đỗ và đường tạm cấm trước khi khởi hành.'],
     faq: [
       {
         question: 'Bắc Ninh có phù hợp thuê xe tự lái theo ngày không?',

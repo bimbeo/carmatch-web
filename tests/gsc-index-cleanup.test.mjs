@@ -28,6 +28,6 @@ test('generates every configured planner route as static HTML', () => {
   );
   assert.match(
     generatorSource,
-    /renderReactTripFinderRoot\(rendererBundle\.renderer, routePath, vehicles\)/,
+    /renderReactTripFinderRoot\(rendererBundle\.renderer, routePath, vehicles, travelContent\)/,
   );
 });

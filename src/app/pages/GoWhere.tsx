@@ -223,7 +223,7 @@ function destinationCard(destination: TripDestination, index: number, source: st
           <div className="pl-2 sm:pl-3">
             <Wallet className="mb-2 h-4 w-4 text-brand-600" />
             <p className="font-black">{money(estimateMobility(destination))}</p>
-            <p className="text-xs text-slate-500">di chuyển</p>
+            <p className="text-xs text-slate-500">xăng và phí đường</p>
           </div>
         </div>
 
@@ -333,7 +333,7 @@ export default function GoWhere() {
                   Chọn điểm đi chơi quanh Hà Nội, tính luôn xe và chi phí.
                 </h1>
                 <p className="mt-5 max-w-2xl text-[15px] leading-7 text-slate-600 sm:text-lg sm:leading-8">
-                  Khám phá tuyến phù hợp theo số người, thời gian, đường đi và loại xe. Mỗi điểm đến đều có lịch trình, chi phí di chuyển, lưu ý lái xe và form hỏi xe nhanh.
+                  Chọn điểm đến theo số người và thời gian bạn có. Xem trước quãng đường, tiền xăng và phí đường bộ, rồi chọn ngày để tính tiền thuê xe.
                 </p>
 
                 <form onSubmit={submitDestinationSearch} className="mt-6 min-w-0 rounded-2xl border border-slate-200 bg-slate-50 p-2.5 sm:mt-7 sm:p-3">
@@ -422,7 +422,7 @@ export default function GoWhere() {
                     <div className="mt-4 grid grid-cols-3 divide-x divide-white/20 rounded-xl bg-white/10 py-3 text-xs sm:mt-5 sm:text-sm">
                       <div className="px-2 sm:px-3">
                         <Route className="mb-2 h-4 w-4 sm:h-5 sm:w-5" />
-                        <p className="font-black">{heroDestination ? heroDestination.distanceKm * 2 : 380} km</p>
+                        <p className="font-black">{heroDestination ? heroDestination.distanceKm * 2 : '—'} km</p>
                         <p className="mt-0.5 text-xs text-white/60">hai chiều</p>
                       </div>
                       <div className="px-2 sm:px-3">
@@ -432,8 +432,8 @@ export default function GoWhere() {
                       </div>
                       <div className="px-2 sm:px-3">
                         <Wallet className="mb-2 h-4 w-4 sm:h-5 sm:w-5" />
-                        <p className="font-black">{heroDestination ? money(estimateMobility(heroDestination)) : '1.1tr'}</p>
-                        <p className="mt-0.5 text-xs text-white/60">di chuyển</p>
+                        <p className="font-black">{heroDestination ? money(estimateMobility(heroDestination)) : '—'}</p>
+                        <p className="mt-0.5 text-xs text-white/60">xăng và phí đường</p>
                       </div>
                     </div>
                     {heroDestination ? (
@@ -455,8 +455,8 @@ export default function GoWhere() {
           <div className="mx-auto grid max-w-7xl md:grid-cols-3">
             {[
               ['Chọn tuyến', 'Xem nhanh quãng đường, thời gian, điểm dừng và mức độ phù hợp.', Compass],
-              ['Tính xe', 'Ước tính loại xe, chi phí xăng/sạc, phí đường và ngày thuê.', Car],
-              ['Gửi yêu cầu', 'Chuyển kế hoạch thành lead Zalo để Car Match kiểm tra xe thật.', ShieldCheck],
+              ['Tính chi phí', 'Chọn xe và ngày thuê để ước tính tổng tiền cho cả nhóm.', Car],
+              ['Gửi yêu cầu', 'Gửi lịch qua Zalo để Car Match kiểm tra xe trống và báo giá.', ShieldCheck],
             ].map(([title, desc, Icon], index) => (
               <div
                 key={title as string}
@@ -798,7 +798,7 @@ export default function GoWhere() {
               <div className="rounded-2xl border border-dashed border-slate-200 bg-slate-50 p-8 text-center">
                 <Sparkles className="mx-auto h-8 w-8 text-brand-600" />
                 <h3 className="mt-3 text-xl font-black">Chưa có điểm đến phù hợp</h3>
-                <p className="mt-2 text-slate-600">Bạn có thể dùng Trip Finder để Car Match gợi ý xe và lịch trình theo điểm đến riêng.</p>
+                <p className="mt-2 text-slate-600">Nhập điểm đến, ngày đi và số người để xem xe phù hợp.</p>
                 <Link
                   to="/lap-ke-hoach-chuyen-di#trip-form"
                   className="mt-5 inline-flex rounded-full bg-brand-600 px-5 py-3 font-black text-white"

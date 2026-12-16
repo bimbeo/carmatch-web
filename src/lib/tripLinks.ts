@@ -1,3 +1,5 @@
+import { isCivilDate, vietnamToday } from '../data/tetRentalDates.mjs';
+
 // Only these destinations have independent, canonical planner pages.
 // Other guides open the same form with a selected destination.
 const destinationTips = new Map([
@@ -24,4 +26,60 @@ export function tripPlannerLink(slug: string, options = new URLSearchParams()) {
   const query = new URLSearchParams(options);
   query.set('diem-den', slug);
   return tripPlannerPath(slug) + '?' + query + '#trip-form';
+}
+
+const driverDestinations = new Map([
+  ['ha-long', 'Hạ Long'],
+  ['ninh-binh', 'Ninh Bình'],
+  ['sapa', 'Sa Pa'],
+  ['hai-phong', 'Hải Phòng'],
+  ['bac-ninh', 'Bắc Ninh'],
+]);
+
+export type TripSchedule = { pickupDate: string; returnDate: string; travelers: number };
+
+export function provinceQuotePreset(search: URLSearchParams, today = vietnamToday()) {
+  const one = (key: string) => search.getAll(key).length === 1 ? search.get(key)! : '';
+  if (one('source') !== 'trip') return null;
+  const destination = driverDestinations.get(one('diem-den'));
+  if (!destination) return null;
+
+  const date = one('ngay-nhan');
+  const backDate = one('ngay-tra');
+  const count = one('so-nguoi');
+  if (!date && !backDate && !count) return { destination };
+  if (!isCivilDate(date) || !isCivilDate(backDate) || date < today || backDate < date || !/^[1-7]$/.test(count)) {
+    return null;
+  }
+  return { destination, date, backDate, count };
+}
+
+export function travelQuoteLinks(slug: string, schedule?: TripSchedule) {
+  const links: { label: string; href: string; service: string }[] = [];
+  if (driverDestinations.has(slug)) {
+    const query = new URLSearchParams({ source: 'trip', 'diem-den': slug });
+    if (schedule) {
+      const dated = new URLSearchParams(query);
+      dated.set('ngay-nhan', schedule.pickupDate);
+      dated.set('ngay-tra', schedule.returnDate);
+      dated.set('so-nguoi', String(schedule.travelers));
+      if (provinceQuotePreset(dated)) dated.forEach((value, key) => query.set(key, value));
+    }
+    links.push({
+      label: 'Hỏi giá xe có tài xế',
+      href: '/xe-co-tai-xe-ha-noi-di-tinh?' + query + '#dat-xe',
+      service: 'province',
+    });
+  }
+  if (slug === 'noi-bai') {
+    links.push({ label: 'Xe Nội Bài ↔ Hà Nội', href: '/xe-san-bay-noi-bai#dat-xe', service: 'airport' });
+    links.push({ label: 'Nhận xe tự lái ở Nội Bài', href: '/blog/nhan-xe-tu-lai-noi-bai-tra-trong-ha-noi', service: 'pickup' });
+  }
+  if (slug === 'ha-long' || slug === 'noi-bai') {
+    links.push({ label: 'Xe Nội Bài ↔ Hạ Long', href: '/xe-noi-bai-ha-long#dat-xe', service: 'airport_halong' });
+  }
+  if (slug === 'ninh-binh' || slug === 'noi-bai') {
+    links.push({ label: 'Xe Nội Bài ↔ Ninh Bình', href: '/xe-noi-bai-ninh-binh#dat-xe', service: 'airport_ninhbinh' });
+  }
+  return links;
 }

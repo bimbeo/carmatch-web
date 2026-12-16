@@ -32,6 +32,7 @@ export default function GoWhereCollection() {
   const { slug } = useParams();
   const [search] = useSearchParams();
   const isSevenSeat = slug === 'xe-7-cho-di-tinh';
+  const dayTrip = slug === 'di-trong-ngay';
   const schedule = new URLSearchParams();
   for (const key of ['from', 'to', 'pickupHour', 'returnHour', 'hub', 'direction', 'point', 'promo']) {
     const value = search.get(key);
@@ -64,6 +65,9 @@ export default function GoWhereCollection() {
     .map((destinationSlug) => allDestinations.find((destination) => destination.slug === destinationSlug))
     .filter(Boolean) as TripDestination[];
   const heroDestination = destinations[0];
+  const planner = dayTrip && heroDestination
+    ? tripPlannerLink(heroDestination.slug, new URLSearchParams({ 'thoi-gian': 'day' }))
+    : '/lap-ke-hoach-chuyen-di#trip-form';
   const otherCollections = collections.filter((item) => item.slug !== collection.slug).slice(0, 4);
   const shortestDistance = destinations.length ? Math.min(...destinations.map((item) => item.distanceKm)) : 0;
   const longestDistance = destinations.length ? Math.max(...destinations.map((item) => item.distanceKm)) : 0;
@@ -105,17 +109,19 @@ export default function GoWhereCollection() {
                 <div className="pl-2 sm:pl-3">
                   <Wallet className="mb-2 h-4 w-4 text-brand-600 sm:h-5 sm:w-5" />
                   <p className="text-[15px] font-black sm:text-base">Từ {money(lowestMobility)}</p>
-                  <p className="text-xs text-slate-500">{isSevenSeat ? 'xăng và phí đường hai chiều' : 'di chuyển'}</p>
+                  <p className="text-xs text-slate-500">xăng và phí đường hai chiều</p>
                 </div>
               </div>
 
               <div className="mt-7 flex flex-col gap-3 sm:mt-8 sm:flex-row sm:flex-wrap">
                 <Link
-                  to={isSevenSeat ? prices : '/lap-ke-hoach-chuyen-di#trip-form'}
+                  to={isSevenSeat ? prices : planner}
                   onClick={() => trackCollection('go_where_collection_cta_click', { collection: collection.slug, cta: isSevenSeat ? 'seven_seat_rates' : 'hero_trip_finder' })}
                   className="inline-flex items-center justify-center rounded-full bg-brand-600 px-5 py-3 text-sm font-black text-white transition hover:bg-brand-700 sm:px-6 sm:text-base"
                 >
-                  {isSevenSeat ? 'So giá xe theo lịch' : collection.ctaLabel} <ArrowRight className="ml-2 h-5 w-5" />
+                  {isSevenSeat ? 'So giá xe theo lịch'
+                    : dayTrip && heroDestination && collection.ctaLabel === 'Tính chi phí trong ngày'
+                      ? `Tính chuyến đi ${heroDestination.name}` : collection.ctaLabel} <ArrowRight className="ml-2 h-5 w-5" />
                 </Link>
                 {isSevenSeat ? (
                   <a
@@ -152,7 +158,7 @@ export default function GoWhereCollection() {
                       <div className="px-2 sm:px-3">
                         <Wallet className="mb-2 h-4 w-4 sm:h-5 sm:w-5" />
                         <p className="font-black">{money(estimateMobility(heroDestination))}</p>
-                        <p className="mt-0.5 text-xs text-white/60">{isSevenSeat ? 'xăng và phí đường' : 'di chuyển'}</p>
+                        <p className="mt-0.5 text-xs text-white/60">xăng và phí đường</p>
                       </div>
                       <div className="px-2 sm:px-3">
                         <CalendarDays className="mb-2 h-4 w-4 sm:h-5 sm:w-5" />
@@ -194,11 +200,15 @@ export default function GoWhereCollection() {
               </div>
             </div>
           ) : <div className="mx-auto grid max-w-7xl md:grid-cols-3">
-            {[
+            {(dayTrip ? [
+              ['Chốt giờ về trước', 'Nếu có 6 giờ, trừ 2 giờ đi và về cùng 1 giờ ăn, bạn còn 3 giờ để tham quan.', Compass],
+              ['Tính thêm tiền gửi xe', 'Cộng vé vào cửa, tiền đỗ xe và chi phí đi từ bãi xe đến điểm tham quan.', Wallet],
+              ['Chọn điểm dừng', 'Nếu đi cùng trẻ nhỏ hoặc ông bà, ưu tiên một điểm chính và dành thời gian nghỉ trước khi về.', ShieldCheck],
+            ] : [
               ['Đã lọc đúng nhu cầu', `${destinations.length} tuyến trong chủ đề này, không cần xem lại toàn bộ danh sách.`, Compass],
               ['Có chi phí để so sánh', 'Mỗi tuyến đều hiển thị quãng đường, thời gian và chi phí di chuyển ước tính.', Wallet],
-              ['Có xe phù hợp', 'Mở từng guide để xem loại xe, lưu ý đường đi, chỗ đỗ và lịch trình.', ShieldCheck],
-            ].map(([title, description, Icon], index) => (
+              ['Có xe phù hợp', 'Xem từng điểm đến để chọn xe, tìm chỗ đỗ và sắp xếp lịch trình.', ShieldCheck],
+            ]).map(([title, description, Icon], index) => (
               <div key={title as string} className={`flex gap-4 px-5 py-6 sm:px-6 lg:px-8 ${index > 0 ? 'border-t border-slate-200 md:border-l md:border-t-0' : ''}`}>
                 <Icon className="h-6 w-6 shrink-0 text-brand-600" />
                 <div>
@@ -219,7 +229,7 @@ export default function GoWhereCollection() {
               <p className="mt-3 max-w-2xl text-sm leading-6 text-slate-600">{isSevenSeat ? 'Chi phí ước tính cho hai chiều, chưa gồm tiền thuê xe. Nếu thuê xe có tài xế, hãy hỏi rõ các phí đã gồm trong báo giá.' : 'So quãng đường, thời gian và chi phí trước khi chọn xe.'}</p>
             </div>
             <Link
-              to="/lap-ke-hoach-chuyen-di#trip-form"
+              to={planner}
               onClick={() => trackCollection('go_where_collection_cta_click', { collection: collection.slug, cta: 'top_trip_finder' })}
               className="inline-flex items-center justify-center rounded-full bg-slate-950 px-5 py-3 text-sm font-black text-white transition hover:bg-brand-700 sm:text-base"
             >
@@ -265,7 +275,7 @@ export default function GoWhereCollection() {
                       <div className="pl-2 sm:pl-3">
                         <Wallet className="mb-2 h-4 w-4 text-brand-600" />
                         <p className="font-black">{money(estimateMobility(destination))}</p>
-                        <p className="text-xs text-slate-500">{isSevenSeat ? 'xăng và phí đường' : 'di chuyển'}</p>
+                        <p className="text-xs text-slate-500">xăng và phí đường</p>
                       </div>
                     </div>
 
@@ -280,10 +290,10 @@ export default function GoWhereCollection() {
                         onClick={() => trackCollection('go_where_collection_card_click', { collection: collection.slug, destination: destination.slug, action: 'view_guide' })}
                         className="flex-1 rounded-full bg-slate-950 px-4 py-3 text-center text-sm font-black text-white transition hover:bg-brand-700"
                       >
-                        Xem guide
+                        Xem lộ trình
                       </Link>
                       <Link
-                        to={tripPlannerLink(destination.slug)}
+                        to={tripPlannerLink(destination.slug, dayTrip ? new URLSearchParams({ 'thoi-gian': 'day' }) : undefined)}
                         onClick={() => trackCollection('go_where_collection_card_click', { collection: collection.slug, destination: destination.slug, action: 'calculate_cost' })}
                         className="flex-1 rounded-full border border-slate-200 px-4 py-3 text-center text-sm font-black text-slate-900 transition hover:border-brand-200 hover:text-brand-700"
                       >

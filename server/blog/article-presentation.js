@@ -198,6 +198,8 @@ export function renderPriceGuideSchedule(post) {
 
 const checklist = ['/tai-lieu/checklist-nhan-tra-xe-tu-lai', 'Mở checklist nhận và trả xe hoặc tải PDF'];
 const relatedGuides = new Map([
+  ['chi-phi-thue-xe-tu-lai-di-cat-ba', ['/lap-ke-hoach-chuyen-di/cat-ba', 'Tính thêm tiền ăn ở cho chuyến Cát Bà']],
+  ['di-thung-nai-bang-o-to-tu-lai', ['/lap-ke-hoach-chuyen-di/hoa-binh', 'Dự toán chuyến Hòa Bình trước khi cộng chặng ra bến Thung Nai']],
   ['thue-xe-co-tai-xe-tinh-gia-the-nao', ['/blog/tu-thue-xe-tu-lai-hay-thue-nguoi-lai-xe-ca-nhan', 'Đã có xe riêng? Hỏi tài xế lái hộ']],
   ['dat-xe-ma-mau-da-chon-khong-con', ['/cong-cu/tim-xe-tu-lai-tuong-tu', 'Xem xe khác phù hợp với số người và lịch thuê']],
   ['xe-thay-the-khi-bao-duong-xu-ly-the-nao', ['/blog/gara-can-xe-thay-the-cho-khach', 'Mẫu hỏi xe thay thế cho cố vấn dịch vụ gara']],

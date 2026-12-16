@@ -1,3 +1,4 @@
+import { publicDestination, publicCollection } from '@/data/publicTravel';
 import { createClient } from '@supabase/supabase-js';
 import { travelCollections as fallbackCollections, type TravelCollection } from '@/data/travelCollections';
 import { tripDestinations as fallbackDestinations, type TripDestination } from '@/data/tripDestinations';
@@ -219,8 +220,8 @@ export async function fetchTravelContent(): Promise<TravelContentState> {
     const supabaseCollections = collectionRows.map((row) => mapCollection(row, slugsByCollection.get(row.id) || []));
 
     return {
-      destinations: mergeBySlug(supabaseDestinations, fallbackDestinations),
-      collections: mergeBySlug(supabaseCollections, fallbackCollections),
+      destinations: mergeBySlug(supabaseDestinations, fallbackDestinations).map(publicDestination),
+      collections: mergeBySlug(supabaseCollections, fallbackCollections).map(publicCollection),
       source: 'supabase',
     };
   } catch (error) {

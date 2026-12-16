@@ -1,6 +1,7 @@
 import { useRef, useEffect, useState, type FormEvent } from 'react';
 import { ArrowRight, CheckCircle2 } from 'lucide-react';
 import { SITE_PHONE, SITE_PHONE_HREF, SITE_ZALO_URL } from '@/data/siteContact';
+import { provinceQuotePreset } from '@/lib/tripLinks';
 import { trackEvent } from '@/lib/analytics';
 import { dayDriverSchedule } from '@/lib/driverQuote';
 import {
@@ -38,7 +39,7 @@ const options = {
   event: ['Địa điểm tổ chức', 'Tên hội trường, sảnh đón', 'Số khách từng điểm, giờ tan và nhu cầu đón về'],
 };
 
-function PassengerFields({ terminal, second = false }: { terminal?: string; second?: boolean }) {
+function PassengerFields({ terminal, second = false, count }: { terminal?: string; second?: boolean; count?: string }) {
   return (
     <div className={pair}>
       <label>
@@ -48,6 +49,7 @@ function PassengerFields({ terminal, second = false }: { terminal?: string; seco
           type="number"
           inputMode="numeric"
           name={second ? 'nextPassengers' : 'passengers'}
+          defaultValue={count}
           required
           min={1}
           max={999}
@@ -72,6 +74,7 @@ function PassengerFields({ terminal, second = false }: { terminal?: string; seco
 }
 
 export function DriverPlanQuote({ kind }: { kind: Plan }) {
+  const [preset, setPreset] = useState<ReturnType<typeof provinceQuotePreset>>(null);
   const [date, setDate] = useState('');
   const [start, setStart] = useState('');
   const [end, setEnd] = useState('');
@@ -91,6 +94,17 @@ export function DriverPlanQuote({ kind }: { kind: Plan }) {
   const [first, setFirst] = useState('T1');
   const [nextDate, setNextDate] = useState('');
   const second = first === 'T1' ? 'T2' : 'T1';
+
+  useEffect(() => {
+    if (kind !== 'province') return;
+    const trip = provinceQuotePreset(new URLSearchParams(window.location.search));
+    if (!trip) return;
+    setPreset(trip);
+    if (trip.date) {
+      setDate(trip.date);
+      setMode(tripModes[1]);
+    }
+  }, [kind]);
 
   useEffect(() => {
     if (!moved.current) return;
@@ -326,6 +340,7 @@ export function DriverPlanQuote({ kind }: { kind: Plan }) {
                         <input
                           type="date"
                           name="backDate"
+                          defaultValue={preset?.backDate}
                           className={inputStyle}
                           min={date || today}
                           required
@@ -367,6 +382,7 @@ export function DriverPlanQuote({ kind }: { kind: Plan }) {
                 <input
                   className={inputStyle}
                   name="destination"
+                  defaultValue={preset?.destination}
                   maxLength={160}
                   required
                   placeholder={dropHint}
@@ -389,7 +405,7 @@ export function DriverPlanQuote({ kind }: { kind: Plan }) {
                   />
                 </label>
               )}
-              {!mustSplit && <PassengerFields />}
+              {!mustSplit && <PassengerFields count={preset?.count} />}
               {(group || event) && (
                 <label>
                   Phương án muốn hỏi giá
