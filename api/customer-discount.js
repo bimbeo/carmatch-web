@@ -344,6 +344,19 @@ export default async function handler(req, res) {
 
   if (req.method === 'OPTIONS') return isPreflightAllowed(req) ? res.status(204).end() : res.status(403).end();
 
+  if (req.method === 'GET' && Object.hasOwn(req.query || {}, 'account07')) {
+    res.setHeader('Cache-Control', 'private, no-store');
+    if (!isPreflightAllowed(req)) return res.status(403).end();
+    if (!rateLimit(req, res, { id: 'account07', windowMs: 60000, max: 90 })) return;
+    try {
+      const { account07 } = await import('./_account07.js');
+      const result = await account07(createServiceClient, bearerToken(req), req.query);
+      return res.status(result.status).json(result.body);
+    } catch {
+      return res.status(503).json({ enabled: false });
+    }
+  }
+
   if (req.method === 'POST') {
     const action = (req.body || {}).action;
     if (CUSTOMER_ACCOUNT_ACTIONS.has(action)) {

@@ -77,7 +77,7 @@ export function useSEO({ title, description, canonical, ogImage, ogImageAlt, ogI
     setMeta('description', normalizedDescription);
     setMeta(
       'robots',
-      noIndex
+      noIndex && canonicalUrl === BASE_URL + '/tai-khoan' ? 'noindex, nofollow' : noIndex
         ? 'noindex, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1'
         : 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1',
     );

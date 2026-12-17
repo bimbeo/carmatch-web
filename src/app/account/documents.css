@@ -1,0 +1,205 @@
+.cm-portal .documents,
+.cm-portal .doc-form {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.cm-portal :is(.documents, .doc-form) .notice {
+  font-size: 12px;
+  align-items: center;
+  padding: 14px 16px;
+  line-height: 1.6;
+}
+.cm-portal .doc-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 15px;
+}
+.cm-portal .doc-card {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 20px;
+}
+.cm-portal .doc-top {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.cm-portal .doc-icon {
+  width: 43px;
+  height: 43px;
+  border-radius: 13px;
+  background: var(--navy-50);
+  color: var(--navy);
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+.cm-portal .doc-top h2 {
+  font-size: 14px;
+  letter-spacing: -0.02em;
+}
+.cm-portal .doc-top p {
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 3px;
+}
+.cm-portal .doc-top .badge {
+  margin-left: auto;
+}
+.cm-portal .doc-info {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 20px;
+  color: var(--muted);
+  font-size: 11px;
+  padding-bottom: 15px;
+  border-bottom: 1px solid var(--line);
+  margin-top: auto;
+}
+.cm-portal .doc-info strong {
+  margin-left: 4px;
+  color: #48536a;
+}
+.cm-portal .doc-actions {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex-wrap: wrap;
+}
+.cm-portal .doc-actions .btn {
+  min-width: 96px;
+  min-height: 38px;
+}
+.cm-portal .doc-form .doc-actions {
+  justify-content: flex-end;
+}
+.cm-portal .doc-privacy .section-title {
+  margin-bottom: 0;
+  color: var(--navy);
+}
+.cm-portal .doc-privacy .activity-row strong {
+  font-size: 12px;
+}
+.cm-portal .doc-privacy .activity-row small {
+  font-size: 11px;
+  line-height: 1.65;
+}
+.cm-portal .doc-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+}
+.cm-portal .badge-danger,
+.cm-portal .doc-error {
+  background: #fff1f0;
+  color: #a5251e;
+  border: 1px solid #fedbd7;
+}
+.cm-portal .doc-picker,
+.cm-portal .doc-preview {
+  display: grid;
+  gap: 8px;
+  justify-items: center;
+  width: 100%;
+  background: #f7f8fc;
+  border-radius: 15px;
+  text-align: center;
+  color: var(--navy);
+}
+.cm-portal .doc-picker {
+  border: 1.5px dashed #b8c2dd;
+  padding: 24px 12px;
+  font-size: 13px;
+}
+.cm-portal .doc-picker:hover {
+  border-color: var(--navy);
+  background: var(--navy-50);
+}
+.cm-portal .doc-picker span {
+  color: #596583;
+  font-size: 11px;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.cm-portal .doc-preview {
+  padding: 16px;
+  font-size: 13px;
+}
+.cm-portal .doc-preview img {
+  max-width: 100%;
+  max-height: 39dvh;
+  object-fit: contain;
+  border-radius: 10px;
+}
+@media (min-width: 851px) and (max-width: 1070px) {
+  .cm-portal .doc-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 760px) {
+  .cm-portal .doc-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+  .cm-portal .doc-card {
+    padding: 16px;
+    gap: 13px;
+  }
+  .cm-portal .doc-actions .btn {
+    flex: 1;
+    min-height: 43px;
+  }
+  .cm-portal .doc-top {
+    gap: 9px;
+  }
+  .cm-portal .doc-top h2 {
+    font-size: 13px;
+  }
+  .cm-portal .doc-top .badge {
+    font-size: 10px;
+    gap: 4px;
+    padding: 5px 7px;
+  }
+  .cm-portal .doc-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: 11px;
+  }
+  .cm-portal .doc-info {
+    padding-bottom: 12px;
+    gap: 5px 12px;
+  }
+  .cm-portal .doc-foot .text-link {
+    font-size: 10px;
+  }
+  .cm-portal .doc-privacy {
+    padding: 16px;
+  }
+  .cm-portal .doc-form .doc-actions .btn {
+    font-size: 12px;
+    padding-inline: 10px;
+  }
+  .cm-portal .doc-form .doc-actions .btn-primary {
+    flex: 2;
+  }
+}
+@media (max-width: 380px) {
+  .cm-portal .doc-card {
+    padding: 14px;
+  }
+  .cm-portal .doc-top h2 {
+    font-size: 12px;
+  }
+  .cm-portal .doc-top .badge {
+    font-size: 9px;
+  }
+  .cm-portal .doc-info {
+    font-size: 10px;
+  }
+}

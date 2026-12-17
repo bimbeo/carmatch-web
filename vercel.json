@@ -485,7 +485,11 @@
     },
     { "src": "/hop-tac/?", "dest": "/hop-tac/index.html" },
     { "src": "/hop-tac-chu-xe-cho-thue-tet/?", "dest": "/hop-tac-chu-xe-cho-thue-tet/index.html" },
-    { "src": "/tai-khoan/?", "dest": "/tai-khoan/index.html" },
+    {
+      "src": "/tai-khoan(?:/index.html|/)?",
+      "headers": { "Cache-Control": "private, no-store", "X-Robots-Tag": "noindex, nofollow" },
+      "dest": "/tai-khoan/index.html"
+    },
     { "src": "/chao-ban/?", "dest": "/chao-ban/index.html" },
     { "handle": "filesystem" },
     { "src": "/api/(.*)", "dest": "/api/$1" },
