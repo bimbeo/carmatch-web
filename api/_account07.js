@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { rewards, wallet } from './_account07-benefits.js';
 import { isAllowedPublicVehicleImageUrl, resolveVehicleImageSource } from './vehicles.js';
 const groups = {
@@ -93,6 +94,25 @@ async function trips(db, account, group, page = 0, size = pageSize) {
 
 // Private, server-only allowlist. An empty list performs no Auth or database calls.
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+// A bare UUID requires the CRM email. A UUID:SHA256 pair also pins the
+// approved customer, Google email and phone when the CRM email is blank.
+function pilotMembers(raw) {
+  const members = new Map();
+  for (const entry of raw.split(',')) {
+    if (!entry.trim()) continue;
+    const [actor, binding, ...extra] = entry.trim().split(':');
+    if (
+      !uuid.test(actor) ||
+      members.has(actor) ||
+      extra.length ||
+      (binding !== undefined && !/^[0-9a-f]{64}$/.test(binding))
+    )
+      return new Map();
+    members.set(actor, binding ?? null);
+  }
+  return members;
+}
+
 async function resolveOwner(db, token, ids) {
   const { data, error } = await db.auth.getUser(token);
   const user = data?.user;
@@ -113,6 +133,13 @@ async function resolveOwner(db, token, ids) {
   const id = user.app_metadata?.customer_id;
   const phone = normalize(user.app_metadata?.customer_phone);
   if (!uuid.test(id) || !/^0[35789]\d{8}$/.test(phone)) return;
+  const email = user.email.trim().toLowerCase();
+  if (!email) return;
+  const binding = ids.get(user.id);
+  if (binding) {
+    const actual = createHash('sha256').update(['cm07-v1', user.id, id, email, phone].join('|')).digest('hex');
+    if (actual !== binding) return;
+  }
   const org = await read(db.from('companies').select('id').eq('code', 'carmatch').single());
   const customer = await read(
     db
@@ -123,9 +150,10 @@ async function resolveOwner(db, token, ids) {
       .eq('status', 'active')
       .maybeSingle(),
   );
+  const crmEmail = customer?.email?.trim().toLowerCase();
   if (
     !customer ||
-    customer.email?.trim().toLowerCase() !== user.email.trim().toLowerCase() ||
+    (crmEmail ? crmEmail !== email : !binding) ||
     normalize(customer.normalized_phone) !== phone ||
     normalize(customer.phone) !== phone
   )
@@ -151,12 +179,7 @@ export async function account07(createClient, token, query) {
   const ok = (body) => ({ status: 200, body });
   const disabled = action === 'pilot' ? ok({ enabled: false }) : { status: 403, body: { enabled: false } };
   const invalid = { status: 400, body: { enabled: false } };
-  const ids = new Set(
-    (process.env.CM_ACCOUNT_07_PILOT || '')
-      .split(',')
-      .map((v) => v.trim())
-      .filter((v) => uuid.test(v)),
-  );
+  const ids = pilotMembers(process.env.CM_ACCOUNT_07_PILOT || '');
   const allowed = {
     pilot: [],
     dashboard: [],

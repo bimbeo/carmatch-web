@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {account07} from '../api/_account07.js';
@@ -66,4 +67,40 @@ test('matched pilot can read own trips and document metadata, never file URLs',a
  const result=await account07(fake(),'session',{account07:'documents'})
  assert.equal(result.body.documents[0].state,'approved')
  assert.doesNotMatch(JSON.stringify(result),/never-expose/)
+})
+
+const missingEmail = {...profile,email:null};
+const binding = createHash('sha256').update(['cm07-v1',actor,customer,email,phone].join('|')).digest('hex');
+const pinned = actor + ':' + binding;
+test('an empty CRM email requires the verified Google pilot and its exact server-side binding',async t=>{
+ env(t)
+ const pilot = async db => (await account07(db,'session',{account07:'pilot'})).body.enabled
+ assert.equal(await pilot(fake(user,missingEmail)), false)
+ process.env.CM_ACCOUNT_07_PILOT=pinned
+ assert.equal(await pilot(fake(user,missingEmail)), true)
+ assert.equal(await pilot(fake()), true)
+ assert.equal(await pilot(fake({...user,id:customer},missingEmail)), false)
+ assert.equal(await pilot(fake({...user,email_confirmed_at:null},missingEmail)), false)
+ assert.equal(await pilot(fake({...user,identities:[]},missingEmail)), false)
+ assert.equal(await pilot(fake(user,{...profile,email:'other@example.test'})), false)
+ assert.equal(await pilot(fake(user,missingEmail,[{auth_user_id:customer,company_id:'org',customer_id:customer}])), false)
+ assert.deepEqual((await account07(fake(user,missingEmail),'session',{account07:'list'})).body.trips,[])
+})
+test('binding cannot be reused after remapping customer, phone or Google address even if CRM matches',async t=>{
+ env(t,pinned)
+ const changed='another@example.test'
+ const nextPhone='0900000102'
+ for (const db of [
+   fake({...user,app_metadata:{...user.app_metadata,customer_id:actor}}),
+   fake({...user,app_metadata:{...user.app_metadata,customer_phone:nextPhone}},{...profile,phone:nextPhone,normalized_phone:nextPhone}),
+   fake({...user,email:changed,identities:[{provider:'google',identity_data:{email:changed,email_verified:true}}]},{...profile,email:changed}),
+   fake({...user,id:customer},missingEmail),
+ ]) assert.equal((await account07(db,'session',{account07:'documents'})).status,403)
+})
+test('malformed or duplicate pilot entries never downgrade a binding to ordinary access',async t=>{
+ env(t)
+ for(const entry of [actor+':',actor+':abc',pinned+':extra',pinned+','+actor,actor+','+pinned,actor+':bad,'+actor]){
+   process.env.CM_ACCOUNT_07_PILOT=entry
+   assert.equal((await account07(none,'session',{account07:'dashboard'})).status,403)
+ }
 })
