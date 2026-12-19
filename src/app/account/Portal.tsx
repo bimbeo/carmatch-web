@@ -4,7 +4,6 @@ import type { Session } from '@supabase/supabase-js';
 import {
   ArrowRight,
   CarFront,
-  ChevronRight,
   Coins,
   FileText,
   Gift,
@@ -18,18 +17,21 @@ import {
 import { AIRPORT_PATH } from '@/data/airportTransfer.mjs';
 import { SITE_ZALO_URL } from '@/data/siteContact';
 import { useSEO } from '@/hooks/useSEO';
-import { supabase } from '@/lib/supabase';
-import { Help, Book, Modal, Support, Wait, useLoad, type Dashboard, type Trip } from './common';
-import { Logout, Profile, Avatar, Referrals, Feedback } from './Member';
+
+import { AccountData, Book, Modal, Support, Wait, useLoad, type Dashboard, type Trip } from './common';
+import { Logout, Profile, Avatar } from './Member';
+import { Referrals } from './Referrals';
+import { Feedback } from './Feedback';
 import { Highlights, TripDetail, Trips } from './Trips';
 import './portal.css';
 import { Wallet, Rewards } from './Benefits';
 import { Documents, DocumentProgress } from './Documents';
+import './refinement.css';
 
 const pages = {
   home: ['Tổng quan', Home, 'Theo dõi chuyến đi và quyền lợi thành viên Car Match.'],
   trips: ['Chuyến đi', CarFront, 'Xem lịch nhận xe, trạng thái xác nhận và lịch sử thuê xe.'],
-  docs: ['Giấy tờ', FileText, 'Chỉ bổ sung giấy tờ khi cần xác minh cho chuyến thuê.'],
+  docs: ['Giấy tờ', FileText, 'Xem, tải lên hoặc thay thế ảnh giấy tờ của bạn.'],
   offers: ['Ưu đãi', Gift, 'Chọn voucher cho chuyến thuê xe tự lái tiếp theo.'],
   points: ['Điểm thưởng', Coins, 'Theo dõi số dư và các giao dịch điểm của bạn.'],
   referral: ['Giới thiệu bạn bè', UserPlus, 'Mời bạn bè thuê xe và theo dõi từng lượt giới thiệu.'],
@@ -37,6 +39,12 @@ const pages = {
   profile: ['Hồ sơ cá nhân', UserRound, 'Cập nhật thông tin liên hệ và quản lý đăng nhập.'],
 } as const;
 type View = keyof typeof pages;
+const headings: Partial<Record<View, string>> = {
+  referral: 'Quyền lợi của bạn',
+  help: 'Hỗ trợ của bạn',
+  profile: 'Cài đặt của bạn',
+  points: 'Car Match Rewards',
+};
 const aliases = new Map<string, View>([
   ['bookings', 'trips'],
   ['documents', 'docs'],
@@ -62,14 +70,11 @@ function Overview({ data, go, open }: { data: Dashboard; go: (v: View) => void; 
     <>
       <section className="hero-card">
         <div className="hero-copy">
-          <div className="eyebrow">Tài khoản khách hàng Car Match</div>
-          <h2>
-            {data.total
-              ? 'Chào ' +
-                (data.name === 'Khách Car Match' ? 'bạn' : data.name) +
-                ', sẵn sàng cho chuyến đi tiếp theo?'
-              : 'Không cần sở hữu xe — vẫn luôn có xe dùng.'}
-          </h2>
+          <div className="eyebrow">Car Match · Tài khoản của bạn</div>
+          <h1>
+            Xin chào,{' '}
+            {data.name === 'Khách Car Match' ? 'bạn' : data.name.trim().split(/\s+/).slice(-2).join(' ')}!
+          </h1>
           <p role="status">
             {data.current?.status === 'pending_deposit'
               ? 'Chuyến đi đang chờ đặt cọc. Xem chi tiết hoặc nhắn Car Match để được hỗ trợ.'
@@ -77,12 +82,14 @@ function Overview({ data, go, open }: { data: Dashboard; go: (v: View) => void; 
                 ? 'Sắp đến giờ trả xe. Hãy kiểm tra lại thời gian và điểm trả xe.'
                 : data.current?.status === 'pickup_due'
                   ? 'Sắp đến giờ nhận xe. Hãy kiểm tra lại lịch hẹn và điểm nhận xe.'
-                  : 'Quản lý chuyến thuê, hồ sơ và quyền lợi thành viên tại một nơi.'}
+                  : data.current
+                    ? 'Xem lại lịch nhận và trả xe của bạn.'
+                    : 'Bạn chưa có lịch nhận xe sắp tới.'}
           </p>
           <div className="hero-actions">
             <Book />
             <button className="btn btn-outline" onClick={() => go('trips')}>
-              Xem chuyến đi <ArrowRight size={14} />
+              Lịch sử thuê xe <ArrowRight size={14} />
             </button>
           </div>
         </div>
@@ -95,7 +102,7 @@ function Overview({ data, go, open }: { data: Dashboard; go: (v: View) => void; 
           </span>
           <span>
             <strong className="stat-value">{String(data.total).padStart(2, '0')}</strong>
-            <span className="stat-label">Chuyến đã đặt</span>
+            <span className="stat-label">Đơn đặt xe</span>
           </span>
         </button>
         <button className="card stat-card" onClick={() => go('points')}>
@@ -128,33 +135,11 @@ function Overview({ data, go, open }: { data: Dashboard; go: (v: View) => void; 
       <div className="dashboard-grid">
         <Highlights data={data} open={open} all={() => go('trips')} />
         <div className="right-stack">
-          <section className="card member-card">
-            <div className="member-head">
-              <div className="eyebrow">Car Match Rewards</div>
-              <span className="badge badge-navy">Thành viên</span>
-            </div>
-            <div className="member-balance">
-              {data.points != null ? (
-                <>
-                  <strong>{data.points}</strong>
-                  <span>điểm</span>
-                </>
-              ) : (
-                <p>{data.pointsError ? 'Chưa tải được điểm thưởng' : 'Điểm thưởng chưa kích hoạt'}</p>
-              )}
-            </div>
-            <div className="member-bottom">
-              Quyền lợi thành viên
-              <button className="text-link" onClick={() => go('points')}>
-                Xem điểm thưởng <ArrowRight size={13} />
-              </button>
-            </div>
-          </section>
+          <DocumentProgress open={() => go('docs')} />
           <section className="card card-pad">
             <div className="section-title">
               <div>
                 <h2>Truy cập nhanh</h2>
-                <p>Các tiện ích dành cho bạn</p>
               </div>
             </div>
             <div className="quick-grid">
@@ -174,8 +159,6 @@ function Overview({ data, go, open }: { data: Dashboard; go: (v: View) => void; 
               })}
             </div>
           </section>
-          <DocumentProgress open={() => go('docs')} />
-          <Help />
         </div>
       </div>
     </>
@@ -184,7 +167,10 @@ function Overview({ data, go, open }: { data: Dashboard; go: (v: View) => void; 
 
 function Account({ session }: { session: Session }) {
   const [params, setParams] = useSearchParams();
-  const requested = params.get('tab') || 'home';
+  const requested = params.get('tab') || params.get('classic') || 'home';
+  useEffect(() => {
+    if (params.has('classic')) setParams({ tab: aliases.get(requested) ?? requested }, { replace: true });
+  }, [params, requested, setParams]);
   const tab = aliases.get(requested) ?? requested;
   const view: View = Object.prototype.hasOwnProperty.call(pages, tab) ? (tab as View) : 'home';
   const [more, showMore] = useState(false);
@@ -194,7 +180,12 @@ function Account({ session }: { session: Session }) {
     showMore(false);
     window.scrollTo(0, 0);
   }, [view]);
-  const { data, error, reload } = useLoad<Dashboard>('dashboard');
+  const { data: account, error, reload } = useLoad<Dashboard>('dashboard');
+  const displayName = session.user.user_metadata?.portal_name;
+  const data =
+    account && typeof displayName === 'string' && displayName.trim()
+      ? { ...account, name: displayName.trim() }
+      : account;
   const user = session.user;
   if (!data)
     return (
@@ -202,7 +193,7 @@ function Account({ session }: { session: Session }) {
         <Wait error={error} reload={reload} />
         {error && (
           <>
-            <a href="/tai-khoan?classic=bookings">Về trang tài khoản hiện tại</a>
+            <Support />
             <Logout />
           </>
         )}
@@ -283,78 +274,65 @@ function Account({ session }: { session: Session }) {
           </button>
           <nav aria-label="Tài khoản">{menu}</nav>
           <div className="side-help">
-            <span className="help-icon">
-              <MessageCircle size={16} />
-            </span>
-            <strong>Car Match luôn sẵn sàng hỗ trợ</strong>
-            <p>Cần xe gấp hoặc cần thay đổi chuyến đi?</p>
             <Support />
           </div>
         </aside>
         <main className="main">
-          <div className="topline">
-            <div className="crumb">
-              <button onClick={() => go('home')}>Tài khoản</button>
-              <ChevronRight size={13} />
-              <strong>{title}</strong>
-            </div>
-            <button className="scenario-note" onClick={() => go('profile')}>
-              {data.verified ? 'Đã xác minh SĐT' : 'Xem hồ sơ'}
-            </button>
-          </div>
-          <div className="page-head">
-            <div>
-              <div className="eyebrow">
-                {view === 'points'
-                  ? 'Car Match Rewards'
-                  : groups.find(([, keys]) => keys.includes(view))?.[0] + ' của bạn'}
+          {view !== 'home' && (
+            <div className="page-head">
+              <div>
+                {headings[view] && <div className="eyebrow">{headings[view]}</div>}
+                <h1>{view === 'docs' ? 'Giấy tờ của tôi' : view === 'offers' ? 'Ví ưu đãi' : title}</h1>
+                <p>{description}</p>
               </div>
-              <h1>{view === 'docs' ? 'Giấy tờ của tôi' : view === 'offers' ? 'Ví ưu đãi' : title}</h1>
-              <p>{description}</p>
+              {view === 'trips' && (
+                <span className="desktop-page-action">
+                  <Book />
+                </span>
+              )}
+              {view === 'profile' && params.has('invite') && (
+                <button className="text-link" onClick={() => go('referral')}>
+                  Trở lại lời mời <ArrowRight size={14} />
+                </button>
+              )}
+              {view === 'offers' && (
+                <button className="text-link" onClick={() => go('points')}>
+                  <Coins size={15} /> Xem điểm thưởng <ArrowRight size={14} />
+                </button>
+              )}
+              {view === 'points' && (
+                <button className="text-link" onClick={() => go('offers')}>
+                  <Ticket size={15} /> Ví ưu đãi <ArrowRight size={14} />
+                </button>
+              )}
             </div>
-            {view === 'trips' && <Book />}
-            {view === 'profile' && params.has('invite') && (
-              <button className="text-link" onClick={() => go('referral')}>
-                Trở lại lời mời <ArrowRight size={14} />
-              </button>
-            )}
-            {view === 'offers' && (
-              <button className="text-link" onClick={() => go('points')}>
-                <Coins size={15} /> Xem điểm thưởng <ArrowRight size={14} />
-              </button>
-            )}
-            {view === 'points' && (
-              <button className="text-link" onClick={() => go('offers')}>
-                <Ticket size={15} /> Ví ưu đãi <ArrowRight size={14} />
-              </button>
-            )}
-          </div>
+          )}
           {view === 'home' ? (
             <Overview {...{ data, go, open }} />
           ) : view === 'trips' ? (
             <>
               <Trips open={open} />
-              <a className="btn btn-light" href="/tai-khoan?classic=bookings">
-                Yêu cầu đặt xe, thanh toán và đánh giá
-              </a>
+              <button className="btn btn-light" onClick={() => go('help')}>
+                Đánh giá chuyến đi
+              </button>
             </>
           ) : view === 'docs' ? (
-            <Documents />
+            <Documents phone={data.phone} userId={user.id} />
           ) : view === 'offers' ? (
             <Wallet />
           ) : view === 'points' ? (
-            <>
-              <Rewards wallet={() => go('offers')} />
-              <a className="btn btn-light" href="/tai-khoan?classic=points">
-                Đổi điểm và xem mã đã đổi
-              </a>
-            </>
+            <Rewards phone={data.phone} wallet={() => go('offers')} />
           ) : view === 'profile' ? (
             <Profile {...{ data, user }} />
           ) : view === 'referral' ? (
-            <Referrals />
+            <Referrals phone={data.phone} wallet={() => go('offers')} />
           ) : (
-            <Feedback />
+            <Feedback
+              key={params.get('trip')}
+              target={params.get('trip')}
+              clear={() => go('help')}
+              account={data}
+            />
           )}
           <footer className="footer-note">Car Match · Xe của bạn — khi bạn cần.</footer>
         </main>
@@ -414,7 +392,9 @@ export default function Portal({ session }: { session: Session }) {
   });
   return (
     <div className="cm-portal">
-      <Account key={session.user.id} session={session} />
+      <AccountData key={session.user.id} userId={session.user.id}>
+        <Account session={session} />
+      </AccountData>
     </div>
   );
 }

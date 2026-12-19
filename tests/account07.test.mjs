@@ -104,3 +104,161 @@ test('malformed or duplicate pilot entries never downgrade a binding to ordinary
    assert.equal((await account07(none,'session',{account07:'dashboard'})).status,403)
  }
 })
+
+function records(table, rows, checks = () => {}) {
+ const client=fake(user,missingEmail)()
+ return ()=>({...client,from(name){
+  if(name!==table)return client.from(name)
+  const calls=[]
+  return new Proxy({}, {get:(_,method)=>method==='then'?resolve=>{
+    checks(calls)
+    resolve({data:rows,count:rows?.length})
+  }:function(...args){calls.push([method,...args]);return this}})
+ }})
+}
+test('private file lookup requires a live owned record inside the current Auth folder',async t=>{
+ env(t,pinned)
+ const input={account07:'document',id:customer}
+ const file='gplx-001.png'
+ const owned=actor+'/'+file
+ const db=(path,who=null)=>records('customer_documents',{file_url:path,uploaded_by_auth_user_id:who},calls=>{
+   assert.deepEqual(calls.filter(([key])=>key==='eq'||key==='is'),[
+    ['eq','company_id','org'],['eq','customer_id',customer],['eq','id',customer],['is','deleted_at',null]
+   ])
+ })
+ assert.deepEqual(await account07(db(owned),'session',input),{status:200,body:{file}})
+ for(const client of [db(owned,customer),db(customer+'/'+file),db(actor+'/../'+file),db(actor+'/x%2fy.jpg'),db('https://example.test/'+file),records('customer_documents',null),fake({...user,id:customer})]){
+  assert.equal((await account07(client,'session',input)).status,403)
+ }
+ assert.equal((await account07(none,'session',{...input,id:'bad'})).status,400)
+ assert.equal((await account07(none,'session',{...input,file:owned})).status,400)
+ assert.equal((await account07(none,'',input)).status,403)
+})
+test('history preserves CRM status, separates past reservations and includes 12 orders on page one',async t=>{
+ env(t,pinned)
+ const base={booking_vehicles:[],payment_requests:[],status:'confirmed',pickup_date:'2024-06-01'}
+ const rows=Array.from({length:12},(_,id)=>({...base,id}))
+ Object.assign(rows[1],{status:'cancelled'})
+ Object.assign(rows[2],{pickup_at:'2099-01-01T02:00:00Z'})
+ const result=await account07(records('bookings',rows,calls=>{
+   assert.deepEqual(calls.at(-1),['range',0,11])
+ }), 'session',{account07:'list'})
+ assert.equal(result.body.total,12)
+ assert.equal(result.body.trips[0].past,true)
+ assert.equal(result.body.trips[0].status,'confirmed')
+ assert.equal(result.body.trips[1].past,false)
+ assert.equal(result.body.trips[2].past,false)
+ for(const [group,cmp] of [['upcoming','gte'],['past','lt']]){
+   const today=new Date(Date.now()+7*3600000).toISOString().slice(0,10)
+   const db=records('bookings',[],calls=>{
+    assert.deepEqual(calls.find(([name])=>name==='or'),['or',`pickup_at.${cmp}.${today}T00:00:00+07:00,and(pickup_at.is.null,pickup_date.${cmp}.${today})`])
+   })
+   await account07(db,'session',{account07:'list',group})
+ }
+})
+
+test('history only links a public vehicle assigned within the customer company', async t => {
+ env(t, pinned)
+ const assignment = (id, published, company_id = 'org', assignment_status = 'assigned') => ({
+   company_id: 'org', assignment_status, created_at: '2026-01-01',
+   vehicles: { id, display_name: 'Fadil', company_id, published, external_refs: { coverImageUrl: 'https://example.test/private' } },
+ })
+ const rows = [assignment('car1', true), assignment('car2', false), assignment('car3', true, 'other'),
+   assignment('car4', true, 'org', 'cancelled')].map((car, id) => ({
+     id, booking_vehicles: [car], payment_requests: [], status: 'completed'
+   }))
+ const {body} = await account07(records('bookings', rows), 'session', {account07: 'list'})
+ assert.deepEqual(body.trips.map(t => t.vehicleId), ['car1', null, null, null])
+ assert.ok(body.trips.every(t => t.image === null))
+})
+
+test('feedback accepts only owned eligible bookings and filters reviews by verified phone',async t=>{
+ env(t,pinned)
+ const request={account07:'feedback',trip:customer}
+ for (const extra of [{trip:'invalid'},{page:'1'},{phone},{customer_id:customer},{group:'all'}]) {
+   assert.equal((await account07(none,'session',{...request,...extra})).status,400)
+ }
+ const ref='CRM-DEMO'
+ const bookings=records('bookings',[{id:customer,booking_code:ref,status:'confirmed',return_date:'2024-01-01',booking_vehicles:[],payment_requests:[]}],calls=>{
+   assert.deepEqual(calls.find(([op])=>op==='lt'),['lt','return_date',new Date().toISOString().slice(0,10)])
+   assert.deepEqual(calls.find(([op])=>op==='like'),['like','booking_code','CRM-%'])
+   assert.deepEqual(calls.filter(([op])=>op==='eq'||op==='in'),[
+     ['eq','company_id','org'],['eq','customer_id',customer],['eq','id',customer],['in','status',['completed','confirmed']]
+   ])
+ })()
+ const reviews=records('vehicle_reviews',[{booking_ref:ref,rating:4,comment:'Good'}],calls=>{
+   assert.deepEqual(calls.filter(([op])=>op==='in'),[
+     ['in','booking_ref',[ref]],['in','phone',[phone,'84'+phone.slice(1),'+84'+phone.slice(1)]]
+   ])
+ })()
+ const client=()=>({...bookings,from:table=>(table==='vehicle_reviews'?reviews:bookings).from(table)})
+ const result=await account07(client,'session',request)
+ assert.equal(result.body.privateReviews,false)
+ assert.equal(result.body.items[0].feedback.rating,4)
+ assert.equal(result.body.items[0].feedbackKey,customer)
+ assert.equal((await account07(records('bookings',[]),'session',request)).body.items.length,0)
+})
+
+test('11 past confirmed CRM trips can be reviewed without reclassifying the twelfth cancelled booking', async t=>{
+ env(t,pinned)
+ const base={status:'confirmed',return_date:'2025-11-10',booking_vehicles:[],payment_requests:[]}
+ const rows=Array.from({length:12},(_,i)=>({...base,id:String(i),booking_code:'CRM-'+i}))
+ rows[1].status='cancelled'
+ const {body}=await account07(records('bookings',rows),'session',{account07:'list'})
+ assert.equal(body.total,12)
+ assert.equal(body.trips.filter(row=>row.feedbackKey).length,11)
+ assert.equal(body.trips[0].status,'confirmed')
+ assert.equal(body.trips[1].feedbackKey,undefined)
+ const other=[
+   {status:'completed'}, {return_date:new Date().toISOString().slice(0,10)},
+   {return_date:null}, {return_date:'2099-02-03'}, {booking_code:null}, {booking_code:'OTHER'},
+   {status:'running'}, {status:'pending_deposit'}, {status:'rejected'}, {status:'draft'}
+ ].map((entry,i)=>({...base,id:String(i),booking_code:'CRM-'+i,...entry}))
+ const list=await account07(records('bookings',other),'session',{account07:'list'})
+ assert.deepEqual(list.body.trips.filter(row=>row.feedbackKey).map(row=>row.id),['0'])
+ await account07(records('bookings',[],calls=>{
+   assert.deepEqual(calls.find(([op])=>op==='in'),['in','status',['completed']])
+   assert.equal(calls.some(([op])=>op==='lt'),false)
+ }), 'session',{account07:'list',group:'completed'})
+})
+
+test('referral timeline includes only scoped returning leads without changing reward credit', async t => {
+  env(t)
+  const db = fake()()
+  const original = db.from
+  const calls = []
+  db.from = table => {
+    if (!['website_leads', 'referral_rewards'].includes(table)) return original(table)
+    const filters = {}
+    const query = {
+      select(fields) { this.fields = fields; return this },
+      eq(k,v) { filters[k] = v; return this },
+      is(k,v) { filters[k] = v; return this },
+      order(k,v) { this.orderBy = [k,v]; return this },
+      limit(n) { this.max = n; return this },
+      then(done) {
+        calls.push({table,filters})
+        if (table === 'website_leads') {
+          assert.equal(this.fields, 'created_at')
+          assert.equal(this.max, 20)
+          assert.deepEqual(this.orderBy, ['created_at',{ascending:false}])
+          return done({data:[{created_at:'2026-12-18T10:00:00Z',phone:'private'}]})
+        }
+        if (this.fields === 'reward_value') return done({data:[{reward_value:100000}]})
+        return done({data:Array.from({length:20},(_,i)=>({
+          status:i===0?'pending':'paid',created_at:'2026-12-18T'+(9-Math.floor(i/3)).toString().padStart(2,'0')+':00:00Z',
+        }))})
+      },
+    }
+    return query
+  }
+  const result = await account07(()=>db,'session',{account07:'referrals'})
+  assert.equal(result.body.credit,100000)
+  assert.equal(result.body.history.length,20)
+  assert.deepEqual(result.body.history[0],{status:'returning',created_at:'2026-12-18T10:00:00Z'})
+  assert.equal(result.body.history[1].status,'pending')
+  assert.deepEqual(calls.find(c=>c.table==='website_leads').filters,{
+    form_type:'booking','pricing_snapshot->>referrer_company_id':'org',
+    'pricing_snapshot->>referrer_customer_id':customer,'pricing_snapshot->>referral_status':'returning',
+  })
+})

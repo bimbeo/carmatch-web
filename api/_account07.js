@@ -1,8 +1,13 @@
 import { createHash } from 'node:crypto';
 import { rewards, wallet } from './_account07-benefits.js';
 import { isAllowedPublicVehicleImageUrl, resolveVehicleImageSource } from './vehicles.js';
+const scheduled = ['needs_review', 'pending_deposit', 'confirmed', 'assigned', 'pickup_due'];
+// Imported CRM rentals may remain confirmed. Match the UTC return-date cutoff
+// in api/reviews.js without changing the status filters used by rental history.
+const reviewStatuses = ['completed', 'confirmed'];
 const groups = {
-  upcoming: ['needs_review', 'pending_deposit', 'confirmed', 'assigned', 'pickup_due'],
+  upcoming: scheduled,
+  past: scheduled,
   active: ['running', 'return_due'],
   completed: ['completed'],
   cancelled: ['cancelled'],
@@ -10,12 +15,12 @@ const groups = {
 const fields = [
   'id,booking_code,status,pickup_at,return_at,pickup_date,return_date,requested_vehicle_text',
   'pickup_location_text,return_location_text,daily_rate',
-  'booking_vehicles(company_id,assignment_status,created_at,vehicles(company_id,display_name,published,external_refs))',
+  'booking_vehicles(company_id,assignment_status,created_at,vehicles(id,company_id,display_name,published,external_refs))',
   'quote:booking_quotes!bookings_quote_id_fkey(customer_id,company_id,total_amount,delivery_fee_amount,insurance_fee_amount,deposit_amount)',
   'payment_requests(company_id,customer_id,request_type,created_at,status,amount)',
   'booking_financial_settlements(company_id,customer_id,status,rental_total,adjustment_total,balance_due)',
 ].join(',');
-const pageSize = 8;
+const pageSize = 12;
 const normalize = (phone) => String(phone || '').replace(/^\+?84/, '0');
 async function read(query) {
   const { data, error } = await query;
@@ -23,7 +28,11 @@ async function read(query) {
   return data;
 }
 
-function toTrip(row, account) {
+function localDay(time) {
+  return new Date(time + 7 * 3600000).toISOString().slice(0, 10);
+}
+
+function toTrip(row, account, today, reviewBefore) {
   const { customer_id, company_id } = account;
   const newest = (a, b) => b.created_at.localeCompare(a.created_at);
   const cars = row.booking_vehicles
@@ -54,8 +63,22 @@ function toTrip(row, account) {
   return {
     id: row.id,
     code: row.booking_code,
+    feedbackKey:
+      reviewStatuses.includes(row.status) &&
+      row.booking_code?.startsWith('CRM-') &&
+      row.return_date && row.return_date < reviewBefore
+        ? row.id
+        : undefined,
     status: row.status,
+    past:
+      scheduled.includes(row.status) &&
+      Boolean(
+        row.pickup_at
+          ? localDay(Date.parse(row.pickup_at)) < today
+          : row.pickup_date && row.pickup_date < today,
+      ),
     vehicle: car?.display_name || row.requested_vehicle_text,
+    vehicleId: car?.published === true ? car.id : null,
     image: image && isAllowedPublicVehicleImageUrl(image) ? image : null,
     start: row.pickup_at || row.pickup_date,
     end: row.return_at || row.return_date,
@@ -74,22 +97,35 @@ function toTrip(row, account) {
   };
 }
 
-async function trips(db, account, group, page = 0, size = pageSize) {
+async function trips(db, account, group, page = 0, size = pageSize, tripId) {
   let query = db
     .from('bookings')
     .select(fields, { count: 'exact' })
     .eq('company_id', account.company_id)
     .eq('customer_id', account.customer_id)
     .neq('status', 'draft');
-  if (group !== 'all') query = query.in('status', groups[group]);
+  if (tripId) query = query.eq('id', tripId);
+  const now = new Date();
+  const reviewBefore = now.toISOString().slice(0, 10);
+  if (group === 'reviewable') {
+    query = query.in('status', reviewStatuses).lt('return_date', reviewBefore).like('booking_code', 'CRM-%');
+  } else if (group !== 'all') query = query.in('status', groups[group]);
+  const today = localDay(now.getTime());
+  if (group === 'upcoming' || group === 'past') {
+    const op = group === 'upcoming' ? 'gte' : 'lt';
+    query = query.or(
+      `pickup_at.${op}.${today}T00:00:00+07:00,and(pickup_at.is.null,pickup_date.${op}.${today})`,
+    );
+  }
   const ordered = group === 'upcoming' || group === 'active';
   const { data, error, count } = await query
-    .order(ordered ? 'pickup_date' : 'created_at', { ascending: ordered, nullsFirst: false })
+    .order('pickup_date', { ascending: ordered, nullsFirst: false })
     .order('pickup_at', { ascending: ordered, nullsFirst: false })
+    .order('created_at', { ascending: false })
     .order('id')
     .range(page * pageSize, page * pageSize + size - 1);
   if (error) throw error;
-  return { trips: data.map((row) => toTrip(row, account)), total: count, pageSize };
+  return { trips: data.map((row) => toTrip(row, account, today, reviewBefore)), total: count, pageSize };
 }
 
 // Private, server-only allowlist. An empty list performs no Auth or database calls.
@@ -137,7 +173,9 @@ async function resolveOwner(db, token, ids) {
   if (!email) return;
   const binding = ids.get(user.id);
   if (binding) {
-    const actual = createHash('sha256').update(['cm07-v1', user.id, id, email, phone].join('|')).digest('hex');
+    const actual = createHash('sha256')
+      .update(['cm07-v1', user.id, id, email, phone].join('|'))
+      .digest('hex');
     if (actual !== binding) return;
   }
   const org = await read(db.from('companies').select('id').eq('code', 'carmatch').single());
@@ -171,7 +209,7 @@ async function resolveOwner(db, token, ids) {
     links.some((l) => l.auth_user_id !== user.id || l.customer_id !== id || l.company_id !== org.id)
   )
     return;
-  return { account: { company_id: org.id, customer_id: id }, phone, customer };
+  return { actor: user.id, account: { company_id: org.id, customer_id: id }, phone, customer };
 }
 
 export async function account07(createClient, token, query) {
@@ -185,9 +223,11 @@ export async function account07(createClient, token, query) {
     dashboard: [],
     list: ['page', 'group'],
     documents: [],
+    document: ['id'],
     rewards: ['page'],
     wallet: [],
     referrals: [],
+    feedback: ['page', 'trip'],
   };
   if (
     typeof action !== 'string' ||
@@ -203,6 +243,13 @@ export async function account07(createClient, token, query) {
     !/^\d{1,4}$/.test(page)
   )
     return invalid;
+  if (
+    action === 'feedback' &&
+    query.trip !== undefined &&
+    (typeof query.trip !== 'string' || !uuid.test(query.trip) || page !== '0')
+  )
+    return invalid;
+  if (action === 'document' && (typeof query.id !== 'string' || !uuid.test(query.id))) return invalid;
   if (!ids.size || !token) return disabled;
   const db = createClient();
   if (!db) return disabled;
@@ -213,11 +260,36 @@ export async function account07(createClient, token, query) {
   if (action === 'list') return ok(await trips(db, account, group, Number(page)));
   if (action === 'wallet') return ok(await wallet(db, account, phone));
   if (action === 'rewards') return ok(await rewards(db, account, Number(page)));
+  if (action === 'document') {
+    // Only the basename is returned. Storage still authenticates the download
+    // with the customer's own session and applies its per-user folder policy.
+    const doc = await read(
+      db
+        .from('customer_documents')
+        .select('file_url,uploaded_by_auth_user_id')
+        .eq('company_id', account.company_id)
+        .eq('customer_id', account.customer_id)
+        .eq('id', query.id)
+        .is('deleted_at', null)
+        .maybeSingle(),
+    );
+    if (!doc || (doc.uploaded_by_auth_user_id && doc.uploaded_by_auth_user_id !== owner.actor))
+      return disabled;
+    const [folder, file, ...rest] = String(doc.file_url).split('/');
+    if (
+      folder !== owner.actor ||
+      rest.length ||
+      !file ||
+      !/^[a-z0-9_-]+\.(jpe?g|png|webp|heic|pdf)$/i.test(file)
+    )
+      return disabled;
+    return ok({ file });
+  }
   if (action === 'documents') {
     const docs = await read(
       db
         .from('customer_documents')
-        .select('document_type,review_status,created_at,expires_on')
+        .select('id,document_type,review_status,created_at,expires_on')
         .eq('company_id', account.company_id)
         .eq('customer_id', account.customer_id)
         .is('deleted_at', null)
@@ -226,6 +298,7 @@ export async function account07(createClient, token, query) {
     );
     return ok({
       documents: docs.map((d) => ({
+        id: d.id,
         type: d.document_type,
         created: d.created_at,
         expires: d.expires_on,
@@ -236,34 +309,82 @@ export async function account07(createClient, token, query) {
       })),
     });
   }
+  if (action === 'feedback') {
+    const eligible = await trips(db, account, 'reviewable', Number(page), pageSize, query.trip);
+    const refs = eligible.trips.map((t) => t.code?.toUpperCase()).filter(Boolean);
+    // Limit reviews to verified contact details and bookings owned by this account.
+    const rows =
+      refs.length && phone
+        ? await read(
+            db
+              .from('vehicle_reviews')
+              .select('booking_ref,rating,comment,created_at')
+              .in('booking_ref', refs)
+              .in('phone', [phone, phone.replace(/^0/, '84'), phone.replace(/^0/, '+84')]),
+          )
+        : [];
+    const items = eligible.trips.map((t) => {
+      const review = rows.find((row) => row.booking_ref === t.code?.toUpperCase());
+      return {
+        ...t,
+        key: t.id,
+        locked: !t.code || !phone,
+        feedback: review
+          ? {
+              rating: review.rating,
+              criteria: [],
+              comment: review.comment || '',
+              at: review.created_at,
+              version: 1,
+            }
+          : null,
+      };
+    });
+    return ok({ items, total: eligible.total, pageSize, privateReviews: false });
+  }
   if (action === 'referrals') {
-    const history = await read(
+    const referrals = (fields) =>
       db
         .from('referral_rewards')
-        .select('id,status,reward_value,created_at')
+        .select(fields)
         .eq('company_id', account.company_id)
-        .eq('referrer_customer_id', account.customer_id)
-        .order('created_at', { ascending: false })
-        .limit(20),
-    );
-    return ok({ code: customer.referral_code, history });
+        .eq('referrer_customer_id', account.customer_id);
+    // Redemption covers all unused rewards, including those outside the recent activity list.
+    // Returning guests create a lead only. Never include their contact or booking details.
+    const [rewardsHistory, unused, returning] = await Promise.all([
+      read(referrals('status,created_at').order('created_at', { ascending: false }).limit(20)),
+      read(referrals('reward_value').eq('status', 'paid').is('used_at', null)),
+      read(db.from('website_leads')
+        .select('created_at')
+        .eq('form_type', 'booking')
+        .eq('pricing_snapshot->>referrer_company_id', account.company_id)
+        .eq('pricing_snapshot->>referrer_customer_id', account.customer_id)
+        .eq('pricing_snapshot->>referral_status', 'returning')
+        .order('created_at', { ascending: false }).limit(20)),
+    ]);
+    const history = rewardsHistory
+      .concat(returning.map(({ created_at }) => ({ status: 'returning', created_at })))
+      .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at))
+      .slice(0, 20);
+    const credit = unused.reduce((total, row) => total + Number(row.reward_value || 0), 0);
+    return ok({ code: customer.referral_code, history, credit });
   }
-  const [recent, active, points, vouchers] = await Promise.all([
-    trips(db, account, 'all', 0, 3),
+  const [first, active, next, points, offers] = await Promise.all([
+    trips(db, account, 'all'),
     trips(db, account, 'active', 0, 1),
-    rewards(db, account).catch(() => ({ balance: null, failed: true })),
-    wallet(db, account, phone)
-      .then((v) => v.items.filter((i) => i.status === 'available').length)
-      .catch(() => null),
+    trips(db, account, 'upcoming', 0, 1),
+    rewards(db, account, 0).catch(() => null),
+    wallet(db, account, phone).catch(() => null),
   ]);
-  const current =
-    active.trips[0] || (recent.total ? (await trips(db, account, 'upcoming', 0, 1)).trips[0] : null);
+  const current = active.trips[0] || next.trips[0] || null;
   return ok({
-    ...recent,
+    ...first,
     current,
-    points: points.balance,
-    pointsError: points.failed,
-    vouchers,
+    rewardPage: points,
+    walletPage: offers,
+    points: points?.balance ?? null,
+    pointsError: !points,
+    vouchers: offers ? offers.items.filter((i) => i.status === 'available').length : null,
     phone,
     name: customer.full_name || 'Khách Car Match',
     verified: false,

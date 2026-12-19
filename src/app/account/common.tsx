@@ -1,4 +1,12 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import {
+  createContext,
+  useContext,
+  useSyncExternalStore,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 import { CarFront, MessageCircle, ArrowRight, X } from 'lucide-react';
 import { SITE_ZALO_URL } from '@/data/siteContact';
 import { supabase } from '@/lib/supabase';
@@ -9,7 +17,9 @@ export type Trip = {
   code: string | null;
   vehicle: string | null;
   status: string;
-  image?: string;
+  past?: boolean;
+  vehicleId?: string | null;
+  image?: string | null;
   start?: string;
   end?: string;
   pickup?: string;
@@ -28,7 +38,8 @@ export type Trip = {
 export type History = { trips: Trip[]; total: number; pageSize: number };
 export type Dashboard = History & {
   name: string;
-  version: string;
+  walletPage?: unknown;
+  rewardPage?: unknown;
   phone?: string;
   verified: boolean;
   points: number | null;
@@ -39,11 +50,17 @@ export type Dashboard = History & {
   pending?: boolean;
 };
 
-async function request<T>(action: string, params: Record<string, string>, signal: AbortSignal): Promise<T> {
+class AccessError extends Error {}
+export async function request<T>(
+  action: string,
+  params: Record<string, string>,
+  signal: AbortSignal,
+  userId: string,
+): Promise<T> {
   const {
     data: { session },
   } = await supabase.auth.getSession();
-  if (!session) throw Error('Phiên đăng nhập đã hết hạn.');
+  if (!session || session.user.id !== userId) throw new AccessError('Phiên đăng nhập đã hết hạn.');
   const query = new URLSearchParams({ ...params, account07: action });
   const response = await fetch('/api/customer-discount?' + query, {
     signal,
@@ -51,7 +68,7 @@ async function request<T>(action: string, params: Record<string, string>, signal
     headers: { Authorization: 'Bearer ' + session.access_token },
   });
   if (!response.ok)
-    throw Error(
+    throw new (response.status === 401 || response.status === 403 ? AccessError : Error)(
       response.status === 403
         ? 'Chưa xác minh được quyền truy cập hồ sơ. Vui lòng liên hệ Car Match.'
         : response.status === 401
@@ -60,28 +77,156 @@ async function request<T>(action: string, params: Record<string, string>, signal
     );
   return response.json();
 }
-export function useLoad<T>(action: string, params: Record<string, unknown> = {}) {
-  const [result, setResult] = useState<{ data?: T; error?: string }>({});
-  const [attempt, retry] = useState(0);
-  const key = JSON.stringify(params);
-  useEffect(() => {
+type Result = { data?: unknown; error?: string; time?: number };
+const idle: Result = {};
+const cacheKey = (action: string, params: Record<string, unknown> = {}) => JSON.stringify([action, params]);
+
+// Lifetime is limited to one mounted, authenticated account. No files or
+// preview URLs enter this store, including when a tab is prefetched.
+function makeStore(userId: string) {
+  const results = new Map<string, Result>();
+  const pending = new Map<string, AbortController>();
+  const listeners = new Set<() => void>();
+  const emit = () => listeners.forEach((fn) => fn());
+  function write(key: string, data: unknown) {
+    results.set(key, { data, time: Date.now() });
+    if (results.size > 40) {
+      const oldest = [...results.keys()].find((entry) => entry !== cacheKey('dashboard') && entry !== key);
+      if (oldest) results.delete(oldest);
+    }
+  }
+  function load(key: string, force = false, retain = false) {
+    // A saved review can appear under both a trip ID and a paged list.
+    if (force && JSON.parse(key)[0] === 'feedback') {
+      for (const other of new Set([...results.keys(), ...pending.keys()])) {
+        if (other === key || JSON.parse(other)[0] !== 'feedback') continue;
+        pending.get(other)?.abort();
+        pending.delete(other);
+        results.delete(other);
+      }
+    }
+    const old = results.get(key);
+    if (!force && (pending.has(key) || (old?.time && Date.now() - old.time < 60000))) return;
+    pending.get(key)?.abort();
     const controller = new AbortController();
-    setResult({});
-    request<T>(action, JSON.parse(key), controller.signal)
+    pending.set(key, controller);
+    if (old?.error || (force && !retain)) {
+      results.delete(key);
+      emit();
+    }
+    const [action, params] = JSON.parse(key);
+    request<unknown>(action, params, controller.signal, userId)
       .then((data) => {
-        if (!controller.signal.aborted) setResult({ data });
+        if (controller.signal.aborted) return;
+        if (action === 'dashboard') {
+          const d = data as Dashboard;
+          if (d.trips.length === Math.min(d.total, d.pageSize))
+            write(cacheKey('list', { group: 'all', page: 0 }), {
+              trips: d.trips,
+              total: d.total,
+              pageSize: d.pageSize,
+            });
+          if (d.walletPage) write(cacheKey('wallet'), d.walletPage);
+          if (d.rewardPage) write(cacheKey('rewards', { page: 0 }), d.rewardPage);
+        }
+        write(key, data);
       })
       .catch((err) => {
-        if (!controller.signal.aborted)
-          setResult({
-            error: err instanceof TypeError ? 'Không thể kết nối. Vui lòng thử lại.' : err.message,
+        if (controller.signal.aborted) return;
+        if (err instanceof AccessError) {
+          pending.forEach((other) => {
+            if (other !== controller) other.abort();
           });
+          pending.clear();
+          pending.set(key, controller);
+          results.clear();
+          results.set(cacheKey('dashboard'), { error: err.message });
+        }
+        results.set(key, {
+          error: err instanceof TypeError ? 'Không thể kết nối. Vui lòng thử lại.' : err.message,
+        });
+      })
+      .finally(() => {
+        if (pending.get(key) === controller) {
+          pending.delete(key);
+          emit();
+        }
       });
-    return () => controller.abort();
-  }, [action, key, attempt]);
-  return { ...result, reload: () => retry((n) => n + 1) };
+  }
+  return {
+    load,
+    get: (key: string) => results.get(key) ?? idle,
+    subscribe: (listener: () => void) => {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+    refreshBenefits() {
+      for (const [key, controller] of pending) {
+        if (['wallet', 'referrals', 'rewards'].includes(JSON.parse(key)[0])) {
+          controller.abort();
+          pending.delete(key);
+        }
+      }
+      for (const key of results.keys()) {
+        if (JSON.parse(key)[0] === 'rewards' && JSON.parse(key)[1].page !== 0) results.delete(key);
+      }
+      for (const key of [
+        cacheKey('dashboard'),
+        cacheKey('referrals'),
+        cacheKey('wallet'),
+        cacheKey('rewards', { page: 0 }),
+      ])
+        load(key, true, true);
+    },
+    dispose() {
+      pending.forEach((c) => c.abort());
+      pending.clear();
+      results.clear();
+    },
+  };
+}
+const Context = createContext<ReturnType<typeof makeStore> | null>(null);
+export function AccountData({ userId, children }: { userId: string; children: ReactNode }) {
+  const [store] = useState(() => makeStore(userId));
+  useEffect(() => {
+    store.load(cacheKey('documents'));
+    store.load(cacheKey('referrals'));
+    store.load(cacheKey('feedback', { page: 0 }));
+    const refresh = () => {
+      store.load(cacheKey('dashboard'));
+      store.load(cacheKey('documents'));
+    };
+    window.addEventListener('focus', refresh);
+    return () => {
+      window.removeEventListener('focus', refresh);
+      store.dispose();
+    };
+  }, [store]);
+  return <Context.Provider value={store}>{children}</Context.Provider>;
+}
+export function useRefreshBenefits() {
+  return useContext(Context)!.refreshBenefits;
+}
+export function useLoad<T>(action: string, params: Record<string, unknown> = {}) {
+  const store = useContext(Context)!;
+  const key = cacheKey(action, params);
+  const result = useSyncExternalStore(store.subscribe, () => store.get(key));
+  useEffect(() => {
+    store.load(key);
+  }, [store, key]);
+  return { data: result.data as T | undefined, error: result.error, reload: () => store.load(key, true) };
 }
 export function Wait({ error, reload }: { error?: string; reload?: () => void }) {
+  if (!error)
+    return (
+      <div role="status" aria-label="Đang tải" className="loading-rows">
+        <i />
+        <i />
+        <i />
+      </div>
+    );
   return (
     <section className="card empty-state" role="status">
       <p>{error || 'Đang tải thông tin…'}</p>

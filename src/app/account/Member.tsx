@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import type { User } from '@supabase/supabase-js';
-import { LogOut, CarFront, Copy } from 'lucide-react';
+import { LogOut, ArrowRight, CarFront } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
-import { date, initials, Help, Wait, useLoad, type Dashboard } from './common';
+import { date, initials, Help, Modal, Support, type Dashboard } from './common';
 
 export function Logout() {
   const [notice, show] = useState('');
@@ -26,129 +26,155 @@ export function Logout() {
     </>
   );
 }
-export function Avatar({ name, user }: { name: string; user: User }) {
+
+export function Avatar({
+  name,
+  user,
+  mode = user.user_metadata?.portal_avatar ?? 'google',
+}: {
+  name: string;
+  user: User;
+  mode?: string;
+}) {
   const url = user.identities?.find((i) => i.provider === 'google')?.identity_data?.avatar_url;
-  return typeof url === 'string' && /^https:\/\/lh\d+\.googleusercontent\.com\//.test(url) ? (
+  if (mode === 'car') return <CarFront size={20} aria-label="Xe" />;
+  return mode === 'google' &&
+    typeof url === 'string' &&
+    /^https:\/\/lh\d+\.googleusercontent\.com\//.test(url) ? (
     <img src={url} alt="" referrerPolicy="no-referrer" />
   ) : (
     initials(name)
   );
 }
+
 export function Profile({ data, user }: { data: Dashboard; user: User }) {
+  const linked =
+    user.app_metadata.provider === 'google' || user.identities?.some((i) => i.provider === 'google');
+  const hasGooglePhoto = user.identities?.some((i) => i.provider === 'google' && i.identity_data?.avatar_url);
+  const [name, setName] = useState(data.name);
+  const [avatar, setAvatar] = useState(
+    user.user_metadata?.portal_avatar || (hasGooglePhoto ? 'google' : 'letters'),
+  );
+  const [email, setEmail] = useState(user.email || '');
+  const [status, notify] = useState('');
+  const [busy, wait] = useState(false);
+  const [dialog, show] = useState<'phone' | 'google' | null>(null);
+  const verified =
+    !!data.verified ||
+    !!(user.phone_confirmed_at && user.phone && user.phone.replace(/^\+?84/, '0') === data.phone);
   return (
     <div className="profile-grid">
-      <section className="card card-pad">
-        <div className="profile-mini">
-          <span className="profile-avatar">
-            <Avatar user={user} name={data.name} />
-          </span>
-          <div>
-            <strong>{data.name}</strong>
-            <p>Tham gia ngày {date(user.created_at, true)}</p>
-          </div>
-        </div>
-        <div className="activity-row">
-          <div>
-            <strong>Email đăng nhập Google</strong>
-            <p>{user.email}</p>
-          </div>
-        </div>
-        <div className="activity-row">
-          <div>
-            <strong>Số điện thoại liên hệ</strong>
-            <p>{data.phone}</p>
-          </div>
-        </div>
-        <a className="btn btn-light btn-wide" href="/tai-khoan?classic=bookings">
-          Quản lý số điện thoại
-        </a>
-      </section>
       <div className="right-stack">
+        <form
+          className="card card-pad stack"
+          onSubmit={async (e) => {
+            e.preventDefault();
+            if (!name.trim()) return notify('Vui lòng nhập họ tên.');
+            if (busy) return;
+            wait(true);
+            notify('');
+            try {
+              const changeEmail = !linked && email.trim() !== user.email;
+              const { error } = await supabase.auth.updateUser({
+                data: { portal_avatar: avatar, portal_name: name.trim() },
+                ...(changeEmail ? { email: email.trim() } : {}),
+              });
+              if (error) throw error;
+              notify(
+                changeEmail ? 'Hãy mở email xác nhận để hoàn tất thay đổi địa chỉ.' : 'Đã lưu thay đổi.',
+              );
+            } catch {
+              notify('Chưa thể lưu hồ sơ. Vui lòng thử lại.');
+            } finally {
+              wait(false);
+            }
+          }}
+        >
+          <div className="profile-mini">
+            <span className="profile-avatar">
+              <Avatar user={user} name={name.trim() || data.name} mode={avatar} />
+            </span>
+            <div>
+              <strong>{name.trim() || data.name}</strong>
+              <small>Tham gia ngày {date(user.created_at, true)}</small>
+            </div>
+          </div>
+          <label className="field">
+            Ảnh đại diện
+            <select value={avatar} onChange={(e) => setAvatar(e.target.value)}>
+              <option value="letters">Chữ cái tên bạn</option>
+              <option value="car">Biểu tượng xe</option>
+              {hasGooglePhoto && <option value="google">Ảnh Google</option>}
+            </select>
+          </label>
+          <label className="field">
+            Họ và tên
+            <input
+              required
+              maxLength={100}
+              autoComplete="name"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+            />
+          </label>
+          <label className="field">
+            Email đăng nhập
+            <input
+              required
+              type="email"
+              autoComplete="email"
+              readOnly={linked}
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+            />
+            {linked && <small>Email do Google quản lý.</small>}
+          </label>
+          {status && <p role="status">{status}</p>}
+          <button className="btn btn-primary" disabled={busy}>
+            {busy ? 'Đang lưu…' : 'Lưu thay đổi'}
+          </button>
+        </form>
+        <section className="card card-pad stack">
+          <h2>Số điện thoại</h2>
+          <p>
+            {data.phone || 'Chưa liên kết'}
+            {verified ? ' · Đã xác minh' : ''}
+          </p>
+          <button className="btn btn-light" onClick={() => show('phone')}>
+            Đổi số điện thoại
+          </button>
+        </section>
+      </div>
+      <div className="right-stack">
+        <section className="card card-pad stack">
+          <h2>Phương thức đăng nhập</h2>
+          {user.phone_confirmed_at && <p>Điện thoại · OTP</p>}
+          {linked ? (
+            <p>Google · Đã liên kết</p>
+          ) : (
+            <button className="google-btn profile-google" onClick={() => show('google')}>
+              <b>G</b>Liên kết Google
+            </button>
+          )}
+          <a href="/chinh-sach" className="text-link">
+            Chính sách quyền riêng tư <ArrowRight size={14} />
+          </a>
+        </section>
         <Help />
         <Logout />
       </div>
-    </div>
-  );
-}
-type RefData = {
-  code: string | null;
-  history: { id: string; created_at: string; status: string; reward_value: number }[];
-};
-export function Referrals() {
-  const { data, error, reload } = useLoad<RefData>('referrals');
-  const [status, set] = useState('');
-  if (!data) return <Wait {...{ error, reload }} />;
-  return (
-    <div className="right-stack">
-      <section className="card card-pad">
-        <div className="section-title">
-          <h2>Mã giới thiệu của bạn</h2>
-        </div>
-        {data.code ? (
-          <div className="coupon-code">
-            <code>{data.code}</code>
-            <button
-              className="text-link"
-              onClick={async () => {
-                try {
-                  await navigator.clipboard.writeText(data.code!);
-                  set('Đã sao chép');
-                } catch {
-                  set('Hãy chọn và sao chép mã thủ công.');
-                }
-              }}
-            >
-              <Copy size={15} />
-              Sao chép
-            </button>
+      {dialog && (
+        <Modal title={dialog === 'phone' ? 'Đổi số điện thoại' : 'Liên kết Google'} close={() => show(null)}>
+          <div className="stack">
+            <p>
+              {dialog === 'phone'
+                ? 'Để bảo vệ lịch sử thuê xe và điểm thưởng, hãy liên hệ Car Match để xác minh số điện thoại mới.'
+                : 'Vui lòng liên hệ Car Match để xác minh tài khoản trước khi liên kết Google.'}
+            </p>
+            <Support />
           </div>
-        ) : (
-          <p>Chưa có mã giới thiệu.</p>
-        )}
-        <p role="status">{status}</p>
-      </section>
-      <section className="card card-pad">
-        <h2>Thưởng giới thiệu gần đây</h2>
-        {!data.history.length && <p>Chưa có giao dịch thưởng.</p>}
-        {data.history.map((r) => (
-          <div className="activity-row" key={r.id}>
-            <div>
-              <strong>{Number(r.reward_value).toLocaleString('vi-VN')}đ</strong>
-              <p>
-                {date(r.created_at, true)} ·{' '}
-                {r.status === 'paid'
-                  ? 'Đã ghi nhận'
-                  : r.status === 'pending'
-                    ? 'Đang chờ duyệt'
-                    : 'Xem chi tiết trong ưu đãi'}
-              </p>
-            </div>
-          </div>
-        ))}
-        <a className="btn btn-light" href="/tai-khoan?classic=benefits">
-          Quản lý ưu đãi giới thiệu
-        </a>
-      </section>
-    </div>
-  );
-}
-export function Feedback() {
-  return (
-    <div className="right-stack">
-      <section className="card card-pad">
-        <div className="section-title">
-          <h2>Đánh giá chuyến đi</h2>
-        </div>
-        <p>
-          Chọn chuyến đã kết thúc trong lịch sử thuê xe để gửi đánh giá. Nhận xét đã duyệt có thể hiển thị
-          trên website.
-        </p>
-        <a className="btn btn-primary" href="/tai-khoan?classic=bookings">
-          <CarFront size={16} />
-          Chọn chuyến để đánh giá
-        </a>
-      </section>
-      <Help />
+        </Modal>
+      )}
     </div>
   );
 }

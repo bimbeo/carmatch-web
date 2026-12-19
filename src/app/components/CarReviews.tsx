@@ -63,8 +63,7 @@ export default function CarReviews({ carSlug }: { carSlug: string }) {
     <section className="overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm">
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-gray-100 bg-gradient-to-r from-amber-50 via-white to-white px-5 py-5">
         <div>
-          <p className="text-xs font-black uppercase tracking-[0.14em] text-amber-600">Tín hiệu tin cậy</p>
-          <h2 className="mt-1 text-xl font-black text-gray-950">Khách đã thuê xe nói gì?</h2>
+          <h2 className="text-xl font-black text-gray-950">Đánh giá của khách thuê</h2>
           <p className="mt-1 text-sm font-medium text-gray-500">{reviews.length} đánh giá đã duyệt từ chuyến thuê thực tế</p>
         </div>
         <div className="flex items-center gap-2 rounded-xl border border-amber-100 bg-white px-3 py-2 shadow-sm">
@@ -89,7 +88,7 @@ export default function CarReviews({ carSlug }: { carSlug: string }) {
                       Đã thuê
                     </span>
                   </div>
-                  {review.trip_date && <p className="mt-0.5 text-xs font-medium text-gray-400">Chuyến đi: {review.trip_date}</p>}
+                  {review.trip_date && <p className="mt-0.5 text-xs font-medium text-gray-400">Chuyến đi ngày {review.trip_date.replace(/^(\d{4})-(\d{2})-(\d{2})$/, '$3/$2/$1')}</p>}
                 </div>
               </div>
               <Stars rating={review.rating} size="w-3.5 h-3.5" />

@@ -1,3 +1,4 @@
+import { Exchange } from './Exchange';
 import { useState } from 'react';
 import {
   ArrowRight,
@@ -229,7 +230,7 @@ type RewardsInfo = {
     points: number;
   }[];
 };
-export function Rewards({ wallet }: { wallet: () => void }) {
+export function Rewards({ wallet, phone }: { wallet: () => void; phone?: string }) {
   const [page, change] = useState(0);
   const [show, info] = useState(false);
   const { data, error, reload } = useLoad<RewardsInfo>('rewards', { page });
@@ -242,6 +243,7 @@ export function Rewards({ wallet }: { wallet: () => void }) {
         </span>
         <h3>Điểm thưởng chưa kích hoạt</h3>
         <p>Car Match sẽ cập nhật chính sách và lịch sử tích điểm tại đây khi chương trình bắt đầu.</p>
+        <Exchange phone={phone} points={0} value={0} wallet={wallet} />
         <button className="text-link" onClick={wallet}>
           Xem ví ưu đãi <ArrowRight size={14} />
         </button>
@@ -345,11 +347,18 @@ export function Rewards({ wallet }: { wallet: () => void }) {
                   money(exchange.value) +
                   '. '
                 : 'Chưa có mức quy đổi. '}
-              Bạn có thể mở mục đổi điểm bên dưới để kiểm tra điều kiện.
+              Bạn có thể xem lại các mã đã đổi.
             </p>
-            <button className="text-link" onClick={wallet}>
-              Xem ví ưu đãi <ArrowRight size={14} />
-            </button>
+            <Exchange
+              phone={phone}
+              points={data.available ?? 0}
+              value={
+                exchange && exchange.block > 0
+                  ? Math.floor((data.available ?? 0) / exchange.block) * exchange.value
+                  : 0
+              }
+              wallet={wallet}
+            />
           </aside>
           <aside className="card card-pad reward-details">
             <h2>Cần kiểm tra giao dịch?</h2>

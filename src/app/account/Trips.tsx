@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   CalendarDays,
   Search,
@@ -12,12 +12,13 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { Book, Support, Modal, Wait, date, useLoad, type Trip, type History, type Dashboard } from './common';
-import { CarArt } from './CarArt';
+import { cachedFleetPhotos, fleetPhotos, tripPhoto } from './tripPhotos';
 
 const filters = {
   all: 'Tất cả',
   upcoming: 'Sắp tới',
   active: 'Đang thuê',
+  past: 'Đã qua ngày nhận',
   completed: 'Đã hoàn thành',
   cancelled: 'Đã hủy',
 };
@@ -53,29 +54,66 @@ const price = (t: Trip) =>
       : t.daily != null
         ? money(t.daily) + '/ngày'
         : 'Chưa báo giá';
-const period = (t: Trip) => date(t.start) + ' – ' + date(t.end);
+const period = (t: Trip) => (t.start === t.end ? date(t.start) : date(t.start) + ' – ' + date(t.end));
 
 function Badge({ trip: t }: { trip: Trip }) {
-  const tone = ['needs_review', 'pending_deposit'].includes(t.status)
-    ? 'warning'
-    : t.status === 'cancelled'
-      ? 'neutral'
-      : 'success';
+  const tone = t.past
+    ? 'neutral'
+    : ['needs_review', 'pending_deposit'].includes(t.status)
+      ? 'warning'
+      : t.status === 'cancelled'
+        ? 'neutral'
+        : 'success';
   return (
     <span className={'badge badge-' + tone}>
       <i className="dot" />
-      {status[t.status] || 'Đang cập nhật'}
+      {t.past ? 'Đã qua lịch' : status[t.status] || 'Đang cập nhật'}
     </span>
   );
 }
-export function Thumb({ trip: t }: { trip: Pick<Trip, 'image'> }) {
-  const [failed, setFailed] = useState(false);
+export function Thumb({ trip }: { trip: Trip }) {
+  const [fleet, setFleet] = useState(cachedFleetPhotos);
+  const [failed, setFailed] = useState<Set<string>>(() => new Set());
+  useEffect(() => {
+    if (fleet) return;
+    let active = true;
+    fleetPhotos().then((photos) => {
+      if (active) setFleet(photos);
+    });
+    return () => {
+      active = false;
+    };
+  }, [fleet]);
+  const photo = tripPhoto(trip, fleet, failed);
+  const [day, month, year] = !photo && trip.start ? date(trip.start, true).split('/') : [];
   return (
     <div className="car-thumb">
-      {t.image && !failed ? (
-        <img alt="" loading="lazy" src={t.image} onError={() => setFailed(true)} />
+      {photo ? (
+        <>
+          <img
+            key={photo.src}
+            alt={photo.sameModel ? 'Ảnh xe cùng mẫu ' + trip.vehicle : trip.vehicle || 'Xe đã thuê'}
+            loading="lazy"
+            decoding="async"
+            referrerPolicy="no-referrer"
+            src={photo.src}
+            onError={() => setFailed((prev) => new Set(prev).add(photo.src))}
+          />
+          {photo.sameModel && <span className="model-caption">Cùng mẫu</span>}
+        </>
       ) : (
-        <CarArt />
+        <span className="trip-date-tile" aria-hidden="true">
+          {year ? (
+            <>
+              <b>
+                {day}/{month}
+              </b>
+              {year}
+            </>
+          ) : (
+            <CalendarDays size={22} />
+          )}
+        </span>
       )}
     </div>
   );
@@ -138,11 +176,16 @@ export function TripDetail({
   return (
     <Modal title="Chi tiết chuyến đi" close={close}>
       <Car trip={trip} />
+      {trip.past && (
+        <p className="muted small">
+          Lịch nhận xe đã qua. Trạng thái đơn trong hệ thống là “{status[trip.status]}”.
+        </p>
+      )}
       <Details trip={trip} full />
       <p className="small muted">Khi thuê lại, hãy chọn ngày mới để kiểm tra giá và xe còn trống.</p>
       <div className="trip-footer">
         <Support />
-        {trip.status === 'completed' && trip.feedbackKey && (
+        {trip.feedbackKey && (
           <button className="btn btn-light btn-small" onClick={() => feedback(trip.feedbackKey!)}>
             Đánh giá chuyến đi
           </button>
@@ -176,7 +219,6 @@ export function Highlights({ data, open, all }: { data: Dashboard; all: () => vo
             <span className="trip-kicker">
               {['running', 'return_due'].includes(t.status) ? 'Chuyến đi hiện tại' : 'Chuyến đi sắp tới'}
             </span>
-            <Badge trip={t} />
           </div>
           <Car trip={t} />
           <Details trip={t} />
@@ -197,30 +239,35 @@ export function Highlights({ data, open, all }: { data: Dashboard; all: () => vo
           </div>
         </article>
       )}
-      <section className="card card-pad">
-        <div className="section-title">
-          <h2>Chuyến đi gần đây</h2>
-          <button className="text-link" onClick={all}>
-            Xem tất cả <ArrowRight size={14} />
-          </button>
-        </div>
-        <div className="activity-list">
-          {data.trips.map((t) => (
-            <button className="activity-row" key={t.id} onClick={() => open(t)}>
-              <span className="activity-ico">
-                <CarFront size={16} />
-              </span>
-              <span>
-                <strong>{t.vehicle || 'Đang xếp xe'}</strong>
-                <small>
-                  {t.code} · {date(t.start, true)}
-                </small>
-              </span>
-              <Badge trip={t} />
+      {data.trips.some((item) => item.id !== t?.id) && (
+        <section className="card card-pad">
+          <div className="section-title">
+            <h2>Đơn gần đây</h2>
+            <button className="text-link" onClick={all}>
+              Xem tất cả ({data.total}) <ArrowRight size={14} />
             </button>
-          ))}
-        </div>
-      </section>
+          </div>
+          <div className="activity-list recent-orders">
+            {data.trips
+              .filter((item) => item.id !== t?.id)
+              .slice(0, t ? 3 : 5)
+              .map((t) => (
+                <button className={'activity-row ' + t.status} key={t.id} onClick={() => open(t)}>
+                  <Thumb trip={t} />
+                  <span>
+                    <strong>{t.vehicle || 'Đang xếp xe'}</strong>
+                    <small>
+                      {date(t.start, true)}
+                      {t.pickup ? ' · ' + t.pickup : ''}
+                    </small>
+                  </span>
+                  <Badge trip={t} />
+                  <ArrowRight size={15} />
+                </button>
+              ))}
+          </div>
+        </section>
+      )}
     </div>
   );
 }
@@ -248,6 +295,10 @@ function Page({
   );
   return (
     <>
+      <div className="history-summary" role="status">
+        <strong>{data.total} đơn</strong> · {filters[group as keyof typeof filters]}
+        {group === 'past' ? ' · Đã qua ngày nhận xe, chưa có xác nhận hoàn thành.' : ''}
+      </div>
       {data.trips.length > 0 && (
         <label className="trip-search">
           <Search size={16} />

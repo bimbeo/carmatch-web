@@ -1,3 +1,4 @@
+import { bookingReviewSlug, reviewPageSlugs } from './_review-vehicles.js';
 import { createClient } from '@supabase/supabase-js';
 import { applyCors, isPreflightAllowed, rateLimit } from './_security.js';
 
@@ -71,12 +72,21 @@ async function handleGet(req, res) {
       return res.status(200).json(data || []);
     }
 
-    if (!slug || typeof slug !== 'string') return res.status(400).json({ error: 'Missing slug' });
+    if (typeof slug !== 'string' || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) {
+      return res.status(400).json({ error: 'Invalid slug' });
+    }
+
+    const { data: fleet, error: fleetError } = await supabase
+      .from('vehicles')
+      .select('seo_slug,seo_slug_aliases')
+      .eq('published', true);
+    if (fleetError) console.error('[reviews:GET] Alias lookup failed', fleetError.code);
+    const slugs = reviewPageSlugs(slug, fleet || []);
 
     const { data, error } = await supabase
       .from('vehicle_reviews')
       .select('reviewer_name, rating, comment, trip_date, created_at')
-      .eq('car_slug', slug)
+      .in('car_slug', slugs)
       .eq('status', 'approved')
       .order('created_at', { ascending: false })
       .limit(10);
@@ -133,7 +143,7 @@ async function handlePost(req, res) {
     // CRM booking — verify in bookings table
     const { data: crm } = await supabase
       .from('bookings')
-      .select('id, return_date, status, customer_id')
+      .select('id, return_date, status, customer_id, company_id, requested_vehicle_text')
       .eq('booking_code', refClean)
       .maybeSingle();
 
@@ -157,6 +167,9 @@ async function handlePost(req, res) {
       return res.status(400).json({ error: 'Chuyến đi chưa kết thúc — hãy quay lại sau khi trả xe' });
     }
 
+    if (crm.company_id && crm.company_id === cust.company_id) {
+      carSlug = await bookingReviewSlug(supabase, crm);
+    }
     tripDate = crm.return_date;
     rewardCustomerId = cust.id;
     rewardCompanyId = cust.company_id ?? null;

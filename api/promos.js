@@ -1,3 +1,4 @@
+import { resolveReferral, referralDiscount } from './_referral.js';
 import { createClient } from '@supabase/supabase-js';
 import { applyCors, isPreflightAllowed, rateLimit } from './_security.js';
 import {
@@ -323,32 +324,28 @@ async function validatePromo(req, res) {
     return res.status(500).json({ error: 'Lỗi hệ thống, thử lại sau' });
   }
 
-  if (!data) {
-    const { data: referrer, error: refError } = await supabase
-      .from('customers')
-      .select('id, full_name, referral_code')
-      .eq('referral_code', code)
-      .eq('status', 'active')
-      .maybeSingle();
-
-    if (refError) {
-      console.error('[promos:referral] Referral lookup error:', refError.message);
-      return res.status(500).json({ error: 'Lỗi hệ thống, thử lại sau' });
+  if (!data || req.query.referral_only === '1') {
+    res.setHeader('Cache-Control', 'private, no-store');
+    try {
+      const referral = await resolveReferral(supabase, await getCompanyId(supabase), code, customerPhone);
+      if (!referral) return res.status(404).json({ error: 'Mã không hợp lệ' });
+      if (!referral.eligible && !referral.needsPhone) {
+        const error = req.query.referral_only === '1'
+          ? 'Ưu đãi giới thiệu chỉ dành cho khách mới. Car Match vẫn ghi nhận lời mời của khách cũ, trừ khi bạn dùng mã của chính mình.'
+          : 'Ưu đãi giới thiệu chỉ dành cho khách mới.';
+        return res.status(400).json({ error });
+      }
+      return res.status(200).json({
+        code: referral.code,
+        discount_type: 'referral',
+        discount_value: referralDiscount(Infinity),
+        max_discount: null,
+        discount_amount: referral.eligible ? referralDiscount(totalAmount) : 0,
+        needs_phone: Boolean(referral.needsPhone),
+      });
+    } catch {
+      return res.status(503).json({ error: 'Chưa kiểm tra được mã giới thiệu.' });
     }
-
-    if (!referrer) return res.status(404).json({ error: 'Mã không hợp lệ' });
-
-    const referralDiscount = Number(process.env.REFERRAL_DISCOUNT_AMOUNT || 50000);
-    const discountAmount = Math.max(0, Math.min(referralDiscount, totalAmount));
-    return res.status(200).json({
-      code: referrer.referral_code,
-      discount_type: 'referral',
-      discount_value: referralDiscount,
-      max_discount: null,
-      discount_amount: discountAmount,
-      referrer_id: referrer.id,
-      referrer_name: referrer.full_name,
-    });
   }
 
   const targetingReason = evaluatePromoTargeting(data, { totalAmount, rentalDays, pickupDate });

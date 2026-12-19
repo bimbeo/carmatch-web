@@ -1,3 +1,4 @@
+import { resolveReferral, referralDiscount, recordPendingReferral } from './_referral.js';
 import { createClient } from '@supabase/supabase-js';
 import { createHash, randomUUID } from 'node:crypto';
 import { rateLimit } from './_security.js';
@@ -914,13 +915,13 @@ async function resolveServerDiscounts(supabase, companyId, body, subtotal) {
   }
   if (promoError) throw promoError;
   if (!promo) {
-    const { data: referrer } = await supabase.from('customers')
-      .select('id').eq('referral_code', code).eq('status', 'active').maybeSingle();
-    if (!referrer) throw new Error('Mã giảm giá không hợp lệ');
-    return chooseBestDiscount({
-      loyaltyAmount: loyaltyDiscount,
-      promoAmount: Math.min(Math.max(0, Number(process.env.REFERRAL_DISCOUNT_AMOUNT || 50_000)), subtotal),
-    });
+    const referral = await resolveReferral(supabase, companyId, code, normalizedPhone);
+    if (!referral) throw new Error('Mã giảm giá không hợp lệ');
+    if (!referral.eligible) throw new Error('Ưu đãi giới thiệu chỉ dành cho khách mới.');
+    return {
+      ...chooseBestDiscount({ loyaltyAmount: loyaltyDiscount, promoAmount: referralDiscount(subtotal) }),
+      referral,
+    };
   }
   const rentalDays = calculateRentalPricingUnits(
     body.pickup_date,
@@ -1254,8 +1255,9 @@ export default async function handler(req, res) {
   let loyaltyDiscount = 0;
   let promoDiscount = 0;
   let appliedDiscountSource = null;
+  let referral = null;
   try {
-    ({ loyaltyDiscount, promoDiscount, source: appliedDiscountSource } = await resolveServerDiscounts(
+    ({ loyaltyDiscount, promoDiscount, source: appliedDiscountSource, referral = null } = await resolveServerDiscounts(
       supabase,
       companyId,
       body,
@@ -1263,6 +1265,16 @@ export default async function handler(req, res) {
     ));
   } catch (error) {
     return res.status(400).json({ error: error.message || 'Mã giảm giá không hợp lệ' });
+  }
+  // A different voucher or a holiday can change the price without changing who invited the renter.
+  const referralPromo = Boolean(referral);
+  if (!referral && body.referral_code) {
+    try {
+      const invitation = await resolveReferral(supabase, companyId, body.referral_code, body.customer_phone);
+      if (invitation?.id) referral = invitation;
+    } catch {
+      return res.status(503).json({ error: 'Chưa kiểm tra được người giới thiệu. Vui lòng thử lại.' });
+    }
   }
   const totalAmount = Math.max(0, serverBaseAmount + holidaySurcharge + deliveryFee - loyaltyDiscount - promoDiscount);
   const appliedPromoCode = appliedDiscountSource === 'promo'
@@ -1428,7 +1440,7 @@ export default async function handler(req, res) {
     deposit_amount: depositAmount,
     source: 'b2b',
     name: body.customer_name.trim(),
-    phone: body.customer_phone.trim(),
+    phone: referral ? normalizePhone(body.customer_phone) : body.customer_phone.trim(),
     customer_type: 'business',
     form_type: 'booking',
     quantity: '1 xe',
@@ -1447,6 +1459,13 @@ export default async function handler(req, res) {
       delivery_mode: body.delivery_mode,
       delivery_direction: deliveryDirection,
       promo_code: appliedPromoCode,
+      ...(referral && {
+        referral_code: referral.code,
+        referrer_company_id: companyId,
+        referrer_customer_id: referral.id,
+        referral_status: referral.eligible ? 'new' : 'returning',
+        referrer_name: referral.name,
+      }),
       applied_discount_source: appliedDiscountSource,
       loyalty_tier: body.loyalty_tier || null,
       holiday_surcharge: holidaySurcharge,
@@ -1463,7 +1482,7 @@ export default async function handler(req, res) {
   // Deploy web/API và migration có thể lệch vài phút. Không được làm khách mất
   // booking chỉ vì các cột chi tiết giá chưa được áp dụng; ghi chú vẫn lưu đủ
   // tổng tiền, cọc, phí giao nhận và khuyến mãi để Ops đọc ngược.
-  if (error && /column|schema cache|vehicle_url|rental_amount|pricing_snapshot/i.test(error.message || '')) {
+  if (!referral && error && /column|schema cache|vehicle_url|rental_amount|pricing_snapshot/i.test(error.message || '')) {
     const {
       vehicle_url,
       rental_amount,
@@ -1487,94 +1506,32 @@ export default async function handler(req, res) {
     return res.status(500).json({ error: 'Không thể tạo đơn đặt xe, vui lòng thử lại' });
   }
 
-  // Track promo/referral code usage (awaited — Vercel freezes Lambda after res.json, fire-and-forget gets cut off)
-  const promoCode = appliedPromoCode;
-  if (promoCode) {
-    await (async () => {
-      try {
-        // Lấy company_id
-        const { data: company } = await supabase
-          .from('companies').select('id').limit(1).maybeSingle();
-        const companyId = company?.id || null;
-
-        // Kiểm tra đây là promo_code hay referral_code
-        const { data: promo } = await supabase
-          .from('promo_codes').select('id, uses_count').eq('code', promoCode).maybeSingle();
-
-        if (promo) {
-          // Là promo code thông thường → tăng uses_count + ghi log
-          await supabase.from('promo_codes')
-            .update({ uses_count: (Number(promo.uses_count) || 0) + 1 })
-            .eq('id', promo.id);
-
-          await supabase.from('promo_code_uses').insert({
-            company_id: companyId,
-            promo_code_id: promo.id,
-            discount_amount: Number(body.promo_discount || 0),
-            website_lead_ref: bookingRef,
-            customer_phone: body.customer_phone?.trim() || null,
-            customer_name: body.customer_name?.trim() || null,
-            code_type: 'promo',
-          });
-        } else {
-          // Thử tra referral code
-          const { data: referrer } = await supabase
-            .from('customers')
-            .select('id')
-            .eq('referral_code', promoCode)
-            .eq('status', 'active')
-            .maybeSingle();
-
-          if (referrer) {
-            // Tìm referred customer theo phone
-            const phone = body.customer_phone?.trim();
-            let referredCustomerId = null;
-            if (phone) {
-              const { data: referred } = await supabase
-                .from('customers')
-                .select('id')
-                .eq('normalized_phone', phone.replace(/[\s\-().+]/g, ''))
-                .maybeSingle();
-              referredCustomerId = referred?.id || null;
-            }
-
-            // Chặn self-referral
-            if (referrer.id === referredCustomerId) {
-              return;
-            }
-
-            // Chỉ tính referral cho khách mới (chưa có hồ sơ trong hệ thống)
-            if (referredCustomerId) {
-              return;
-            }
-
-            // Ghi referral_rewards
-            await supabase.from('referral_rewards').insert({
-              company_id: companyId,
-              referrer_customer_id: referrer.id,
-              referred_customer_id: null,
-              status: 'pending',
-              reward_type: 'discount',
-              reward_value: Number(process.env.REFERRAL_REWARD_AMOUNT || process.env.REFERRAL_DISCOUNT_AMOUNT || 100000),
-              reward_note: `Website booking ${bookingRef} · Khách: ${body.customer_name?.trim()} ${body.customer_phone?.trim()}`,
-            });
-
-            // Ghi promo_code_uses dạng referral
-            await supabase.from('promo_code_uses').insert({
-              company_id: companyId,
-              promo_code_id: null,
-              discount_amount: Number(body.promo_discount || 0),
-              website_lead_ref: bookingRef,
-              customer_phone: body.customer_phone?.trim() || null,
-              customer_name: body.customer_name?.trim() || null,
-              code_type: 'referral',
-            });
-          }
-        }
-      } catch (trackErr) {
-        console.error('[bookings] Promo tracking error:', trackErr.message);
+  // Await tracking before returning. The saved lead remains the source of attribution.
+  if (referral?.eligible) {
+    await recordPendingReferral(supabase, companyId, referral, lead.id, bookingRef, normalizePhone(body.customer_phone));
+  }
+  if (appliedPromoCode) {
+    let promoId = null;
+    if (!referralPromo) {
+      const { data: promo } = await supabase.from('promo_codes').select('id, uses_count')
+        .eq('code', appliedPromoCode).maybeSingle();
+      if (promo) {
+        promoId = promo.id;
+        await supabase.from('promo_codes').update({ uses_count: (Number(promo.uses_count) || 0) + 1 }).eq('id', promo.id);
       }
-    })();
+    }
+    if (promoId || referralPromo) {
+      const { error: useError } = await supabase.from('promo_code_uses').insert({
+        company_id: companyId,
+        promo_code_id: promoId,
+        discount_amount: promoDiscount,
+        website_lead_ref: bookingRef,
+        customer_phone: body.customer_phone.trim(),
+        customer_name: body.customer_name.trim(),
+        code_type: referralPromo ? 'referral' : 'promo',
+      });
+      if (useError) console.error('[bookings] Promo tracking failed', bookingRef, useError.code);
+    }
   }
 
   // Gửi email xác nhận nếu khách cung cấp email (fire-and-forget)
@@ -1637,6 +1594,7 @@ export default async function handler(req, res) {
 
   const responseBody = {
     bookingRef,
+    ...(referral && { recordedReferralCode: referral.code }),
     depositAmount,
     totalAmount,
     holdExpiresAt: reservationId ? new Date(Date.now() + 15 * 60 * 1000).toISOString() : null,

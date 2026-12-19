@@ -1,0 +1,305 @@
+.cm-portal .ref-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(306px, 1fr);
+  align-items: center;
+  gap: 30px;
+  color: white;
+  border-radius: 20px;
+  padding: 30px;
+  box-shadow: var(--shadow-lg);
+  background:
+    radial-gradient(
+      circle at 80% 60%,
+      transparent 213px,
+      #ffffff15 214px,
+      transparent 215px,
+      transparent 252px,
+      #ffffff12 253px,
+      transparent 254px
+    ),
+    linear-gradient(118deg, #11163e 40%, #30386b);
+}
+.cm-portal .ref-hero .eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #ced5fb;
+}
+.cm-portal .ref-hero h2 {
+  text-wrap: balance;
+  font-size: 24px;
+  line-height: 1.32;
+  letter-spacing: -0.04em;
+  font-weight: 800;
+  margin: 10px 0;
+}
+.cm-portal .ref-copy p {
+  font-size: 12px;
+  line-height: 1.7;
+  margin: 0 0 18px;
+  color: #e1e5ff;
+  max-width: 48ch;
+}
+.cm-portal .ref-copy .btn {
+  color: var(--navy);
+  background: white;
+}
+.cm-portal .ref-code {
+  padding: 24px 12px;
+  border-radius: 16px;
+  text-align: center;
+  border: 1px dashed #acb6ef99;
+  background: #ffffff0a;
+}
+.cm-portal .ref-code > div {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.cm-portal .ref-code strong {
+  display: block;
+  margin: 12px 0 20px;
+  line-height: 1.2;
+  letter-spacing: 0.065em;
+  font-weight: 800;
+  font-size: clamp(19px, 2vw, 28px);
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+.cm-portal .ref-code .btn {
+  font-size: 11px;
+  padding: 10px 12px;
+  border-color: #ffffff66;
+  color: white;
+}
+.cm-portal .ref-code .btn:hover {
+  background: #ffffff14;
+}
+.cm-portal .ref-steps,
+.cm-portal .ref-counts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.cm-portal .ref-steps {
+  gap: 14px;
+  margin: 18px 0;
+}
+.cm-portal .ref-steps section {
+  padding: 18px;
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
+.cm-portal .ref-steps section > span {
+  width: 32px;
+  height: 32px;
+  background: var(--navy-50);
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  flex: none;
+  color: var(--navy);
+  font-size: 12px;
+  font-weight: 800;
+}
+.cm-portal .ref-steps h3 {
+  font-size: 13px;
+  font-weight: 800;
+  margin: 2px 0 5px;
+  letter-spacing: -0.02em;
+}
+.cm-portal .ref-steps p,
+.cm-portal .ref-enter {
+  font-size: 11px;
+  color: #5f6d88;
+  line-height: 1.65;
+  margin: 0;
+}
+.cm-portal .ref-enter {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 0 0 14px;
+}
+.cm-portal .ref-message {
+  margin-top: 16px;
+}
+.cm-portal .ref-counts {
+  background: #f6f8fc;
+  border-radius: 14px;
+  margin: 14px 0 6px;
+  padding: 16px 0;
+}
+.cm-portal .ref-counts div {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  color: #586580;
+  font-size: 12px;
+}
+.cm-portal .ref-counts div + div {
+  border-left: 1px solid #dee3f1;
+}
+.cm-portal .ref-counts strong {
+  font-weight: 800;
+  font-size: 22px;
+  line-height: 1.25;
+  color: var(--navy);
+}
+.cm-portal .ref-log .activity-row {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: center;
+}
+.cm-portal .ref-log .activity-row strong {
+  font-size: 12px;
+}
+.cm-portal .ref-log .activity-row small {
+  font-size: 10px;
+  color: #64728f;
+}
+.cm-portal .ref-log .badge {
+  white-space: normal;
+  text-align: center;
+}
+.cm-portal .ref-pages {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11px;
+  margin-top: 18px;
+}
+.cm-portal .ref-pages button:disabled {
+  opacity: 0.5;
+}
+.cm-portal .ref-fallback,
+.cm-portal .ref-claim {
+  font-size: 13px;
+  line-height: 1.7;
+  color: var(--body);
+}
+.cm-portal .ref-claim {
+  max-width: 620px;
+  padding: 30px;
+}
+.cm-portal .ref-claim h2 {
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  font-size: 20px;
+  color: var(--ink);
+}
+.cm-portal .ref-claim p {
+  margin: 10px 0 18px;
+}
+.cm-portal .ref-claim .actions {
+  display: flex;
+  justify-content: flex-start;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 16px;
+}
+.cm-portal .ref-claim .field input {
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+.cm-portal .ref-fallback > div {
+  border-radius: 12px;
+  padding: 16px;
+  background: var(--bg);
+  overflow-wrap: anywhere;
+  user-select: all;
+  color: var(--navy);
+}
+.cm-portal .ref-fallback > * + * {
+  margin-top: 15px;
+}
+@media (min-width: 851px) and (max-width: 1080px) {
+  .cm-portal .ref-hero {
+    grid-template-columns: minmax(0, 1fr) minmax(248px, 1fr);
+    padding: 19px;
+    gap: 12px;
+  }
+  .cm-portal .ref-hero h2 {
+    font-size: 19px;
+  }
+  .cm-portal .ref-steps section {
+    display: block;
+    padding: 14px;
+  }
+  .cm-portal .ref-steps h3 {
+    margin-top: 10px;
+  }
+}
+@media (max-width: 850px) {
+  .cm-portal .ref-hero {
+    padding: 22px;
+    gap: 16px;
+  }
+  .cm-portal .ref-hero h2 {
+    font-size: 21px;
+  }
+  .cm-portal .ref-steps {
+    gap: 10px;
+  }
+  .cm-portal .ref-steps section {
+    padding: 14px;
+  }
+}
+@media (max-width: 700px) {
+  .cm-portal .ref-hero,
+  .cm-portal .ref-steps {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .cm-portal .ref-hero {
+    padding: 20px;
+  }
+  .cm-portal .ref-code {
+    padding: 16px 8px;
+  }
+  .cm-portal .ref-code strong {
+    font-size: 21px;
+    margin: 9px 0 14px;
+  }
+  .cm-portal .ref-code .btn {
+    font-size: 10px;
+    padding: 10px;
+  }
+  .cm-portal .ref-steps {
+    margin: 14px 0;
+  }
+  .cm-portal .ref-steps h3 {
+    margin: 0 0 2px;
+  }
+  .cm-portal .ref-enter {
+    justify-content: center;
+    gap: 4px;
+  }
+  .cm-portal .ref-counts div {
+    flex-direction: column;
+    gap: 5px;
+    font-size: 10px;
+    text-align: center;
+  }
+  .cm-portal .ref-log .activity-row {
+    gap: 8px;
+  }
+  .cm-portal .ref-log .activity-row strong {
+    font-size: 11px;
+  }
+  .cm-portal .ref-log .badge {
+    max-width: 112px;
+    font-size: 9px;
+    line-height: 1.45;
+  }
+  .cm-portal .ref-claim {
+    padding: 20px;
+  }
+}

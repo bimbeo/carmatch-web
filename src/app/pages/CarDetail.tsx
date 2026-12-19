@@ -1181,7 +1181,7 @@ function VehicleDetail({ slug, catalog }: { slug?: string; catalog: ReturnType<t
             </section>
 
             <div id="reviews" className="scroll-mt-32">
-              <CarReviews carSlug={car.slug} />
+              <CarReviews key={car.slug} carSlug={car.slug} />
             </div>
 
             {/* Back button mobile */}

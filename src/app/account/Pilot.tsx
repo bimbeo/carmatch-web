@@ -14,7 +14,11 @@ export default function Pilot() {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((_, session) => {
       const token = session?.access_token ?? null;
-      if (last === token) return;
+      if (last === token) {
+        if (session)
+          setState((prev) => (prev?.session?.user.id === session.user.id ? { ...prev, session } : prev));
+        return;
+      }
       last = token;
       current?.abort();
       if (!session || !token) return setState({ session: null, enabled: false });
@@ -42,8 +46,5 @@ export default function Pilot() {
   }, []);
   if (!state) return <p role="status">Đang tải tài khoản…</p>;
   if (!state.enabled || !state.session) return <Legacy key={state.session?.user.id ?? 'signed-out'} />;
-  const classic = new URLSearchParams(window.location.search).get('classic');
-  if (classic === 'docs' || classic === 'benefits' || classic === 'points' || classic === 'bookings')
-    return <Legacy key={state.session.user.id} initialTab={classic} back />;
   return <Portal session={state.session} />;
 }
