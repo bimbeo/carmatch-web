@@ -52,6 +52,14 @@ export default function CarReviews({ carSlug }: { carSlug: string }) {
     };
   }, [carSlug]);
 
+  useEffect(() => {
+    if (loading || !reviews.length || window.location.hash !== '#reviews') return;
+    const frame = requestAnimationFrame(() => {
+      if (window.location.hash === '#reviews') document.getElementById('reviews')?.scrollIntoView({ block: 'start' });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [loading, reviews]);
+
   const average = useMemo(() => {
     if (reviews.length === 0) return 0;
     return reviews.reduce((sum, review) => sum + review.rating, 0) / reviews.length;

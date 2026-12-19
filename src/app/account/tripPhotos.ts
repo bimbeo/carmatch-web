@@ -3,6 +3,7 @@ import { vehicleThumbnailUrl } from '../../lib/imageUrl.ts';
 type FleetCar = {
   id: string;
   published: boolean;
+  slug?: string;
   display_name?: string;
   thumbnailCoverUrl?: string;
   vehicle_models?: { make?: string; model?: string; variant?: string };
@@ -11,11 +12,42 @@ type FleetCar = {
 const normalize = (value?: string | null) =>
   typeof value === 'string' ? value.toLowerCase().replace(/[\s._-]+/g, '') : '';
 
+export type RentalCar = { id: string; name: string; path: string; cover?: string };
 export function indexPhotos(rows: FleetCar[]) {
+  const vehicles = new Map<string, RentalCar>();
+  const aliases = new Map<string, RentalCar | null>();
   const byId = new Map<string, string>();
   const byName = new Map<string, { model: string; url: string } | null>();
   for (const row of rows) {
     const url = row?.thumbnailCoverUrl;
+    if (
+      row?.published === true &&
+      typeof row.id === 'string' &&
+      /^[\w-]+$/.test(row.id) &&
+      typeof row.slug === 'string' &&
+      /^[a-z0-9-]+$/.test(row.slug) &&
+      row.display_name
+    ) {
+      const car = {
+        id: row.id,
+        name: row.display_name,
+        path: '/xe/' + row.slug,
+        cover:
+          url === '/generated/vehicle-covers/' + row.id + '.webp' ? vehicleThumbnailUrl(url, 320) : undefined,
+      };
+      vehicles.set(row.id, car);
+      const { make, model, variant } = row.vehicle_models || {};
+      const names = [normalize(row.display_name)];
+      if (normalize(make) && normalize(model)) {
+        const short = normalize(model);
+        const full = normalize(make) + short;
+        names.push(short, full, short + normalize(variant), full + normalize(variant));
+      }
+      for (const key of new Set(names)) {
+        if (!key || /^\d+$/.test(key)) continue;
+        aliases.set(key, aliases.has(key) ? null : car);
+      }
+    }
     if (
       row?.published !== true ||
       !url ||
@@ -43,7 +75,7 @@ export function indexPhotos(rows: FleetCar[]) {
       else if (byName.get(key)?.model !== full) byName.set(key, null);
     }
   }
-  return { byId, byName };
+  return { byId, byName, vehicles, aliases };
 }
 
 type Fleet = ReturnType<typeof indexPhotos>;
@@ -79,4 +111,12 @@ export function tripPhoto(trip: PhotoTrip, fleet: Fleet | undefined, failed: Rea
   if (exact) return { src: exact, sameModel: false };
   const src = model && local(model);
   return src ? { src, sameModel: true } : null;
+}
+
+export function rentalCar(trip: PhotoTrip, fleet?: Fleet) {
+  return (
+    (trip.vehicleId && fleet?.vehicles.get(trip.vehicleId)) ||
+    fleet?.aliases.get(normalize(trip.vehicle)) ||
+    null
+  );
 }

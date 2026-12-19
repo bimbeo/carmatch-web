@@ -14,7 +14,21 @@ import { supabase } from '@/lib/supabase';
 import { Thumb } from './Trips';
 import './feedback.css';
 
-type Review = { rating: number; criteria: string[]; comment: string; version: number; at: string };
+type Review = {
+  status?: string;
+  publicSlug?: string;
+  rating: number;
+  criteria: string[];
+  comment: string;
+  version: number;
+  at: string;
+};
+function reviewStatus(r: Review) {
+  if (r.publicSlug) return 'Đã đăng';
+  if (r.status === 'approved') return 'Đã duyệt';
+  if (r.status === 'rejected') return 'Không được đăng';
+  return r.status === 'pending' ? 'Chờ duyệt' : 'Đã gửi';
+}
 type Journey = Trip & { key: string; locked: boolean; feedback: Review | null };
 type List = { items: Journey[]; total: number; pageSize: number; privateReviews?: boolean };
 const topics = [
@@ -252,7 +266,20 @@ function ReviewDialog({ trip, account, privateReviews, close }: DialogProps) {
                   ))}
                 </div>
                 {review.comment && <p className="feedback-comment">{review.comment}</p>}
-                <p className="feedback-private">Cập nhật lúc {date(review.at)}</p>
+                <p className="feedback-private">
+                  {reviewStatus(review)} · {date(review.at)}
+                </p>
+                {review.publicSlug && (
+                  <a className="text-link" href={'/xe/' + review.publicSlug + '#reviews'}>
+                    Xem đánh giá trên trang xe →
+                  </a>
+                )}
+                {review.status === 'approved' && !review.publicSlug && (
+                  <p className="feedback-private">
+                    Đánh giá đã được duyệt. Chưa xác nhận được đánh giá trong danh sách công khai trên trang
+                    xe.
+                  </p>
+                )}
                 <div className="actions">
                   <Support />
                   {privateReviews && (
@@ -371,9 +398,18 @@ export function Feedback({
                     {t.locked ? (
                       <span className="badge badge-neutral">Đã có đánh giá</span>
                     ) : t.feedback ? (
-                      <span className="badge badge-success">
+                      <span
+                        className={
+                          'badge badge-' +
+                          (t.feedback.status === 'pending'
+                            ? 'warning'
+                            : t.feedback.status === 'rejected'
+                              ? 'neutral'
+                              : 'success')
+                        }
+                      >
                         <Star size={12} fill="currentColor" />
-                        {t.feedback.rating}/5 · Đã gửi
+                        {t.feedback.rating}/5 · {reviewStatus(t.feedback)}
                       </span>
                     ) : (
                       <span className="badge badge-warning">Chưa đánh giá</span>

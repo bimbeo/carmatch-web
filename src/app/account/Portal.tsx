@@ -8,6 +8,7 @@ import {
   FileText,
   Gift,
   Home,
+  Heart,
   MessageCircle,
   Plus,
   Ticket,
@@ -18,17 +19,24 @@ import { AIRPORT_PATH } from '@/data/airportTransfer.mjs';
 import { SITE_ZALO_URL } from '@/data/siteContact';
 import { useSEO } from '@/hooks/useSEO';
 
-import { AccountData, Book, Modal, Support, Wait, useLoad, type Dashboard, type Trip } from './common';
+import { AccountData, Book, date, Modal, Support, Wait, useLoad, type Dashboard, type Trip } from './common';
 import { Logout, Profile, Avatar } from './Member';
 import { Referrals } from './Referrals';
 import { Feedback } from './Feedback';
 import { Highlights, TripDetail, Trips } from './Trips';
 import './portal.css';
 import { Wallet, Rewards } from './Benefits';
-import { Documents, DocumentProgress } from './Documents';
+import { Documents, DocumentProgress, documentCheck, type Doc } from './Documents';
 import './refinement.css';
+import { WebRequests, type RequestList } from './WebRequests';
+
+import { SavedCars, SavedProvider } from './SavedCars';
+import { Notices, MemberCard } from './Notices';
+import './journey.css';
+import './account-next.css';
 
 const pages = {
+  favorites: ['Xe yêu thích', Heart, 'Lưu mẫu xe để xem lại và chọn lịch thuê mới.'],
   home: ['Tổng quan', Home, 'Theo dõi chuyến đi và quyền lợi thành viên Car Match.'],
   trips: ['Chuyến đi', CarFront, 'Xem lịch nhận xe, trạng thái xác nhận và lịch sử thuê xe.'],
   docs: ['Giấy tờ', FileText, 'Xem, tải lên hoặc thay thế ảnh giấy tờ của bạn.'],
@@ -53,7 +61,7 @@ const aliases = new Map<string, View>([
   ['feedback', 'help'],
 ]);
 const groups: [string, View[]][] = [
-  ['Tài khoản', ['home', 'trips', 'docs']],
+  ['Tài khoản', ['home', 'trips', 'favorites', 'docs']],
   ['Quyền lợi', ['offers', 'points', 'referral']],
   ['Hỗ trợ', ['help']],
   ['Cài đặt', ['profile']],
@@ -65,36 +73,130 @@ const quick: [View, string, string][] = [
   ['referral', 'Giới thiệu', 'Mời bạn bè'],
 ];
 
-function Overview({ data, go, open }: { data: Dashboard; go: (v: View) => void; open: (t: Trip) => void }) {
+function Overview({
+  data,
+  go,
+  open,
+  userId,
+  requests,
+}: {
+  userId: string;
+  requests: ReturnType<typeof useLoad<RequestList>>;
+  data: Dashboard;
+  go: (v: View) => void;
+  open: (t: Trip) => void;
+}) {
+  const { data: docs } = useLoad<{ documents: Doc[] }>('documents');
+  const trip = data.current;
+  const bill = data.trips.find((t) => ['refund_due', 'pending_collection'].includes(t.settlement || ''));
+  const last = data.trips.find((t) => t.status === 'completed');
+  const active = trip && ['running', 'return_due'].includes(trip.status);
+  const missing = docs && documentCheck(docs.documents, data.nextPickup || trip?.start).missing;
+  function tripAction() {
+    if (active)
+      return {
+        title: 'Trả xe và gia hạn',
+        message: 'Lịch trả ' + (trip.vehicle || 'xe') + ' · ' + date(trip.end),
+        run: () => open(trip),
+      };
+    if (trip?.payment === 'proof_submitted')
+      return {
+        title: 'Theo dõi xác nhận',
+        message: 'Car Match đang kiểm tra ảnh chuyển khoản. Bạn chưa cần chuyển thêm.',
+        run: () => open(trip),
+      };
+    if (trip?.status === 'pending_deposit' && trip.payment !== 'paid')
+      return {
+        title: 'Xem thông tin cọc',
+        message: 'Chuyến này đang chờ đặt cọc. Xem chi tiết để liên hệ Car Match.',
+        run: () => open(trip),
+      };
+    if (trip && missing)
+      return {
+        title: 'Bổ sung giấy tờ',
+        message: 'Kiểm tra hồ sơ cho lịch nhận xe ngày ' + date(trip.start, true) + '.',
+        run: () => go('docs'),
+      };
+    if (trip)
+      return {
+        title: trip.status === 'needs_review' ? 'Theo dõi xác nhận' : 'Hướng dẫn nhận xe',
+        message: (trip.vehicle || 'Lịch nhận xe') + ' · ' + date(trip.start),
+        run: () => open(trip),
+      };
+    if (bill)
+      return {
+        title: bill.settlement === 'refund_due' ? 'Theo dõi hoàn tiền' : 'Xem quyết toán',
+        message: 'Kiểm tra số tiền của chuyến ' + (bill.code || bill.vehicle || 'vừa kết thúc') + '.',
+        run: () => open(bill),
+      };
+    if (last)
+      return {
+        title: last.feedbackKey ? 'Đánh giá và thuê lại' : 'Xem lại chuyến đi',
+        message: 'Xem chi tiết chuyến ' + (last.vehicle || 'gần nhất') + ' hoặc chọn lịch thuê mới.',
+        run: () => open(last),
+      };
+    return null;
+  }
   return (
     <>
-      <section className="hero-card">
-        <div className="hero-copy">
-          <div className="eyebrow">Car Match · Tài khoản của bạn</div>
-          <h1>
-            Xin chào,{' '}
-            {data.name === 'Khách Car Match' ? 'bạn' : data.name.trim().split(/\s+/).slice(-2).join(' ')}!
-          </h1>
-          <p role="status">
-            {data.current?.status === 'pending_deposit'
-              ? 'Chuyến đi đang chờ đặt cọc. Xem chi tiết hoặc nhắn Car Match để được hỗ trợ.'
-              : data.current?.status === 'return_due'
-                ? 'Sắp đến giờ trả xe. Hãy kiểm tra lại thời gian và điểm trả xe.'
-                : data.current?.status === 'pickup_due'
-                  ? 'Sắp đến giờ nhận xe. Hãy kiểm tra lại lịch hẹn và điểm nhận xe.'
-                  : data.current
-                    ? 'Xem lại lịch nhận và trả xe của bạn.'
-                    : 'Bạn chưa có lịch nhận xe sắp tới.'}
-          </p>
-          <div className="hero-actions">
-            <Book />
-            <button className="btn btn-outline" onClick={() => go('trips')}>
-              Lịch sử thuê xe <ArrowRight size={14} />
-            </button>
-          </div>
-        </div>
-        <div aria-hidden="true" className="drive-scene" />
-      </section>
+      <WebRequests
+        {...requests}
+        owner={{ userId, phone: data.phone }}
+        all={() => go('trips')}
+        header={(item, show, pay) => {
+          const action =
+            item && (pay || !active)
+              ? {
+                  title: pay
+                    ? 'Tiếp tục đặt cọc'
+                    : item.state === 'proof'
+                      ? 'Theo dõi xác nhận'
+                      : 'Xem yêu cầu',
+                  message: pay
+                    ? 'Giữ ' +
+                      (item.vehicle || 'xe') +
+                      ' đến ' +
+                      date(new Date(item.expires!).toISOString()) +
+                      '.'
+                    : item.state === 'proof'
+                      ? 'Đã nhận ảnh chuyển khoản. Vui lòng chờ Car Match đối soát.'
+                      : 'Theo dõi yêu cầu ' + item.code + ' của bạn.',
+                  run: show,
+                }
+              : tripAction();
+          return (
+            <section className="hero-card">
+              <div className="hero-copy">
+                <div className="eyebrow">Car Match · Tài khoản của bạn</div>
+                <h1>
+                  Xin chào,{' '}
+                  {data.name === 'Khách Car Match'
+                    ? 'bạn'
+                    : data.name.trim().split(/\s+/).slice(-2).join(' ')}
+                  !
+                </h1>
+                <p role="status">
+                  {action?.message || 'Theo dõi yêu cầu đặt xe và chuẩn bị cho chuyến đi của bạn.'}
+                </p>
+                <div className="hero-actions">
+                  {action ? (
+                    <button className="btn btn-primary" onClick={action.run}>
+                      {action.title}
+                      <ArrowRight size={14} />
+                    </button>
+                  ) : (
+                    <Book />
+                  )}
+                  <button className="btn btn-outline" onClick={() => go('trips')}>
+                    Lịch sử thuê xe <ArrowRight size={14} />
+                  </button>
+                </div>
+              </div>
+              <div aria-hidden="true" className="drive-scene" />
+            </section>
+          );
+        }}
+      />
       <div className="stats-grid">
         <button className="card stat-card" onClick={() => go('trips')}>
           <span className="stat-icon">
@@ -135,6 +237,7 @@ function Overview({ data, go, open }: { data: Dashboard; go: (v: View) => void; 
       <div className="dashboard-grid">
         <Highlights data={data} open={open} all={() => go('trips')} />
         <div className="right-stack">
+          <MemberCard data={data} go={go} />
           <DocumentProgress open={() => go('docs')} />
           <section className="card card-pad">
             <div className="section-title">
@@ -181,6 +284,7 @@ function Account({ session }: { session: Session }) {
     window.scrollTo(0, 0);
   }, [view]);
   const { data: account, error, reload } = useLoad<Dashboard>('dashboard');
+  const requests = useLoad<RequestList>('requests');
   const displayName = session.user.user_metadata?.portal_name;
   const data =
     account && typeof displayName === 'string' && displayName.trim()
@@ -252,6 +356,7 @@ function Account({ session }: { session: Session }) {
               <MessageCircle size={15} />
               Hỗ trợ Zalo
             </a>
+            <Notices data={data} requests={requests.data} userId={user.id} go={go} open={open} />
             <button className="avatar-mini" aria-label="Mở hồ sơ" onClick={() => go('profile')}>
               {avatar}
             </button>
@@ -308,16 +413,19 @@ function Account({ session }: { session: Session }) {
             </div>
           )}
           {view === 'home' ? (
-            <Overview {...{ data, go, open }} />
+            <Overview {...{ data, go, open, requests }} userId={user.id} />
           ) : view === 'trips' ? (
             <>
-              <Trips open={open} />
+              <WebRequests {...requests} owner={{ userId: user.id, phone: data.phone }} />
+              <Trips open={open} links={requests.data?.links} hasRequests={!!requests.data?.items.length} />
               <button className="btn btn-light" onClick={() => go('help')}>
                 Đánh giá chuyến đi
               </button>
             </>
+          ) : view === 'favorites' ? (
+            <SavedCars />
           ) : view === 'docs' ? (
-            <Documents phone={data.phone} userId={user.id} />
+            <Documents phone={data.phone} userId={user.id} pickup={data.nextPickup} />
           ) : view === 'offers' ? (
             <Wallet />
           ) : view === 'points' ? (
@@ -372,6 +480,7 @@ function Account({ session }: { session: Session }) {
       {detail && (
         <TripDetail
           trip={detail}
+          userId={user.id}
           close={() => open(null)}
           feedback={(key) => {
             open(null);
@@ -393,7 +502,9 @@ export default function Portal({ session }: { session: Session }) {
   return (
     <div className="cm-portal">
       <AccountData key={session.user.id} userId={session.user.id}>
-        <Account session={session} />
+        <SavedProvider userId={session.user.id} initial={session.user.user_metadata?.portal_favorites}>
+          <Account session={session} />
+        </SavedProvider>
       </AccountData>
     </div>
   );

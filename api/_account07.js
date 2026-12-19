@@ -1,8 +1,11 @@
+import { localDay, documentHint, validFilters, matchesTrip, visibleReviews } from './_account07-status.js';
+import { journey, evidence, submitChange, membership } from './_account07-journey.js';
+import { webRequests, webRef } from './_account07-requests.js';
 import { createHash } from 'node:crypto';
 import { rewards, wallet } from './_account07-benefits.js';
 import { isAllowedPublicVehicleImageUrl, resolveVehicleImageSource } from './vehicles.js';
 const scheduled = ['needs_review', 'pending_deposit', 'confirmed', 'assigned', 'pickup_due'];
-// Imported CRM rentals may remain confirmed. Match the UTC return-date cutoff
+// Imported CRM rentals may remain confirmed. Match the Vietnam return-date cutoff
 // in api/reviews.js without changing the status filters used by rental history.
 const reviewStatuses = ['completed', 'confirmed'];
 const groups = {
@@ -13,7 +16,7 @@ const groups = {
   cancelled: ['cancelled'],
 };
 const fields = [
-  'id,booking_code,status,pickup_at,return_at,pickup_date,return_date,requested_vehicle_text',
+  'id,booking_code,web_code:external_refs->>booking_ref,status,pickup_at,return_at,pickup_date,return_date,requested_vehicle_text',
   'pickup_location_text,return_location_text,daily_rate',
   'booking_vehicles(company_id,assignment_status,created_at,vehicles(id,company_id,display_name,published,external_refs))',
   'quote:booking_quotes!bookings_quote_id_fkey(customer_id,company_id,total_amount,delivery_fee_amount,insurance_fee_amount,deposit_amount)',
@@ -28,11 +31,7 @@ async function read(query) {
   return data;
 }
 
-function localDay(time) {
-  return new Date(time + 7 * 3600000).toISOString().slice(0, 10);
-}
-
-function toTrip(row, account, today, reviewBefore) {
+function toTrip(row, account, today) {
   const { customer_id, company_id } = account;
   const newest = (a, b) => b.created_at.localeCompare(a.created_at);
   const cars = row.booking_vehicles
@@ -63,10 +62,11 @@ function toTrip(row, account, today, reviewBefore) {
   return {
     id: row.id,
     code: row.booking_code,
+    webCode: typeof row.web_code === 'string' && webRef.test(row.web_code) ? row.web_code : undefined,
     feedbackKey:
       reviewStatuses.includes(row.status) &&
       row.booking_code?.startsWith('CRM-') &&
-      row.return_date && row.return_date < reviewBefore
+      row.return_date && row.return_date < today
         ? row.id
         : undefined,
     status: row.status,
@@ -97,7 +97,7 @@ function toTrip(row, account, today, reviewBefore) {
   };
 }
 
-async function trips(db, account, group, page = 0, size = pageSize, tripId) {
+async function trips(db, account, group, page = 0, size = pageSize, tripId, offset = page * pageSize) {
   let query = db
     .from('bookings')
     .select(fields, { count: 'exact' })
@@ -106,11 +106,10 @@ async function trips(db, account, group, page = 0, size = pageSize, tripId) {
     .neq('status', 'draft');
   if (tripId) query = query.eq('id', tripId);
   const now = new Date();
-  const reviewBefore = now.toISOString().slice(0, 10);
-  if (group === 'reviewable') {
-    query = query.in('status', reviewStatuses).lt('return_date', reviewBefore).like('booking_code', 'CRM-%');
-  } else if (group !== 'all') query = query.in('status', groups[group]);
   const today = localDay(now.getTime());
+  if (group === 'reviewable') {
+    query = query.in('status', reviewStatuses).lt('return_date', today).like('booking_code', 'CRM-%');
+  } else if (group !== 'all') query = query.in('status', groups[group]);
   if (group === 'upcoming' || group === 'past') {
     const op = group === 'upcoming' ? 'gte' : 'lt';
     query = query.or(
@@ -123,9 +122,36 @@ async function trips(db, account, group, page = 0, size = pageSize, tripId) {
     .order('pickup_at', { ascending: ordered, nullsFirst: false })
     .order('created_at', { ascending: false })
     .order('id')
-    .range(page * pageSize, page * pageSize + size - 1);
+    .range(offset, offset + size - 1);
   if (error) throw error;
-  return { trips: data.map((row) => toTrip(row, account, today, reviewBefore)), total: count, pageSize };
+  return { trips: data.map((row) => toTrip(row, account, today)), total: count, pageSize };
+}
+
+// Keep the same ownership and status predicates as the regular trip list.
+// Search locally in the API so accents and punctuation never become PostgREST syntax.
+async function searchHistory(db, account, filters, group, page) {
+  const results = [];
+  const first = page * pageSize;
+  let offset = 0, count = 0;
+  do {
+    const batch = await trips(db, account, group, 0, 100, undefined, offset);
+    if (!batch.trips.length) break;
+    const missing = batch.trips.filter(t => !t.webCode).map(t => t.id);
+    const refs = filters.q && missing.length ? await read(db.from('vehicle_reservations')
+      .select('booking_id,ref:metadata->>booking_ref')
+      .eq('company_id', account.company_id).eq('source', 'website')
+      .in('booking_id', missing)) : [];
+    for (const t of batch.trips) {
+      const match = refs.find(r => r.booking_id === t.id && typeof r.ref === 'string' && webRef.test(r.ref));
+      if (match) t.webCode = match.ref;
+      if (!matchesTrip(t, filters)) continue;
+      if (count >= first && results.length < pageSize) results.push(t);
+      count++;
+    }
+    offset += batch.trips.length;
+    if (offset >= batch.total) break;
+  } while (true);
+  return { trips: results, total: count, pageSize };
 }
 
 // Private, server-only allowlist. An empty list performs no Auth or database calls.
@@ -182,7 +208,7 @@ async function resolveOwner(db, token, ids) {
   const customer = await read(
     db
       .from('customers')
-      .select('id,full_name,email,normalized_phone,phone,referral_code')
+      .select('id,full_name,email,normalized_phone,phone,referral_code,loyalty_tier')
       .eq('company_id', org.id)
       .eq('id', id)
       .eq('status', 'active')
@@ -209,10 +235,10 @@ async function resolveOwner(db, token, ids) {
     links.some((l) => l.auth_user_id !== user.id || l.customer_id !== id || l.company_id !== org.id)
   )
     return;
-  return { actor: user.id, account: { company_id: org.id, customer_id: id }, phone, customer };
+  return { actor: user.id, linked: links.length === 1, account: { company_id: org.id, customer_id: id }, phone, customer };
 }
 
-export async function account07(createClient, token, query) {
+export async function account07(createClient, token, query, changeBody) {
   const action = query.account07;
   const ok = (body) => ({ status: 200, body });
   const disabled = action === 'pilot' ? ok({ enabled: false }) : { status: 403, body: { enabled: false } };
@@ -221,7 +247,12 @@ export async function account07(createClient, token, query) {
   const allowed = {
     pilot: [],
     dashboard: [],
-    list: ['page', 'group'],
+    changes: [],
+    journey: ['id'],
+    evidence: ['id','file'],
+    change: ['id'],
+    requests: ['ref'],
+    list: ['page', 'group', 'q', 'from', 'to'],
     documents: [],
     document: ['id'],
     rewards: ['page'],
@@ -249,7 +280,12 @@ export async function account07(createClient, token, query) {
     (typeof query.trip !== 'string' || !uuid.test(query.trip) || page !== '0')
   )
     return invalid;
-  if (action === 'document' && (typeof query.id !== 'string' || !uuid.test(query.id))) return invalid;
+  if (action === 'list' && !validFilters(query)) return invalid;
+  if (action === 'requests' && query.ref !== undefined &&
+      (typeof query.ref !== 'string' || !webRef.test(query.ref))) return invalid;
+  if ((action === 'change') !== (changeBody !== undefined)) return invalid;
+  if (action === 'evidence' && (typeof query.file !== 'string' || !uuid.test(query.file))) return invalid;
+  if (['journey','evidence','change','document'].includes(action) && (typeof query.id !== 'string' || !uuid.test(query.id))) return invalid;
   if (!ids.size || !token) return disabled;
   const db = createClient();
   if (!db) return disabled;
@@ -257,7 +293,22 @@ export async function account07(createClient, token, query) {
   if (!owner) return disabled;
   const { account, customer, phone } = owner;
   if (action === 'pilot') return ok({ enabled: true });
-  if (action === 'list') return ok(await trips(db, account, group, Number(page)));
+  if (action === 'changes') {
+    const items = await read(db.from('booking_change_requests')
+      .select('booking_id,request_type,status,created_at')
+      .eq('company_id',account.company_id).eq('customer_id',account.customer_id)
+      .order('created_at',{ascending:false}).limit(10));
+    return ok({items});
+  }
+  if (action === 'evidence') return evidence(db,owner,query.id,query.file);
+  if (action === 'journey') return journey(db,owner,query.id);
+  if (action === 'change') return submitChange(db,owner,query.id,changeBody);
+  if (action === 'requests') return ok(await webRequests(db, account, phone, query.ref));
+  if (action === 'list') {
+    if (query.q?.trim() || query.from || query.to)
+      return ok(await searchHistory(db, account, query, group, Number(page)));
+    return ok(await trips(db, account, group, Number(page)));
+  }
   if (action === 'wallet') return ok(await wallet(db, account, phone));
   if (action === 'rewards') return ok(await rewards(db, account, Number(page)));
   if (action === 'document') {
@@ -289,7 +340,7 @@ export async function account07(createClient, token, query) {
     const docs = await read(
       db
         .from('customer_documents')
-        .select('id,document_type,review_status,created_at,expires_on')
+        .select('id,document_type,review_status,review_note,created_at,expires_on')
         .eq('company_id', account.company_id)
         .eq('customer_id', account.customer_id)
         .is('deleted_at', null)
@@ -302,6 +353,7 @@ export async function account07(createClient, token, query) {
         type: d.document_type,
         created: d.created_at,
         expires: d.expires_on,
+        hint: d.review_status === 'rejected' ? documentHint(d.review_note) : undefined,
         state:
           d.expires_on && d.expires_on < new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 10)
             ? 'expired'
@@ -318,11 +370,12 @@ export async function account07(createClient, token, query) {
         ? await read(
             db
               .from('vehicle_reviews')
-              .select('booking_ref,rating,comment,created_at')
+              .select('id,booking_ref,rating,comment,created_at,status,car_slug')
               .in('booking_ref', refs)
               .in('phone', [phone, phone.replace(/^0/, '84'), phone.replace(/^0/, '+84')]),
           )
         : [];
+    const published = await visibleReviews(db, rows).catch(() => new Map());
     const items = eligible.trips.map((t) => {
       const review = rows.find((row) => row.booking_ref === t.code?.toUpperCase());
       return {
@@ -332,6 +385,8 @@ export async function account07(createClient, token, query) {
         feedback: review
           ? {
               rating: review.rating,
+              status: review.status,
+              publicSlug: published.get(review.id),
               criteria: [],
               comment: review.comment || '',
               at: review.created_at,
@@ -369,16 +424,19 @@ export async function account07(createClient, token, query) {
     const credit = unused.reduce((total, row) => total + Number(row.reward_value || 0), 0);
     return ok({ code: customer.referral_code, history, credit });
   }
-  const [first, active, next, points, offers] = await Promise.all([
+  const [first, active, next, points, offers, member] = await Promise.all([
     trips(db, account, 'all'),
     trips(db, account, 'active', 0, 1),
     trips(db, account, 'upcoming', 0, 1),
     rewards(db, account, 0).catch(() => null),
     wallet(db, account, phone).catch(() => null),
+    membership(db,customer.loyalty_tier).catch(() => null),
   ]);
   const current = active.trips[0] || next.trips[0] || null;
   return ok({
     ...first,
+    member,
+    nextPickup: next.trips[0]?.start,
     current,
     rewardPage: points,
     walletPage: offers,

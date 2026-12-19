@@ -39,6 +39,7 @@ import { handoverCost, parseDirection, setHandoverParams, AIRPORT_DELIVERY_FEE_P
 import { supabase } from '@/lib/supabase';
 import { getAttributionSnapshot } from '@/lib/attribution';
 import { getBookingScheduleNotice } from '@/lib/bookingNotifications';
+import { BANK_ID, BANK_ACCOUNT, BANK_NAME, BANK_QR_ENABLED, buildVietQR } from '@/lib/bookingBank';
 import { uploadBookingPaymentProof, validatePaymentProof } from '@/lib/bookingPaymentProof';
 import {
   experimentPayload,
@@ -280,14 +281,6 @@ function getInitialDeliverySelection(
   if (hub && locations.some((item) => item.id === hub)) return { mode: 'self', location: hub };
   return { mode: location ? configuredMode ?? 'self' : 'delivery', location };
 }
-
-// ─── Bank / QR config ─────────────────────────────────────────────────────────
-const cleanBankValue = (value: unknown) => String(value ?? '').replace(/\\[rn]/g, '').trim();
-const BANK_ID = cleanBankValue(import.meta.env.VITE_BANK_ID || 'MB');
-const BANK_ACCOUNT_RAW = cleanBankValue(import.meta.env.VITE_BANK_ACCOUNT || '');
-const BANK_ACCOUNT = BANK_ACCOUNT_RAW === '0399118989' ? '' : BANK_ACCOUNT_RAW;
-const BANK_NAME = cleanBankValue(import.meta.env.VITE_BANK_ACCOUNT_NAME || 'CONG TY TNHH CAR MATCH');
-const BANK_QR_ENABLED = Boolean(BANK_ACCOUNT);
 
 // ─── Component ────────────────────────────────────────────────────────────────
 interface RelatedCar {
@@ -1583,12 +1576,6 @@ function StandardBookingWidget({
     window.open(`${ZALO_LINK}?text=${encodeURIComponent(message)}`, '_blank');
     setShowModal(false);
   };
-
-  function buildVietQR(amount: number, info: string): string {
-    const encoded = encodeURIComponent(info);
-    const name = encodeURIComponent(BANK_NAME);
-    return `https://img.vietqr.io/image/${BANK_ID}-${BANK_ACCOUNT}-compact2.png?amount=${amount}&addInfo=${encoded}&accountName=${name}`;
-  }
 
   const selectedLocationInfo = pickupLocations.find(l => l.id === selectedLocation);
   const selfLeg = deliveryMode !== 'self' && deliveryDirection !== 'roundtrip' && selectedLocationInfo

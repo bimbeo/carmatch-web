@@ -29,10 +29,18 @@ const statuses = {
   pending: ['Chờ xác minh', 'warning', Clock3],
   approved: ['Đã xác minh', 'success', CheckCircle2],
   rejected: ['Cần bổ sung', 'danger', AlertCircle],
+  renew: ['Cần cập nhật', 'warning', CalendarDays],
   expired: ['Hết hạn', 'danger', CalendarDays],
   uploaded: ['Đã tải lên', 'blue', CheckCircle2],
 } as const;
-type Doc = { id: string; type: Slot; created: string; expires: string | null; state: keyof typeof statuses };
+export type Doc = {
+  hint?: string;
+  id: string;
+  type: Slot;
+  created: string;
+  expires: string | null;
+  state: keyof typeof statuses;
+};
 const slotName = (s: Slot) => slots[s].join(' · ');
 const required: Slot[] = ['cccd_front', 'cccd_back', 'gplx'];
 const formats = new Map([
@@ -42,6 +50,20 @@ const formats = new Map([
   ['image/heic', 'heic'],
   ['application/pdf', 'pdf'],
 ]);
+function expiresBefore(doc: Doc | undefined, pickup?: string) {
+  if (!pickup || !doc?.expires || doc.state === 'expired') return false;
+  const start = Date.parse(pickup);
+  if (!Number.isFinite(start)) return false;
+  return doc.expires < new Date(start + 7 * 3600000).toISOString().slice(0, 10);
+}
+export function documentCheck(rows: Doc[], pickup?: string) {
+  const latest = required.map((slot) => rows.find((d) => d.type === slot));
+  const missing = latest.some(
+    (d) => !d || ['rejected', 'expired'].includes(d.state) || expiresBefore(d, pickup),
+  );
+  const verified = !missing && latest.every((d) => d?.state === 'approved');
+  return { missing, verified };
+}
 function currentDocs(rows: Doc[]) {
   return required.filter((slot) => {
     const doc = rows.find((d) => d.type === slot);
@@ -240,7 +262,7 @@ function UploadDialog({
   );
 }
 
-export function Documents(owner: Owner) {
+export function Documents(owner: Owner & { pickup?: string }) {
   const { data, error, reload } = useLoad<{ documents: Doc[] }>('documents');
   const [view, show] = useState<Doc>();
   const [upload, edit] = useState<Slot>();
@@ -251,15 +273,18 @@ export function Documents(owner: Owner) {
     ...(['gplx_back', 'other'] as Slot[]).filter((s) => data.documents.some((d) => d.type === s)),
   ];
   const count = currentDocs(data.documents);
+  const check = documentCheck(data.documents, owner.pickup);
   return (
     <div className="documents">
       <div className="doc-summary card">
         <div>
           <strong>Hồ sơ thuê xe</strong>
           <p>
-            {count === 3
-              ? 'Đã gửi đủ giấy tờ. Theo dõi kết quả xác minh bên dưới.'
-              : 'Bổ sung những mục còn thiếu để chuẩn bị nhận xe.'}
+            {check.missing
+              ? 'Cần bổ sung hoặc cập nhật giấy tờ trước khi nhận xe.'
+              : check.verified
+                ? 'Đã xác minh đủ 3 mục. Vui lòng mang bản gốc khi nhận xe.'
+                : 'Đã gửi đủ giấy tờ. Car Match đang xác minh.'}
           </p>
         </div>
         <div>
@@ -271,7 +296,9 @@ export function Documents(owner: Owner) {
       <div className="paper-list card">
         {items.map((slot) => {
           const row = data.documents.find((d) => d.type === slot);
-          const [label, tone, StatusIcon] = statuses[row?.state || 'empty'] || statuses.uploaded;
+          const [label, tone, StatusIcon] = row?.state === 'approved' && expiresBefore(row, owner.pickup)
+            ? statuses.renew
+            : statuses[row?.state || 'empty'] || statuses.uploaded;
           const Icon = slot.startsWith('cccd') ? IdCard : FileText;
           return (
             <section className="paper" key={slot} aria-label={slotName(slot)}>
@@ -298,6 +325,19 @@ export function Documents(owner: Owner) {
                         ? 'Mặt sau của thẻ căn cước'
                         : 'Ảnh rõ số và hạng giấy phép'}
                 </p>
+                {row?.state === 'rejected' && (
+                  <p className="account-warning">
+                    {row.hint || 'Hãy chụp lại đúng mặt, đủ bốn góc và rõ chữ.'}
+                  </p>
+                )}
+                {row?.state === 'expired' && (
+                  <p className="account-warning">Vui lòng thay bằng giấy tờ còn hiệu lực.</p>
+                )}
+                {expiresBefore(row, owner.pickup) && (
+                  <p className="account-warning">
+                    Giấy tờ hết hạn trước ngày nhận xe {date(owner.pickup, true)}. Vui lòng cập nhật.
+                  </p>
+                )}
               </div>
               <span className={'badge badge-' + tone}>
                 <StatusIcon size={13} />

@@ -15,6 +15,7 @@ export type Trip = {
   feedbackKey?: string;
   id: string;
   code: string | null;
+  webCode?: string;
   vehicle: string | null;
   status: string;
   past?: boolean;
@@ -37,6 +38,8 @@ export type Trip = {
 };
 export type History = { trips: Trip[]; total: number; pageSize: number };
 export type Dashboard = History & {
+  nextPickup?: string;
+  member?: { tier:string; discount:number } | null;
   name: string;
   walletPage?: unknown;
   rewardPage?: unknown;
@@ -105,12 +108,13 @@ function makeStore(userId: string) {
         results.delete(other);
       }
     }
+    if (force && JSON.parse(key)[0] === 'journey') load(cacheKey('changes'), true, true);
     const old = results.get(key);
     if (!force && (pending.has(key) || (old?.time && Date.now() - old.time < 60000))) return;
     pending.get(key)?.abort();
     const controller = new AbortController();
     pending.set(key, controller);
-    if (old?.error || (force && !retain)) {
+    if (old?.error || (force && !retain && key !== cacheKey('requests'))) {
       results.delete(key);
       emit();
     }
@@ -118,6 +122,17 @@ function makeStore(userId: string) {
     request<unknown>(action, params, controller.signal, userId)
       .then((data) => {
         if (controller.signal.aborted) return;
+        if (action === 'requests' && old?.data) {
+          // Refresh CRM rows when a web request becomes a trip while this tab is open.
+          const previous = (old.data as { links?: Record<string,string> }).links;
+          const links = (data as { links?: Record<string,string> }).links;
+          if (links && Object.keys(links).some((id) => previous?.[id] !== links[id])) {
+            load(cacheKey('dashboard'), true, true);
+            for (const other of results.keys()) {
+              if (JSON.parse(other)[0] === 'list') load(other, true, true);
+            }
+          }
+        }
         if (action === 'dashboard') {
           const d = data as Dashboard;
           if (d.trips.length === Math.min(d.total, d.pageSize))
@@ -196,6 +211,8 @@ export function AccountData({ userId, children }: { userId: string; children: Re
     store.load(cacheKey('feedback', { page: 0 }));
     const refresh = () => {
       store.load(cacheKey('dashboard'));
+      store.load(cacheKey('changes'));
+      store.load(cacheKey('requests'), true, true);
       store.load(cacheKey('documents'));
     };
     window.addEventListener('focus', refresh);

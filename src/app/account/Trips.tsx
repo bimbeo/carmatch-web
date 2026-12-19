@@ -6,12 +6,13 @@ import {
   CarFront,
   ShieldCheck,
   WalletCards,
-  FileText,
   ArrowRight,
   Clock,
   type LucideIcon,
 } from 'lucide-react';
 import { Book, Support, Modal, Wait, date, useLoad, type Trip, type History, type Dashboard } from './common';
+import { Journey } from './Journey';
+import { Rebook } from './SavedCars';
 import { cachedFleetPhotos, fleetPhotos, tripPhoto } from './tripPhotos';
 
 const filters = {
@@ -143,11 +144,19 @@ function Details({ trip: t, full = false }: { trip: Trip; full?: boolean }) {
     if (t.delivery) items.push([WalletCards, 'Phí giao xe', money(t.delivery)]);
     if (t.insurance) items.push([ShieldCheck, 'Bảo hiểm', money(t.insurance)]);
     if (t.adjustment) items.push([WalletCards, 'Điều chỉnh khi trả xe', money(t.adjustment)]);
-    if (t.balance != null) items.push([WalletCards, 'Số dư đối soát', money(t.balance)]);
-    items.push(
-      [WalletCards, 'Thanh toán cọc', payment[t.payment || ''] || 'Chưa cập nhật'],
-      [FileText, 'Hợp đồng', 'Chưa có thông tin'],
-    );
+    if (t.balance != null && t.balance !== 0 && t.settlement !== 'settled')
+      items.push([WalletCards, t.balance < 0 ? 'Chờ hoàn tiền' : 'Còn phải trả', money(Math.abs(t.balance))]);
+    items.push([WalletCards, 'Thanh toán cọc', payment[t.payment || ''] || 'Chưa cập nhật']);
+    if (
+      !t.past &&
+      ['needs_review', 'pending_deposit', 'confirmed', 'assigned', 'pickup_due'].includes(t.status) &&
+      !t.settlement &&
+      t.payment === 'paid' &&
+      t.estimate != null &&
+      t.deposit != null &&
+      t.estimate >= t.deposit
+    )
+      items.push([WalletCards, 'Còn lại dự kiến khi nhận xe', money(t.estimate - t.deposit)]);
     if (t.settlement) items.push([WalletCards, 'Quyết toán', payment[t.settlement] || 'Chưa cập nhật']);
   }
   return (
@@ -165,12 +174,14 @@ function Details({ trip: t, full = false }: { trip: Trip; full?: boolean }) {
   );
 }
 export function TripDetail({
+  userId,
   trip,
   close,
   feedback,
 }: {
   trip: Trip;
   close: () => void;
+  userId: string;
   feedback: (key: string) => void;
 }) {
   return (
@@ -181,6 +192,7 @@ export function TripDetail({
           Lịch nhận xe đã qua. Trạng thái đơn trong hệ thống là “{status[trip.status]}”.
         </p>
       )}
+      <Journey trip={trip} userId={userId} />
       <Details trip={trip} full />
       <p className="small muted">Khi thuê lại, hãy chọn ngày mới để kiểm tra giá và xe còn trống.</p>
       <div className="trip-footer">
@@ -190,7 +202,7 @@ export function TripDetail({
             Đánh giá chuyến đi
           </button>
         )}
-        <Book again />
+        <Rebook trip={trip} />
       </div>
     </Modal>
   );
@@ -229,12 +241,9 @@ export function Highlights({ data, open, all }: { data: Dashboard; all: () => vo
                 : 'Thanh toán chưa cập nhật'}
             </span>
             <div className="trip-actions">
-              <button className="btn btn-light btn-small" onClick={() => open(t)}>
-                Chi tiết chuyến
+              <button className="btn btn-primary btn-small" onClick={() => open(t)}>
+                {['running', 'return_due'].includes(t.status) ? 'Trả xe và gia hạn' : 'Chi tiết chuyến'}
               </button>
-              <a href="/xe" className="btn btn-primary btn-small">
-                Đặt xe tiếp
-              </a>
             </div>
           </div>
         </article>
@@ -271,50 +280,34 @@ export function Highlights({ data, open, all }: { data: Dashboard; all: () => vo
     </div>
   );
 }
-function searchable(value: string) {
-  return value
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase()
-    .replace(/đ/g, 'd')
-    .trim();
-}
-
+type RequestInfo = { links?: Record<string, string>; hasRequests?: boolean };
 function Page({
+  links,
+  hasRequests,
   group,
   page,
   turn,
   open,
-}: { group: string; page: number; turn: (p: number) => void } & Open) {
-  const [search, setSearch] = useState('');
-  const { data, error, reload } = useLoad<History>('list', { group, page });
+  filtersApplied,
+  reset,
+}: {
+  group: string;
+  page: number;
+  turn: (p: number) => void;
+  filtersApplied: Record<string, string>;
+  reset: () => void;
+} & Open &
+  RequestInfo) {
+  const { data, error, reload } = useLoad<History>('list', { group, page, ...filtersApplied });
   if (!data) return <Wait error={error} reload={reload} />;
-  const query = searchable(search);
-  const visible = data.trips.filter((t) =>
-    searchable([t.code, t.vehicle, t.pickup, t.dropoff].join(' ')).includes(query),
-  );
+  const query = Object.keys(filtersApplied).length > 0;
+  const visible = data.trips;
   return (
     <>
       <div className="history-summary" role="status">
         <strong>{data.total} đơn</strong> · {filters[group as keyof typeof filters]}
         {group === 'past' ? ' · Đã qua ngày nhận xe, chưa có xác nhận hoàn thành.' : ''}
       </div>
-      {data.trips.length > 0 && (
-        <label className="trip-search">
-          <Search size={16} />
-          <input
-            type="search"
-            aria-label="Tìm chuyến đi"
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-            placeholder={
-              data.total > data.pageSize
-                ? 'Tìm trên trang này theo xe, mã, địa điểm'
-                : 'Tìm theo tên xe, mã chuyến hoặc địa điểm'
-            }
-          />
-        </label>
-      )}
       <div className="booking-list">
         {visible.length ? (
           visible.map((t) => (
@@ -323,6 +316,9 @@ function Page({
               <div className="booking-info">
                 <h3>{t.vehicle || 'Đang xếp xe'}</h3>
                 <div className="code">Mã chuyến {t.code || 'đang cập nhật'}</div>
+                {(links?.[t.id] || t.webCode) && (links?.[t.id] || t.webCode) !== t.code && (
+                  <div className="code">Mã yêu cầu {links?.[t.id] || t.webCode}</div>
+                )}
                 <div className="booking-meta">
                   <span>
                     <CalendarDays size={14} />
@@ -345,11 +341,13 @@ function Page({
           ))
         ) : query ? (
           <section className="card empty-state" role="status">
-            <h3>Không tìm thấy chuyến phù hợp trên trang này</h3>
-            <button className="btn btn-light" onClick={() => setSearch('')}>
+            <h3>Không tìm thấy chuyến phù hợp</h3>
+            <button className="btn btn-light" onClick={reset}>
               Xóa tìm kiếm
             </button>
           </section>
+        ) : hasRequests && group === 'all' ? (
+          <p className="muted small">Yêu cầu đang xử lý được hiển thị phía trên.</p>
         ) : (
           <Empty filtered={group !== 'all'} />
         )}
@@ -372,8 +370,26 @@ function Page({
     </>
   );
 }
-export function Trips({ open }: Open) {
+export function Trips({ open, links, hasRequests }: Open & RequestInfo) {
   const [group, setGroup] = useState('all');
+  const [search, setSearch] = useState('');
+  const [q, setQuery] = useState('');
+  const [from, setFrom] = useState(''),
+    [to, setTo] = useState('');
+  const [dates, setDates] = useState(false);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setQuery(search.trim()), 300);
+    return () => window.clearTimeout(timer);
+  }, [search]);
+  const filtersApplied = { ...(q ? { q } : {}), ...(from ? { from } : {}), ...(to ? { to } : {}) };
+  function reset() {
+    setSearch('');
+    setQuery('');
+    setFrom('');
+    setTo('');
+    setPage(0);
+  }
+
   const [page, setPage] = useState(0);
   return (
     <>
@@ -392,16 +408,85 @@ export function Trips({ open }: Open) {
           </button>
         ))}
       </div>
-      <Page
-        key={group + page}
-        group={group}
-        page={page}
-        open={open}
-        turn={(p) => {
-          setPage(p);
-          window.scrollTo(0, 0);
-        }}
-      />
+      <div className="account-filters">
+        <label className="trip-search">
+          <Search size={16} />
+          <input
+            type="search"
+            aria-label="Tìm chuyến đi"
+            value={search}
+            maxLength={100}
+            placeholder="Tên xe, mã đơn, địa điểm"
+            onChange={(e) => {
+              setSearch(e.target.value);
+              setPage(0);
+            }}
+          />
+        </label>
+        <button className="btn btn-light" aria-expanded={dates} onClick={() => setDates(!dates)}>
+          <CalendarDays size={16} />
+          Ngày nhận{from || to ? ' •' : ''}
+        </button>
+      </div>
+      {dates && (
+        <div className="account-dates">
+          <label>
+            Từ ngày
+            <input
+              type="date"
+              value={from}
+              max={to || '9999-12-31'}
+              onChange={(e) => {
+                setFrom(e.target.value);
+                setPage(0);
+              }}
+            />
+          </label>
+          <label>
+            Đến ngày
+            <input
+              type="date"
+              min={from}
+              max="9999-12-31"
+              value={to}
+              onChange={(e) => {
+                setTo(e.target.value);
+                setPage(0);
+              }}
+            />
+          </label>
+        </div>
+      )}
+      {(from || to || search) && (
+        <div className="account-reset">
+          <span>
+            {from && 'Từ ' + date(from, true)} {to && 'đến ' + date(to, true)}
+          </span>
+          <button className="text-link" onClick={reset}>
+            Xóa bộ lọc
+          </button>
+        </div>
+      )}
+      {from && to && to < from ? (
+        <p role="alert">Ngày kết thúc cần bằng hoặc sau ngày bắt đầu.</p>
+      ) : q !== search.trim() ? (
+        <p role="status">Đang tìm chuyến…</p>
+      ) : (
+        <Page
+          filtersApplied={filtersApplied}
+          reset={reset}
+          links={links}
+          hasRequests={hasRequests}
+          key={group + page}
+          group={group}
+          page={page}
+          open={open}
+          turn={(p) => {
+            setPage(p);
+            window.scrollTo(0, 0);
+          }}
+        />
+      )}
     </>
   );
 }

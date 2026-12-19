@@ -180,7 +180,7 @@ test('feedback accepts only owned eligible bookings and filters reviews by verif
  }
  const ref='CRM-DEMO'
  const bookings=records('bookings',[{id:customer,booking_code:ref,status:'confirmed',return_date:'2024-01-01',booking_vehicles:[],payment_requests:[]}],calls=>{
-   assert.deepEqual(calls.find(([op])=>op==='lt'),['lt','return_date',new Date().toISOString().slice(0,10)])
+   assert.deepEqual(calls.find(([op])=>op==='lt'),['lt','return_date',new Date(Date.now()+7*3600000).toISOString().slice(0,10)])
    assert.deepEqual(calls.find(([op])=>op==='like'),['like','booking_code','CRM-%'])
    assert.deepEqual(calls.filter(([op])=>op==='eq'||op==='in'),[
      ['eq','company_id','org'],['eq','customer_id',customer],['eq','id',customer],['in','status',['completed','confirmed']]
@@ -210,7 +210,7 @@ test('11 past confirmed CRM trips can be reviewed without reclassifying the twel
  assert.equal(body.trips[0].status,'confirmed')
  assert.equal(body.trips[1].feedbackKey,undefined)
  const other=[
-   {status:'completed'}, {return_date:new Date().toISOString().slice(0,10)},
+   {status:'completed'}, {return_date:new Date(Date.now()+7*3600000).toISOString().slice(0,10)},
    {return_date:null}, {return_date:'2099-02-03'}, {booking_code:null}, {booking_code:'OTHER'},
    {status:'running'}, {status:'pending_deposit'}, {status:'rejected'}, {status:'draft'}
  ].map((entry,i)=>({...base,id:String(i),booking_code:'CRM-'+i,...entry}))
@@ -261,4 +261,55 @@ test('referral timeline includes only scoped returning leads without changing re
     form_type:'booking','pricing_snapshot->>referrer_company_id':'org',
     'pricing_snapshot->>referrer_customer_id':customer,'pricing_snapshot->>referral_status':'returning',
   })
+})
+
+test('search rejects malformed ranges and private selectors before accessing data', async t => {
+  env(t,pinned)
+  for(const params of [{from:'2026-02-30'}, {from:'2026-12-01',to:'2025-01-01'}, {q:['foo']}, {q:'a'.repeat(101)}, {customer_id:actor}])
+    assert.equal((await account07(none,'session',{account07:'list',...params})).status,400)
+})
+
+test('search paginates matches across batches and uses the pickup day in Vietnam', async t => {
+  env(t,pinned)
+  const rows=Array.from({length:115},(_,i)=>({id:String(i),booking_code:'CRM-'+i,status:'completed',
+    pickup_at:'2026-12-18T17:00:00Z',pickup_location_text:i>=100?'Sơn Trà, Đà Nẵng':'Hà Nội',
+    web_code:'CMOTTL-'+i,booking_vehicles:[],payment_requests:[]}))
+  function client(){
+    const db=fake(user,missingEmail)()
+    return {...db,from(table){
+      if(table!=='bookings')return db.from(table)
+      const scope={}
+      return new Proxy({},{get:(_,name)=>function(a,b){
+        if(name==='eq')scope[a]=b
+        if(name==='range'){
+          assert.deepEqual(scope,{company_id:'org',customer_id:customer})
+          return {data:rows.slice(a,b+1),count:rows.length}
+        }
+        return this
+      }})
+    }}
+  }
+  const query={account07:'list',q:'son tra',from:'2026-12-19',to:'2026-12-19'}
+  const page=async params=>(await account07(client,'session',{...query,...params})).body
+  assert.equal((await page({})).total,15)
+  assert.deepEqual((await page({page:'1'})).trips.map(t=>t.id),['112','113','114'])
+  assert.equal((await page({q:'cmottl-114'})).trips[0].id,'114')
+  assert.equal((await page({from:'2026-12-18',to:'2026-12-18'})).total,0)
+})
+test('rejected document gives a safe hint without exposing review notes',async t=>{
+  env(t,pinned)
+  const notes=['Ảnh mờ, riêng tư','thiếu góc, riêng tư','nhầm mặt, riêng tư','riêng tư']
+  const db=records('customer_documents',notes.map(review_note=>({review_status:'rejected',review_note})))
+  const {body}=await account07(db,'session',{account07:'documents'})
+  assert.doesNotMatch(JSON.stringify(body),/riêng tư/)
+  for(const [i,re] of [/chưa rõ/,/bốn góc/,/đúng mặt/,/Liên hệ/].entries())assert.match(body.documents[i].hint,re)
+})
+test('review eligibility switches at midnight in Vietnam',async t=>{
+  env(t,pinned)
+  t.mock.timers.enable({apis:['Date'],now:Date.parse('2026-12-18T16:59:59Z')})
+  const db=records('bookings',[{id:customer,status:'confirmed',booking_code:'CRM-TEST',return_date:'2026-12-18',booking_vehicles:[],payment_requests:[]}])
+  const key=async()=>(await account07(db,'session',{account07:'list'})).body.trips[0].feedbackKey
+  assert.equal(await key(),undefined)
+  t.mock.timers.tick(1000)
+  assert.equal(await key(),customer)
 })

@@ -72,3 +72,24 @@ test('share one public catalog request across trips and back off when offline', 
   await fleetPhotos();
   assert.equal(request.mock.callCount(), 2);
 });
+
+test('rebook by exact published ID or unique model, never guess the year or use an arbitrary link', async () => {
+  const { rentalCar } = await import('../src/app/account/tripPhotos.ts');
+  const selections = indexPhotos([
+    { ...fadil, slug:'vinfast-fadil-2021',display_name:'VinFast Fadil 2021' },
+    ...['2024','2025'].map(year=>({...car(year,'VinFast','VF3'),slug:'vf3-'+year,display_name:'VinFast VF3 '+year})),
+    { ...car('hidden','A','B'),slug:'car-b',published:false },
+    { ...car('external','A','C'),slug:'//other.domain' }
+  ]);
+  assert.equal(rentalCar({vehicle:'Fadil'},selections).path,'/xe/vinfast-fadil-2021');
+  assert.equal(rentalCar({vehicle:'VF3'},selections),null);
+  assert.equal(rentalCar({vehicle:'VF3',vehicleId:'2025'},selections).path,'/xe/vf3-2025');
+  assert.equal(rentalCar({vehicle:'VinFast VF 3 2024'},selections).path,'/xe/vf3-2024');
+  assert.equal(selections.vehicles.size,3);
+});
+
+test('never resolve a vehicle by manufacturer or variant alone when model is missing',async()=>{
+ const {rentalCar}=await import('../src/app/account/tripPhotos.ts')
+ const catalog=indexPhotos([{...car('a','VinFast','','Plus'),slug:'vinfast-vf3',display_name:'VinFast VF3'}])
+ for (const vehicle of ['Plus','VinFast','VinFast Plus']) assert.equal(rentalCar({vehicle},catalog),null)
+})

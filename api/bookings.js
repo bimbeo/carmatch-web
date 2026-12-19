@@ -362,12 +362,19 @@ function paymentProofPrefix(bookingRef) {
   return `web/${scope}/`;
 }
 
-async function savePaymentProof(supabase, res, bookingRef, path) {
-  const { error } = await supabase
+async function savePaymentProof(supabase, res, bookingRef, path, expected) {
+  let update = supabase
     .from('website_leads')
     .update({ payment_proof_url: path })
     .eq('booking_ref', bookingRef)
     .eq('form_type', 'booking');
+  // Account uploads are first-write only. A review or competing upload may
+  // have changed the request while the image was going into Storage.
+  if (expected) update = update.eq('phone', expected.phone).eq('status', 'new')
+    .eq('deposit_amount', expected.deposit_amount).is('payment_proof_url', null)
+    .select('booking_ref').maybeSingle();
+  const { data, error } = await update;
+  if (expected && !error && !data) return res.status(409).json({ error: 'Đơn đã thay đổi. Vui lòng kiểm tra lại.' });
   if (error) {
     console.error('[bookings] upload-proof update error:', error.message);
     return res.status(500).json({ error: 'Đã tải ảnh nhưng chưa lưu được vào đơn, vui lòng thử lại' });
@@ -404,6 +411,18 @@ async function handleSignedPaymentProof(req, res, action) {
     const phoneCheck = assertBookingPhone(booking, phone);
     if (!phoneCheck.ok) return res.status(phoneCheck.status).json({ error: phoneCheck.error });
 
+    const fromAccount = body.account07 === true;
+    if (fromAccount) {
+      const { account07 } = await import('./_account07.js');
+      const token = String(req.headers.authorization || '').match(/^Bearer (.+)$/i)?.[1];
+      const result = await account07(() => supabase, token, { account07: 'requests', ref: bookingRef });
+      if (result.status !== 200) return res.status(403).json({ error: 'Vui lòng đăng nhập lại.' });
+      const current = result.body.items[0];
+      if (current?.state !== 'deposit' || current.deposit !== body.amount ||
+          current.deposit !== booking.deposit_amount || current.code !== bookingRef) {
+        return res.status(409).json({ error: 'Trạng thái cọc đã thay đổi. Hãy kiểm tra lại đơn trước khi gửi.' });
+      }
+    }
     if (action === 'create-proof-upload') {
       const ext = String(body?.file_name || '').toLowerCase().match(/\.([a-z0-9]+)$/)?.[1];
       if (!ALLOWED_IMAGE_EXTENSIONS.has(ext)) {
@@ -432,7 +451,7 @@ async function handleSignedPaymentProof(req, res, action) {
       return res.status(400).json({ error: 'Ảnh đã tải lên không đúng định dạng hoặc quá 8MB' });
     }
 
-    return await savePaymentProof(supabase, res, bookingRef, path);
+    return await savePaymentProof(supabase, res, bookingRef, path, fromAccount ? booking : undefined);
   } catch (error) {
     console.error('[bookings] signed proof upload error:', error.message);
     return res.status(500).json({ error: 'Không lưu được ảnh chuyển khoản, vui lòng thử lại' });

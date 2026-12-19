@@ -1,3 +1,4 @@
+import { localDay } from './_account07-status.js';
 import { bookingReviewSlug, reviewPageSlugs } from './_review-vehicles.js';
 import { createClient } from '@supabase/supabase-js';
 import { applyCors, isPreflightAllowed, rateLimit } from './_security.js';
@@ -132,7 +133,7 @@ async function handlePost(req, res) {
   const refClean = String(booking_ref).trim().toUpperCase();
   const phoneClean = String(phone).trim().replace(/\s/g, '');
   const normalized = phoneClean.startsWith('0') ? '84' + phoneClean.slice(1) : phoneClean;
-  const today = new Date().toISOString().slice(0, 10);
+  const today = localDay();
 
   let carSlug = null;
   let tripDate = null;

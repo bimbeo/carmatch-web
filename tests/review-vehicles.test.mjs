@@ -97,3 +97,27 @@ test('public GET includes previous URLs but only approved public review fields',
   assert.equal(params.car_slug, 'in.(vinfast-vf3-2024,old-vf3)');
   assert.equal(params.select, 'reviewer_name,rating,comment,trip_date,created_at');
 });
+
+test('CRM submissions open at midnight Vietnam time after the return date', async t => {
+  t.mock.timers.enable({apis:['Date'],now:Date.parse('2021-03-01T16:59:59Z')})
+  assert.equal((await request(t,'POST',trip)).res.code,400)
+  t.mock.timers.tick(1000)
+  assert.equal((await request(t,'POST',trip)).res.code,201)
+})
+test('only approved reviews actually present among the ten public items link to a car', async () => {
+  const { visibleReviews } = await import('../api/_account07-status.js')
+  const db={from(table){return {
+    select(){return this},
+    eq(k,v){
+      if(table==='vehicles')return {data:[{seo_slug:'fadil',seo_slug_aliases:['old-fadil']}]}
+      assert.equal(k,'status')
+      assert.equal(v,'approved')
+      return this
+    },
+    in(){return this},order(){return this},
+    limit(n){assert.equal(n,10);return {data:[{id:1},{id:3}]}}
+  }}}
+  const reviews=[{id:1,status:'approved',car_slug:'old-fadil'}, {id:2,status:'approved',car_slug:'fadil'},
+    {id:3,status:'pending',car_slug:'fadil'}, {id:4,status:'approved',car_slug:'retired'}]
+  assert.deepEqual([...await visibleReviews(db,reviews)],[[1,'fadil']])
+})
