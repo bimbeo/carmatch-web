@@ -56,3 +56,22 @@ export function publicCollection(item: TravelCollection): TravelCollection {
       .concat(item.destinationSlugs.filter(slug => slug === 'noi-bai')),
   };
 }
+
+// Rank by the share of destinations in common. Ties keep the CMS order.
+export function relatedTravelCollections(current: TravelCollection, collections: readonly TravelCollection[]) {
+  const routes = new Set(current.destinationSlugs);
+  const seen = new Set([current.slug]);
+  const ranked = [];
+  for (const item of collections) {
+    if (seen.has(item.slug)) continue;
+    seen.add(item.slug);
+    const other = new Set(item.destinationSlugs);
+    let shared = 0;
+    for (const slug of other) {
+      if (routes.has(slug)) shared++;
+    }
+    const total = routes.size + other.size - shared;
+    ranked.push({ item, score: total ? shared / total : 0 });
+  }
+  return ranked.sort((a, b) => b.score - a.score).slice(0, 4).map(({ item }) => item);
+}

@@ -6,6 +6,7 @@
  * Run after `vite build` (the dist/ folder must already exist).
  */
 
+import { publicVfVehicle } from '../src/data/vinfastRental.mjs';
 import { createClient } from '@supabase/supabase-js';
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -39,7 +40,8 @@ function pruneExternalRefs(cachedCoverUrl, cachedMediaFiles = []) {
   };
 }
 
-function pruneVehicle(vehicle, coverUrls, galleryUrls) {
+function pruneVehicle(row, coverUrls, galleryUrls) {
+  const vehicle = publicVfVehicle(row);
   const vehicleId = String(vehicle.id);
   const mediaFiles = galleryUrls.get(vehicleId) || [];
 

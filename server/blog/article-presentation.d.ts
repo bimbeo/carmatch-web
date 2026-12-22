@@ -1,3 +1,7 @@
+export function articleReadingGuide(slug?: string, html?: string): {
+  html: string;
+  related?: { href: string; label: string; action: 'related_post' };
+};
 export const depositSlug: string;
 export const depositTitle: string;
 export function visibleArticleExcerpt(excerpt?: string, bodyHtml?: string): string;

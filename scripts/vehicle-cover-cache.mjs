@@ -301,3 +301,48 @@ export async function cacheStaticImageUrls(imageUrls, outputRoot, options = {}) 
 
   return cachedUrls;
 }
+
+// The legacy CMS used extensionless URLs in srcset. Browsers prefer them
+// even when the article's src has already been copied to the static site.
+const legacyVariant = /^https:\/\/[\w-]+\.supabase\.co\/storage\/v1\/object\/public\/content-marketing\/blog\/mobile-\d+\/[\w/-]+\s+\d+w$/i;
+
+async function blogWidths(src, root) {
+  const original = path.join(root, src);
+  // An editor may keep a path from an older build. Keep its original sources
+  // if this build has no local copy to derive widths from.
+  const file = await stat(original).catch(error => {
+    if (error.code !== 'ENOENT') throw error;
+    return null;
+  });
+  if (!file?.size) return null;
+  const { width } = await sharp(original).metadata();
+  const candidates = [];
+  for (const size of [416, 752, 1080]) {
+    if (width <= size) {
+      candidates.push([src, width]);
+      break;
+    }
+    const variant = src.replace('.webp', '-' + size + '.webp');
+    await sharp(original).resize(size).webp({ quality: 78 }).toFile(path.join(root, variant));
+    candidates.push([variant, size]);
+  }
+  return candidates.map(([url, size]) => url + ' ' + size + 'w').join(', ');
+}
+
+export async function localizeBlogImages(posts, outputRoot) {
+  const variants = new Map();
+  const result = [];
+  for (const post of posts) {
+    let bodyHtml = post.bodyHtml;
+    for (const [tag] of (bodyHtml || '').matchAll(/<img\b[^>]*>/gi)) {
+      const src = tag.match(/\ssrc=["'](\/generated\/static-images\/[a-f0-9]{16}\.webp)["']/i)?.[1];
+      const set = tag.match(/\ssrcset=["']([^"']+)["']/i)?.[1];
+      if (!src || !set || !set.split(',').every(item => legacyVariant.test(item.trim()))) continue;
+      if (!variants.has(src)) variants.set(src, await blogWidths(src, outputRoot));
+      const local = variants.get(src);
+      if (local) bodyHtml = bodyHtml.replace(tag, () => tag.replace(set, local));
+    }
+    result.push(bodyHtml === post.bodyHtml ? post : { ...post, bodyHtml });
+  }
+  return result;
+}

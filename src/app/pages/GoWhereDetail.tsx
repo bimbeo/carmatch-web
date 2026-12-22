@@ -1,3 +1,4 @@
+import BlogGuideLink from '@/app/components/BlogGuideLink';
 import { useState, type FormEvent } from 'react';
 import { Link, Navigate, useParams } from 'react-router';
 import { ArrowRight, CalendarDays, Car, CheckCircle2, CircleDollarSign, Clock, Heart, MapPin, MessageCircle, ParkingCircle, Route, Share2, ShieldCheck } from 'lucide-react';
@@ -446,6 +447,12 @@ export default function GoWhereDetail() {
               <ShieldCheck className="h-7 w-7 text-brand-600" />
               <h2 className="mt-4 text-lg font-black sm:text-xl">Lưu ý đường đi</h2>
               <p className="mt-2 text-[15px] leading-7 text-slate-600 sm:text-base">{destination.drivingNote}</p>
+              {destination.slug === 'sam-son' && (
+                <BlogGuideLink href="/blog/ha-noi-di-sam-son-lai-xe-mat-bao-lau">Từ Hà Nội lái xe đi Sầm Sơn mất bao lâu?</BlogGuideLink>
+              )}
+              {destination.slug === 'moc-chau' && (
+                <BlogGuideLink href="/blog/moc-chau-tu-lai-duong-deo-co-kho-khong">Những đoạn đèo cần lưu ý khi đi Mộc Châu</BlogGuideLink>
+              )}
             </div>
             <div className="border-t border-slate-200 p-6 sm:p-8 md:border-l md:border-t-0">
               <ParkingCircle className="h-7 w-7 text-brand-600" />
@@ -460,6 +467,9 @@ export default function GoWhereDetail() {
             <div>
               <p className="text-xs font-black uppercase tracking-[0.14em] text-brand-200 sm:text-sm sm:tracking-[0.2em]">Chuẩn bị trước chuyến</p>
               <h2 className="mt-2 text-2xl font-black leading-tight sm:text-3xl">Checklist để không bỏ sót việc quan trọng</h2>
+              {destination.slug === 'ha-long' && (
+                <BlogGuideLink href="/blog/checklist-thue-xe-tu-lai-di-bien" dark>Danh sách đồ cần chuẩn bị khi tự lái đi biển</BlogGuideLink>
+              )}
               <p className="mt-3 text-[15px] leading-7 text-slate-300 sm:text-base">
                 Phần này lấy từ dữ liệu tuyến, xe gợi ý và lưu ý vận hành của Car Match. Chi phí và lịch xe vẫn cần xác nhận lại theo ngày đi thực tế.
               </p>
@@ -479,6 +489,12 @@ export default function GoWhereDetail() {
           <div className="mx-auto grid max-w-7xl gap-6 px-4 sm:px-6 lg:grid-cols-[0.95fr_1.05fr] lg:items-start lg:px-8">
           <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
             <h2 className="text-xl font-black sm:text-2xl">Lịch trình gợi ý</h2>
+            {destination.slug === 'ninh-binh' && (
+              <BlogGuideLink href="/blog/di-ninh-binh-bang-xe-tu-lai-co-nen-khong">Ninh Bình nên đi trong ngày hay ở lại một đêm?</BlogGuideLink>
+            )}
+            {destination.slug === 'tam-dao' && (
+              <BlogGuideLink href="/blog/lich-trinh-tam-dao-2-ngay-1-dem">Lịch trình Tam Đảo 2 ngày 1 đêm</BlogGuideLink>
+            )}
             <div className="mt-6 space-y-5">
               {destination.schedule.map((day) => (
                 <div key={day.title} className="rounded-2xl bg-slate-50 p-4 sm:rounded-3xl sm:p-5">

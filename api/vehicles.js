@@ -1,3 +1,4 @@
+import { compareVfRows, publicVfVehicle, vfRentalFromRow } from '../src/data/vinfastRental.mjs';
 import { createClient } from '@supabase/supabase-js';
 import { carnivalSeo } from '../src/data/carnivalSeo.mjs';
 
@@ -45,8 +46,9 @@ function renderVehicleFallback(vehicle, canonicalSlug) {
   const available = Number(vehicle.available_inventory_count || 0) > 0;
   const availabilityLabel = available ? 'Có thể nhận lịch' : 'Tạm ngừng nhận lịch';
   const carnival = carnivalSeo({ slug: canonicalSlug, name, seats: model.seats, dailyPrice: vehicle.daily_base_price });
-  const title = carnival ? `${carnival.title} | Car Match` : `Thuê ${name} tự lái Hà Nội | Car Match`;
-  const description = carnival?.description || vehicle.website_description
+  const vf = vfRentalFromRow(vehicle);
+  const title = vf?.title || (carnival ? `${carnival.title} | Car Match` : `Thuê ${name} tự lái Hà Nội | Car Match`);
+  const description = vf?.description || carnival?.description || vehicle.website_description
     || `${name} là mẫu xe tự lái tại Hà Nội. Xem thông số, giá tham khảo và liên hệ Car Match để kiểm tra xe đang sẵn sàng.`;
   const schema = {
     '@context': 'https://schema.org',
@@ -161,7 +163,7 @@ export function collapsePublicVehicles(vehicles = []) {
         (vehicle.status === 'available' && vehicle.published !== false ? 4 : 0) +
         (hasPublicImages(vehicle) ? 2 : 0) +
         (Number(vehicle.daily_base_price || 0) > 0 ? 1 : 0);
-      return score(right) - score(left);
+      return score(right) - score(left) || compareVfRows(slug, left, right);
     });
     const representative = sorted[0];
     const slugAliases = Array.from(new Set(
@@ -293,7 +295,8 @@ export function pruneExternalRefs(externalRefs, vehicleUpdatedAt = '', configure
   };
 }
 
-export function pruneVehicle(vehicle) {
+export function pruneVehicle(row) {
+  const vehicle = publicVfVehicle(row);
   return {
     id: vehicle.id,
     display_name: vehicle.display_name ?? null,

@@ -1,4 +1,4 @@
-import { BOOKING_PICKUP_LOCATIONS } from '../../src/data/bookingPickupLocations.ts';
+import { BOOKING_PICKUP_LOCATIONS } from '../../src/data/rentalPickupAreas.mjs';
 import { electricExample } from './electric-form.js';
 
 const vf3 = ['vinfast-vf3-2025', 'VF 3 2025', 'Điện', 3190, 1679, 1652];

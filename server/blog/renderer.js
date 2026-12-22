@@ -1,7 +1,7 @@
 import { blogArtworkSize, renderBlogCoverFigure } from './cover-presentation.js';
 import { blogHubTitle, blogHubDescription, blogHubFaqItems, renderBlogHub } from './hub.js';
 import { scheduleAfterArticle } from '../../src/data/rentalSupport.mjs';
-import { depositSlug, depositTitle, renderArticleBody, renderPriceGuideSchedule, visibleArticleExcerpt } from './article-presentation.js';
+import { articleReadingGuide, depositSlug, depositTitle, renderArticleBody, renderPriceGuideSchedule, visibleArticleExcerpt } from './article-presentation.js';
 import { sanitizeBlogHtml } from './sanitize.js';
 import { deTemplateDirectAnswer as normalizeDirectAnswer } from './content-normalize.js';
 
@@ -253,7 +253,7 @@ function renderToc(headings) {
   </nav>`;
 }
 
-function renderRelated(post) {
+function renderRelated(post, guide) {
   const categoryText = (post.categories || []).join(' ').toLowerCase();
   const serviceLink = post.ctaPrimaryUrl?.startsWith('/hop-tac')
     ? { href: '/hop-tac#thu-nhap', label: 'Tính thu nhập theo ngày rảnh', action: 'related_service' }
@@ -270,6 +270,7 @@ function renderRelated(post) {
     ...(post.relatedVehicleLinks || []).slice(0, 1).map((vehicle) => ({ href: vehicle.url, label: vehicle.label, action: 'related_vehicle' })),
     ...(post.relatedPosts || []).slice(0, 2).map((related) => ({ href: `/blog/${related.slug}`, label: related.title, action: 'related_post' })),
   ].filter((item) => item.href && item.label);
+  if (guide && !links.some(link => link.href === guide.href)) links.push(guide);
   if (!links.length) return '';
   return `<aside class="related" aria-label="Liên kết liên quan">
     <h2>Đọc tiếp</h2>
@@ -605,7 +606,7 @@ export function renderBlogPage(post) {
   const image = optimizeImageUrl(post.mainImageUrl || brandSocialImage, 1400);
   const rawBodyHtml = deTemplateDirectAnswer(sanitizeBlogHtml(optimizeBodyImages(post.bodyHtml || renderPortableText(post.body), post.title)));
   const headings = extractHeadings(rawBodyHtml);
-  const bodyHtml = addHeadingIds(rawBodyHtml, headings);
+  const { html: bodyHtml, related } = articleReadingGuide(post.slug.current, addHeadingIds(rawBodyHtml, headings));
   const excerpt = visibleArticleExcerpt(post.excerpt, bodyHtml);
   const afterBody = scheduleAfterArticle(post);
   const schedule = renderPriceGuideSchedule(post);
@@ -688,7 +689,7 @@ export function renderBlogPage(post) {
         ${afterBody ? '' : schedule}
         ${renderArticleBody(post, normalizeCustomerText(bodyHtml))}
         ${afterBody ? schedule : ''}
-        ${renderRelated(post)}
+        ${renderRelated(post, related)}
         ${renderCta(post)}
       </article>
     </main>

@@ -2,7 +2,7 @@ import test from 'node:test';
 import { calculateRentalDays } from '../src/lib/tripFinder.ts';
 import { renderPriceGuideSchedule } from '../server/blog/article-presentation.js';
 import assert from 'node:assert/strict';
-import { publicCollection, publicDestination } from '../src/data/publicTravel.ts';
+import { publicCollection, publicDestination, relatedTravelCollections } from '../src/data/publicTravel.ts';
 import { tripDestinations } from '../src/data/tripDestinations.ts';
 import { travelCollections } from '../src/data/travelCollections.ts';
 import { travelQuoteLinks, provinceQuotePreset } from '../src/lib/tripLinks.ts';
@@ -69,4 +69,19 @@ test('route articles keep their calculators and link to the corresponding trip b
     assert.ok(html.includes(`href="/lap-ke-hoach-chuyen-di/${route}"`));
     assert.equal(renderPriceGuideSchedule({ slug, ctaEnabled: false }), '');
   }
+});
+
+test('related travel topics rank shared routes ahead of CMS order and broad lists', () => {
+  const topic = (slug, ...destinationSlugs) => ({ ...travelCollections[0], slug, destinationSlugs });
+  const day = topic('day', 'ba-vi', 'soc-son');
+  const food = topic('food', 'soc-son', 'ba-vi');
+  const options = Object.freeze([
+    topic('sea', 'cat-ba'), day, topic('city'), topic('broad', 'ba-vi', 'mai-chau', 'sapa'),
+    topic('west', 'ba-vi'), food, food, topic('mountain', 'tam-dao'),
+  ]);
+  const related = relatedTravelCollections(day, options);
+  assert.deepEqual(related.map(x => x.slug), ['food', 'west', 'broad', 'sea']);
+  assert.equal(related[0], food);
+  assert.deepEqual(relatedTravelCollections(day, [day]), []);
+  assert.deepEqual(relatedTravelCollections(topic('custom'), [day, food]), [day, food]);
 });

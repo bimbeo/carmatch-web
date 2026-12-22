@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
+import { BOOKING_PICKUP_LOCATIONS } from '../src/data/bookingPickupLocations.ts';
 
 const APP_PATH = new URL('../src/app/App.tsx', import.meta.url);
 const PAGE_PATH = new URL('../src/app/pages/ElectricRental.tsx', import.meta.url);
@@ -108,7 +109,7 @@ test('hub reuses the booking widget pickup locations instead of asserting extra 
     readFile(PAGE_PATH, 'utf8'),
     readFile(BOOKING_PATH, 'utf8'),
   ]);
-  const areasBlock = await readFile(new URL('../src/data/bookingPickupLocations.ts', import.meta.url), 'utf8');
+  const areasBlock = BOOKING_PICKUP_LOCATIONS.map(area => area.name).join(', ');
   assert.match(booking, /pickupLocations = BOOKING_PICKUP_LOCATIONS/);
 
   for (const area of [

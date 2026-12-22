@@ -15,7 +15,7 @@ import { optimizedImageSrcSet, optimizedImageUrl } from '@/lib/imageUrl';
 import { scheduleAfterArticle } from '../../data/rentalSupport.mjs';
 import SpecialRequest from '../components/SpecialRequest';
 import { deTemplateDirectAnswer } from '../../../server/blog/content-normalize.js';
-import { depositSlug, depositTitle, rentalArticleAction, rentalArticleActionOffset, renderPriceGuideSchedule, visibleArticleExcerpt } from '../../../server/blog/article-presentation.js';
+import { articleReadingGuide, depositSlug, depositTitle, rentalArticleAction, rentalArticleActionOffset, renderPriceGuideSchedule, visibleArticleExcerpt } from '../../../server/blog/article-presentation.js';
 import { blogArtworkSize, renderBlogCoverFigure, type BlogEditorialCover } from '../../../server/blog/cover-presentation.js';
 
 interface Post {
@@ -354,7 +354,10 @@ export default function BlogPost() {
   const [post, setPost] = useState<Post | null>(null);
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
-  const safeBodyHtml = useMemo(() => sanitizeCmsHtml(post?.bodyHtml || '', Boolean(post?.editedVersion)), [post?.bodyHtml, post?.editedVersion]);
+  const { html: safeBodyHtml, related } = useMemo(
+    () => articleReadingGuide(post?.slug.current, sanitizeCmsHtml(post?.bodyHtml || '', Boolean(post?.editedVersion))),
+    [post?.slug.current, post?.bodyHtml, post?.editedVersion],
+  );
   const headings = useMemo(() => extractHeadings(safeBodyHtml), [safeBodyHtml]);
   const htmlWithHeadingIds = useMemo(() => addHeadingIds(safeBodyHtml, headings), [headings, safeBodyHtml]);
   const faqItems = useMemo(() => extractFaqItems(htmlWithHeadingIds), [htmlWithHeadingIds]);
@@ -378,6 +381,9 @@ export default function BlogPost() {
       .slice(0, 1)
       .map((relatedPost) => ({ key: `post-${relatedPost.slug}`, href: `/blog/${relatedPost.slug}`, label: relatedPost.title, action: 'related_post' })),
   ] : [];
+  if (related && !relatedLinks.some(link => link.href === related.href)) {
+    relatedLinks.push({ ...related, key: related.href });
+  }
 
   useSEO({
     title: post?.slug.current === depositSlug && !post.seoTitleEdited ? depositTitle : post?.seoTitle ?? post?.title ?? 'Blog | Car Match',

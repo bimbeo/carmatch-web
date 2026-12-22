@@ -71,7 +71,7 @@ export default function ModelRental({
           {options.length > 0 && <strong>Giá từ {fmtVND(options[0].price)}/ngày. </strong>}
           {vf3
             ? 'VF3 có 4 chỗ. Chọn ngày để so các đời xe và xem tổng tiền thuê cho cả chuyến.'
-            : 'Chọn ngày để so các xe VF5. Xem đời xe, phiên bản và hạn mức km trước khi đặt.'}
+            : 'VF5 có 5 chỗ. Chọn ngày để so màu xe, hạn mức km và tổng tiền thuê của từng xe.'}
         </p>
         <section id="booking" className="mt-5 scroll-mt-24" aria-label="Chọn lịch và xe">
           <DateRangeFilter
@@ -138,6 +138,7 @@ export default function ModelRental({
                       {car.variant && !car.name.toLowerCase().includes(car.variant.toLowerCase())
                         ? car.variant + ' · '
                         : ''}
+                      {car.color && car.color + ' · '}
                       {car.kmPerDay} km/ngày · {fmtVND(car.price)}/ngày
                     </p>
                     <div className="mt-3 grow border-t border-slate-100 pt-3 text-sm">
