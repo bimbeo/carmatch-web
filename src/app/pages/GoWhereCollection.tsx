@@ -1,3 +1,4 @@
+import { relatedTravelCollections } from '@/data/publicTravel';
 import { sevenSeatTrip } from '@/data/travelCollections';
 import { Link, Navigate, useParams, useSearchParams } from 'react-router';
 import { ArrowRight, CalendarDays, ChevronRight, Clock, Compass, MapPin, Route, ShieldCheck, Wallet } from 'lucide-react';
@@ -68,7 +69,7 @@ export default function GoWhereCollection() {
   const planner = dayTrip && heroDestination
     ? tripPlannerLink(heroDestination.slug, new URLSearchParams({ 'thoi-gian': 'day' }))
     : '/lap-ke-hoach-chuyen-di#trip-form';
-  const otherCollections = collections.filter((item) => item.slug !== collection.slug).slice(0, 4);
+  const otherCollections = relatedTravelCollections(collection, collections);
   const shortestDistance = destinations.length ? Math.min(...destinations.map((item) => item.distanceKm)) : 0;
   const longestDistance = destinations.length ? Math.max(...destinations.map((item) => item.distanceKm)) : 0;
   const lowestMobility = destinations.length ? Math.min(...destinations.map(estimateMobility)) : 0;

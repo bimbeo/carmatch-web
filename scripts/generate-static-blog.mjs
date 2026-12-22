@@ -43,6 +43,7 @@ import { selectLocalRentalCars } from '../src/data/localRentalFleet.ts';
 import { LOCAL_RENTAL_MOBILE_HERO_MEDIA, LOCAL_RENTAL_MOBILE_HERO_SIZES, localRentalMobileHeroSrcSet } from '../src/data/localRentalImages.ts';
 import {
   cacheStaticImageUrls,
+  localizeBlogImages,
   cacheVehicleCoverImages,
   cacheMobileVehicleCovers,
   cacheVehicleThumbnails,
@@ -7948,6 +7949,7 @@ async function main() {
   };
   posts = await assignUniqueBlogCovers(posts, coverOptions);
   posts = posts.map(post => editPost(post, versions.get('/blog/' + post.slug.current)));
+  posts = await localizeBlogImages(posts, distDir);
   await assignPriorityRouteCovers(routeMeta, {
     ...coverOptions,
     priorityPaths: [
