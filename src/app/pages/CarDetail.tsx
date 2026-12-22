@@ -1,3 +1,4 @@
+import BlogGuideLink from '@/app/components/BlogGuideLink';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useParams, Link, useLocation } from 'react-router';
 import {
@@ -22,6 +23,7 @@ import { trackCtaClick, trackPhoneClick, trackVehicleDetailView } from '@/lib/an
 import { optimizedImageSrcSet, optimizedImageUrl } from '@/lib/imageUrl';
 import { formatRentalBillingDays } from '@/lib/rentalDuration';
 import ModelRental from './ModelRental';
+import { vfRental } from '@/data/vinfastRental.mjs';
 import { modelFamily, vehicleFocus } from '@/lib/rentalDiscovery';
 import { selectionQuery } from '@/lib/rentalPlanner';
 import { carnivalSeo } from '@/data/carnivalSeo.mjs';
@@ -312,6 +314,8 @@ function carnivalSeoForCar(car: Car) {
 }
 
 function vehicleSeoDescription(car: Car): string {
+  const vf = vfRental(car);
+  if (vf) return vf.description;
   const focus = vehicleFocus(car.slug, car.price);
   if (focus) return focus.description;
   const carnival = carnivalSeoForCar(car);
@@ -326,6 +330,8 @@ function vehicleSeoDescription(car: Car): string {
 }
 
 function vehicleSeoTitle(car: Car): string {
+  const vf = vfRental(car);
+  if (vf) return vf.title;
   const focus = vehicleFocus(car.slug, car.price);
   if (focus) return focus.title;
   const identity = `${car.slug} ${car.name}`;
@@ -343,10 +349,6 @@ function isVf3Car(car: Car) {
 
 function isVf5Car(car: Car) {
   return /\bvf5\b/i.test(`${car.slug} ${car.name}`);
-}
-
-function vf3DisplayName(car: Car) {
-  return car.name.replace(/\bvinfast\b/i, 'VinFast');
 }
 
 function PromoBanner({
@@ -946,6 +948,10 @@ function VehicleDetail({ slug, catalog }: { slug?: string; catalog: ReturnType<t
     : '';
   const showsBookingTotal = !awaitingSchedule && bookingSummary?.valid && bookingSummary.totalAmount > 0;
   const isVf3 = isVf3Car(car);
+  const vf = vfRental(car);
+  const otherVf8 = vf?.family === '8'
+    ? cars.find(candidate => candidate.available && candidate.price > 0 && candidate.slug !== car.slug && vfRental(candidate)?.family === '8')
+    : undefined;
   const vf5ComparisonCar = cars.find((candidate) => candidate.available && isVf5Car(candidate));
   const scrollToBooking = () => {
     document.getElementById('booking')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -1102,10 +1108,15 @@ function VehicleDetail({ slug, catalog }: { slug?: string; catalog: ReturnType<t
               <h1 className="text-3xl sm:text-4xl font-bold text-gray-900 leading-tight">
                 {isCarnival
                   ? 'Thuê Kia Carnival tự lái tại Hà Nội'
-                  : isVf3
-                    ? `Thuê ${vf3DisplayName(car)} tự lái tại Hà Nội`
+                  : vf
+                    ? `Thuê ${vf.label}${vf.color ? ' màu ' + vf.color : ''} tự lái tại Hà Nội`
                     : `Thuê ${car.name} tự lái tại Hà Nội`}
               </h1>
+              {vf && (car.availableInventoryCount ?? 0) > 1 && (
+                <p className="mt-2 text-sm leading-6 text-gray-600">
+                  Giá và số km hiển thị áp dụng cho xe đang xem. Car Match sẽ xác nhận màu, phiên bản và hạn mức km theo lịch bạn chọn.
+                </p>
+              )}
               <div className="flex flex-wrap items-center gap-3 mt-3 text-sm text-gray-500">
                 <span>Hà Nội</span>
                 <span className="text-gray-300">·</span>
@@ -1166,6 +1177,12 @@ function VehicleDetail({ slug, catalog }: { slug?: string; catalog: ReturnType<t
             {(isVf3 || isVf5Car(car)) && <Link to={(isVf3 ? '/xe/vf3' : '/xe/vinfast-vf5') + query}
               className="inline-flex min-h-11 items-center font-bold text-brand-700">So các xe {isVf3 ? 'VF3' : 'VF5'} cùng lịch →</Link>}
 
+            {otherVf8 && (
+              <Link to={'/xe/' + otherVf8.slug + query} className="inline-flex min-h-11 items-center font-bold text-brand-700">
+                So với {vfRental(otherVf8)?.label} {otherVf8.color?.toLowerCase()} cùng lịch →
+              </Link>
+            )}
+
             {isVf3 ? <Vf3DecisionPanel car={car} vf5={vf5ComparisonCar} onCheckAvailability={scrollToBooking} /> : null}
 
             <section className="rounded-2xl border border-gray-200 bg-white px-5 py-4 shadow-sm" aria-labelledby="handover-heading">
@@ -1209,6 +1226,9 @@ function VehicleDetail({ slug, catalog }: { slug?: string; catalog: ReturnType<t
                 Xem tất cả <ChevronRight className="w-4 h-4" />
               </Link>
             </div>
+            {car.slug === 'mazda-3-2018' && (
+              <BlogGuideLink href="/blog/mazda-3-hay-hyundai-creta-di-tinh">So sánh Mazda 3 và Creta khi đi tỉnh</BlogGuideLink>
+            )}
             <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
               {displayRelated.map((c) => (
                 <CarCard key={c.slug} car={c} compact source="car_detail_related" />

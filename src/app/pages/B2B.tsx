@@ -1,3 +1,4 @@
+import BlogGuideLink from '@/app/components/BlogGuideLink';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { readHandover } from '@/lib/rentalHandover';
@@ -535,6 +536,7 @@ export default function B2B() {
             <div className="flex flex-wrap items-end justify-between gap-4">
               <div>
                 <h2 id="monthly-pricing-title" className="text-2xl font-black tracking-tight sm:text-4xl">Bảng giá thuê xe tự lái theo tháng tại Hà Nội</h2>
+                <BlogGuideLink href="/blog/khi-nao-nen-thue-xe-theo-thang">Khi nào thuê tháng có lợi hơn thuê theo ngày?</BlogGuideLink>
                 <p id="monthly-pricing-note" className="mt-2 max-w-3xl text-sm leading-6 text-slate-600">
                   Định mức gói tiêu chuẩn {MONTHLY_INCLUDED_KM}. Giá thuê chưa gồm VAT (hiện 8%), cọc và phí giao nhận. Gia hạn theo lịch xe và đơn giá được xác nhận.
                 </p>

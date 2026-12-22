@@ -1,3 +1,4 @@
+import BlogGuideLink from '@/app/components/BlogGuideLink';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import {
@@ -318,6 +319,9 @@ function LocalRentalPage({ areaSlug }: { areaSlug: LocalRentalAreaSlug }) {
                 <p className="text-sm font-black uppercase tracking-[0.18em] text-brand-600">Xe phù hợp cho khách khu vực</p>
                 <h2 className="mt-3 text-3xl font-black tracking-tight sm:text-4xl">Chọn xe tự lái tại {area.shortName}</h2>
                 <p className="mt-3 text-slate-600">{modelGroups.length ? `${modelGroups.length} dòng xe · ` : ''}Giá tham khảo theo ngày. Số ghế gồm cả tài xế.</p>
+                {area.slug === 'times-city' && (
+                  <BlogGuideLink href="/blog/times-city-chon-xe-di-tinh-cuoi-tuan">Từ Times City đi tỉnh cuối tuần nên chọn xe nào?</BlogGuideLink>
+                )}
               </div>
               <Link
                 to={fleetHref}

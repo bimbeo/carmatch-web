@@ -1,3 +1,4 @@
+import BlogGuideLink from '@/app/components/BlogGuideLink';
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { ArrowRight, CheckCircle2, Clock3, Fuel, Gauge, MapPin, Settings, ShieldCheck, Users } from 'lucide-react';
@@ -129,6 +130,15 @@ export function LocalRentalQuickAnswer({ area, localPickup, showDeliveryPrice = 
               <p className="mt-3 text-sm text-slate-700">Nếu muốn tự nhận, bạn có thể chọn điểm có bản đồ trong phần đặt xe.</p>
             )}
             <a href="#xe-goi-y" className="inline-flex min-h-11 items-center gap-2 text-sm font-bold text-brand-800 underline-offset-4 hover:underline">{localPickup ? 'Xem mẫu xe và giá thuê' : 'Chọn xe để xem các điểm tự nhận'} <ArrowRight className="h-4 w-4" /></a>
+            {area.slug === 'ecopark' && (
+              <BlogGuideLink href="/blog/hen-nhan-xe-va-chon-tuyen-tu-ecopark">Chọn điểm hẹn ở Ecopark và tuyến đi cuối tuần</BlogGuideLink>
+            )}
+            {area.slug === 'long-bien' && (
+              <BlogGuideLink href="/blog/tu-long-bien-di-ha-long-ninh-binh-noi-bai">Từ Long Biên đi Hạ Long, Ninh Bình hoặc Nội Bài</BlogGuideLink>
+            )}
+            {area.slug === 'ha-dong' && (
+              <BlogGuideLink href="/blog/chon-diem-nhan-xe-ha-dong-truoc-khi-di-tinh">Chọn điểm nhận xe ở Hà Đông trước khi đi tỉnh</BlogGuideLink>
+            )}
           </div>
           <div className="bg-[#10163f] p-5 text-white sm:p-7">
             <h3 className="font-black">Yêu cầu giao tận nơi</h3>

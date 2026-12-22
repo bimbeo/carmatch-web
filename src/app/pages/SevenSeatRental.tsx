@@ -1,3 +1,4 @@
+import BlogGuideLink from '@/app/components/BlogGuideLink';
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import {
@@ -386,6 +387,7 @@ export default function SevenSeatRental() {
               <Luggage className="h-11 w-11 text-orange-600" />
               <h2 className="mt-5 text-3xl font-black tracking-tight">Xe 7 chỗ có đủ chỗ cho người và hành lý không?</h2>
               <p className="mt-4 leading-7 text-slate-700">Khi dùng đủ 7 ghế, khoang hành lý phụ thuộc mẫu xe, số vali và cách bố trí ghế. Trước khi đặt cọc, khách nên gửi số người, số vali lớn/nhỏ, xe đẩy trẻ em hoặc đồ cồng kềnh để Car Match đối chiếu phương án phù hợp.</p>
+              <BlogGuideLink href="/blog/thue-xe-thang-5-cho-hay-7-cho">Thuê theo tháng nên chọn xe 5 hay 7 chỗ?</BlogGuideLink>
               <div className="mt-6 rounded-2xl border border-orange-200 bg-white p-5">
                 <p className="font-black">Thông tin nên gửi khi hỏi xe</p>
                 <ul className="mt-3 space-y-2 text-sm text-slate-600">

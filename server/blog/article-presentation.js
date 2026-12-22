@@ -4,6 +4,43 @@ import { AIRPORT_PATH, AIRPORT_LOAD_FIELDS } from '../../src/data/airportTransfe
 import { decisionTool } from './decision-tools.js';
 import { withGuideAction } from './priority-guides.js';
 
+const readingGuides = new Map([
+  ['thue-xe-tu-lai-ha-noi-gia-bao-nhieu', {
+    heading: 'Tổng tiền trên bộ lọc đã gồm những gì?',
+    href: '/blog/thue-xe-tu-lai-theo-ngay-nen-dat-truoc-bao-lau',
+    label: 'Thuê theo ngày nên đặt trước bao lâu?',
+  }],
+  ['vf5-co-phu-hop-di-tinh-khong', {
+    heading: 'Gia đình năm người có nên thuê VF5 đi tỉnh?',
+    href: '/blog/vinfast-vf5-hay-toyota-innova-di-du-lich',
+    label: 'So sánh VF 5 và Innova cho chuyến du lịch',
+  }],
+  ['thue-xe-tu-lai-cho-gia-dinh-co-tre-nho', {
+    href: '/blog/thue-xe-thang-cho-gia-dinh-o-ha-noi',
+    label: 'Gia đình ở Hà Nội thuê xe theo tháng cần tính gì?',
+  }],
+  ['vf3-vf5-hay-vf6-phu-hop-di-pho', {
+    href: '/blog/thue-vinfast-fadil-di-pho-ha-noi',
+    label: 'Chi phí thuê Fadil đi phố Hà Nội một ngày',
+  }],
+]);
+
+// Keep the link beside the relevant answer, or under "Đọc tiếp" if the editor moves it.
+export function articleReadingGuide(slug, html = '') {
+  const guide = readingGuides.get(slug);
+  if (!guide || html.includes(guide.href)) return { html };
+  if (guide.heading) {
+    const section = /<h2\b[^>]*>([^<]+)<\/h2>\s*<p\b[^>]*>[\s\S]*?<\/p>/gi;
+    for (const match of html.matchAll(section)) {
+      if (match[1].trim() !== guide.heading) continue;
+      const end = match.index + match[0].length;
+      const link = `<p><a href="${guide.href}" data-blog-action="related_post">${guide.label}</a></p>`;
+      return { html: html.slice(0, end) + link + html.slice(end) };
+    }
+  }
+  return { html, related: { href: guide.href, label: guide.label, action: 'related_post' } };
+}
+
 export const depositSlug = 'thue-xe-tu-lai-can-giay-to-va-coc-bao-nhieu';
 const depositGuides = new Set([depositSlug, 'thue-xe-tu-lai-khong-can-the-chap']);
 export const depositTitle = 'Thuê xe tự lái cần giấy tờ gì, cọc bao nhiêu? | Car Match';

@@ -1,3 +1,4 @@
+import { compareVfRows, publicVfVehicle, vfRentalFromRow } from '../src/data/vinfastRental.mjs';
 import { rentalPages as discoveryMeta, modelFamily, modelMeta, modelOptions, vehicleFocus } from '../src/lib/rentalDiscovery.ts';
 import { buildEditorCatalog, editPost, publishedVersions } from './website-editor.mjs';
 import { carnivalSeo } from '../src/data/carnivalSeo.mjs';
@@ -6,7 +7,7 @@ import { blogHubTitle, blogHubDescription, blogHubFaqItems, renderBlogHub } from
 import { withTetExample } from '../server/blog/tet-examples.js';
 import { refreshPriorityGuide } from '../server/blog/priority-guides.js';
 import { airportPriceGuide } from '../server/blog/airport-price-guide.js';
-import { depositSlug, depositTitle, renderArticleBody, renderPriceGuideSchedule, visibleArticleExcerpt } from '../server/blog/article-presentation.js';
+import { articleReadingGuide, depositSlug, depositTitle, renderArticleBody, renderPriceGuideSchedule, visibleArticleExcerpt } from '../server/blog/article-presentation.js';
 import { blogArtworkSize, renderBlogCoverFigure } from '../server/blog/cover-presentation.js';
 import { createClient as createSupabaseClient } from '@supabase/supabase-js';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
@@ -1940,7 +1941,7 @@ function collapseVehiclesToSeoPages(vehicles = []) {
         (isOperationallyBookable(vehicle) ? 4 : 0) +
         (hasVehicleMedia(vehicle) ? 2 : 0) +
         (Number(vehicle.daily_base_price || 0) > 0 ? 1 : 0);
-      return score(right) - score(left);
+      return score(right) - score(left) || compareVfRows(slug, left, right);
     });
     const representative = sorted[0];
     const preferredPriceRows = availableRows.length > 0 ? availableRows : group;
@@ -1967,7 +1968,7 @@ function collapseVehiclesToSeoPages(vehicles = []) {
     }
 
     return {
-      ...representative,
+      ...publicVfVehicle(representative),
       slug,
       slugAliases: Array.from(aliases),
       status: availableRows.length > 0 ? 'available' : representative.status,
@@ -2073,6 +2074,8 @@ function getVehicleName(vehicle) {
 }
 
 function vehicleSeoTitle(vehicle) {
+  const vf = vfRentalFromRow(vehicle);
+  if (vf) return vf.title;
   const focus = vehicleFocus(vehicle.slug, vehicle.daily_base_price);
   if (focus) return focus.title;
   const name = getVehicleName(vehicle);
@@ -2088,6 +2091,8 @@ function vehicleSeoTitle(vehicle) {
 }
 
 function vehicleDescription(vehicle) {
+  const vf = vfRentalFromRow(vehicle);
+  if (vf) return vf.description;
   const focus = vehicleFocus(vehicle.slug, vehicle.daily_base_price);
   if (focus) return focus.description;
   const model = vehicle.vehicle_models || {};
@@ -5884,7 +5889,7 @@ function postAuthor(post) {
   return post.author || 'Car Match';
 }
 
-function renderInternalLinks(post, contentIndex) {
+function renderInternalLinks(post, contentIndex, guide) {
   const configuredLinks = [
     ...(['hop-dong-hop-tac-cho-thue-xe-can-dieu-khoan-gi', 'doanh-thu-xe-nhan-roi-dip-tet-tinh-the-nao'].includes(post.slug.current)
       ? [{ href: ownerIncome.guide, label: 'Cách mở lịch cho thuê xe quanh năm và giữ xe cuối tuần', action: 'related_post' },
@@ -5899,6 +5904,7 @@ function renderInternalLinks(post, contentIndex) {
     { href: '/blog', label: 'Đọc thêm kinh nghiệm thuê xe' },
   ]).slice(0, 4);
 
+  if (guide && !links.some(link => link.href === guide.href)) links.push(guide);
   return `<aside class="related" aria-label="Liên kết liên quan">
           <h2>Đọc tiếp</h2>
           <ul>${links.map((link) => `<li><a href="${escapeHtml(link.href)}" data-article-slug="${escapeHtml(post.slug.current)}" data-blog-action="${escapeHtml(link.action || 'related_fallback')}" data-blog-target="${escapeHtml(link.href)}">${escapeHtml(link.label)}</a></li>`).join('')}</ul>
@@ -5976,7 +5982,7 @@ function renderPost(post, contentIndex) {
   const image = postImage(post);
   const modifiedAt = post.updatedAt || post.publishedAt;
   const bodyHtml = post.bodyHtml ? deTemplateDirectAnswer(sanitizeBlogHtml(optimizeStaticBodyImages(normalizeCustomerText(post.bodyHtml), post.title))) : '';
-  const articleBody = bodyHtml || renderPortableText(post.body);
+  const { html: articleBody, related } = articleReadingGuide(post.slug.current, bodyHtml || renderPortableText(post.body));
   const schedule = renderPriceGuideSchedule(post);
   const afterBody = scheduleAfterArticle(post);
   const excerpt = visibleArticleExcerpt(post.excerpt, articleBody);
@@ -6006,7 +6012,7 @@ function renderPost(post, contentIndex) {
         ${renderArticleBody(post, articleBody)}
         ${post.slug.current === 'tu-thue-xe-tu-lai-hay-thue-nguoi-lai-xe-ca-nhan' ? ownCarForm : ''}
         ${afterBody ? schedule : ''}
-        ${renderInternalLinks(post, contentIndex)}
+        ${renderInternalLinks(post, contentIndex, related)}
         ${renderPostCta(post)}
       </article>
     </main>`,
