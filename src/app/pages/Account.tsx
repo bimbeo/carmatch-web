@@ -1015,7 +1015,10 @@ function WebLeadCard({ w, phone, customerName }: { w: WebLead; phone: string; cu
 
 // ─── Main Component ───────────────────────────────────────────────────────────
 
-export default function Account() {
+export default function Account({ initialTab = 'bookings', back = false }: {
+  initialTab?: 'bookings' | 'docs' | 'benefits' | 'points'
+  back?: boolean
+} = {}) {
   useSEO({
     title: 'Tài khoản của tôi',
     description: 'Trang tài khoản cá nhân Car Match để khách hàng xem chuyến đi, giấy tờ và ưu đãi.',
@@ -1032,7 +1035,7 @@ export default function Account() {
   const [phoneError, setPhoneError] = useState('')
   const [linkingPhone, setLinkingPhone] = useState(false)
 
-  const [tab, setTab] = useState<'bookings' | 'docs' | 'benefits' | 'points'>('bookings')
+  const [tab, setTab] = useState<'bookings' | 'docs' | 'benefits' | 'points'>(initialTab)
   const [pointsData, setPointsData] = useState<{ balance: number; redeemable_value: number; settings: { redeem_points: number; redeem_value: number; points_per_10k: number }; ledger: Array<{ id: string; points: number; type: string; description: string; created_at: string }>; active_codes: Array<{ code: string; discount_value: number; expires_at: string }> } | null>(null)
   const [loadingPoints, setLoadingPoints] = useState(false)
   const [redeemLoading, setRedeemLoading] = useState(false)
@@ -1105,6 +1108,8 @@ export default function Account() {
     if (!session || !phone) return
     loadBookings()
     loadDocs()
+    if (back && tab === 'benefits') void loadBenefits()
+    if (back && tab === 'points') void loadPoints()
     if (!customerInfo) {
       callCustomerAccountApi<{ customer: CustomerInfo | null }>(session, 'customer', { phone })
         .then(({ customer }) => {
@@ -1685,6 +1690,7 @@ export default function Account() {
       <Navbar />
       <div className="mx-auto max-w-[1320px] px-4 py-5 sm:px-6 sm:py-8 lg:px-8">
 
+        {back && <a href="/tai-khoan" className="mb-4 inline-block font-bold text-brand-700">← Tổng quan tài khoản</a>}
         <section className="mb-6 overflow-hidden rounded-[28px] border border-slate-200 bg-white shadow-[0_18px_60px_rgba(15,23,42,0.06)]">
           <div className="grid gap-0 lg:grid-cols-[minmax(0,1fr)_430px]">
             <div className="px-5 py-6 sm:px-7 lg:px-8">

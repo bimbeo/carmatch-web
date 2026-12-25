@@ -38,7 +38,7 @@ const BookingConfirm = lazy(() => import('./pages/BookingConfirm'));
 const Policy = lazy(() => import('./pages/Policy'));
 const FAQ = lazy(() => import('./pages/FAQ'));
 const Contact = lazy(() => import('./pages/Contact'));
-const Account = lazy(() => import('./pages/Account'));
+const Account = lazy(() => import('./account/Pilot'));
 const ReEngagement = lazy(() => import('./pages/ReEngagement'));
 
 const chunkReloadKey = 'carmatch-chunk-reload-attempted';
@@ -158,10 +158,10 @@ function ScrollToTop() {
 
 function RouteAnalytics() {
   const { pathname, search } = useLocation();
-  useEffect(() => watchWebsiteCopy(pathname), [pathname]);
+  useEffect(() => pathname === '/tai-khoan' ? undefined : watchWebsiteCopy(pathname), [pathname]);
 
   useEffect(() => {
-    if (pathname === '/admin') return;
+    if (pathname === '/admin' || pathname === '/tai-khoan') return;
     trackPageView({
       page_path: `${pathname}${search}`,
       page_title: document.title,

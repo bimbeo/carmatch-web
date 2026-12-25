@@ -1,3 +1,4 @@
+import { useReferral } from './useReferral';
 import { useState, useMemo, useEffect, useCallback, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router';
@@ -38,6 +39,7 @@ import { handoverCost, parseDirection, setHandoverParams, AIRPORT_DELIVERY_FEE_P
 import { supabase } from '@/lib/supabase';
 import { getAttributionSnapshot } from '@/lib/attribution';
 import { getBookingScheduleNotice } from '@/lib/bookingNotifications';
+import { BANK_ID, BANK_ACCOUNT, BANK_NAME, BANK_QR_ENABLED, buildVietQR } from '@/lib/bookingBank';
 import { uploadBookingPaymentProof, validatePaymentProof } from '@/lib/bookingPaymentProof';
 import {
   experimentPayload,
@@ -280,14 +282,6 @@ function getInitialDeliverySelection(
   return { mode: location ? configuredMode ?? 'self' : 'delivery', location };
 }
 
-// ─── Bank / QR config ─────────────────────────────────────────────────────────
-const cleanBankValue = (value: unknown) => String(value ?? '').replace(/\\[rn]/g, '').trim();
-const BANK_ID = cleanBankValue(import.meta.env.VITE_BANK_ID || 'MB');
-const BANK_ACCOUNT_RAW = cleanBankValue(import.meta.env.VITE_BANK_ACCOUNT || '');
-const BANK_ACCOUNT = BANK_ACCOUNT_RAW === '0399118989' ? '' : BANK_ACCOUNT_RAW;
-const BANK_NAME = cleanBankValue(import.meta.env.VITE_BANK_ACCOUNT_NAME || 'CONG TY TNHH CAR MATCH');
-const BANK_QR_ENABLED = Boolean(BANK_ACCOUNT);
-
 // ─── Component ────────────────────────────────────────────────────────────────
 interface RelatedCar {
   vehicleId?: string;
@@ -499,7 +493,7 @@ function StandardBookingWidget({
 
   // ── Promo code ────────────────────────────────────────────────────────────
   const [promoCode, setPromoCode] = useState(initialPromoCode);
-  const [promoResult, setPromoResult] = useState<{
+  const [selectedPromo, setPromoResult] = useState<{
     code: string;
     discount_amount: number;
     discount_type: string;
@@ -560,6 +554,10 @@ function StandardBookingWidget({
   const [bookingLoading, setBookingLoading] = useState(false);
   const [bookingError, setBookingError] = useState('');
   const [bookingRef, setBookingRef] = useState('');
+  const [recordedReferral, setRecordedReferral] = useState('');
+  const referralNotice = recordedReferral && (
+    <p className="text-xs font-semibold text-brand-700 mt-1">Đã ghi nhận mã giới thiệu {recordedReferral}</p>
+  );
   const [depositAmount, setDepositAmount] = useState(0);
   const [serverPriceQuote, setServerPriceQuote] = useState<ServerPriceQuote | null>(null);
   const [bookingNeedsConfirmation, setBookingNeedsConfirmation] = useState(false);
@@ -646,6 +644,7 @@ function StandardBookingWidget({
     setServerPriceQuote(null);
     setBookingError('');
     setBookingRef('');
+    setRecordedReferral('');
     setDepositAmount(0);
     setBookingNeedsConfirmation(false);
     setBookingServerStatus('');
@@ -687,8 +686,8 @@ function StandardBookingWidget({
     customerPhone,
     customerEmail,
     customerNote,
-    promoResult?.code,
-    promoResult?.discount_amount,
+    selectedPromo?.code,
+    selectedPromo?.discount_amount,
     loyaltyDiscount?.discount_amount,
   ]);
 
@@ -1004,6 +1003,8 @@ function StandardBookingWidget({
     ? rentalResult.total + holidayPricing.total + deliveryFee
     : 0;
   const totalAmount = orderTotalBeforePromo;
+  const referral = useReferral(selectedPromo, customerPhone, totalAmount, pickupDate, returnDate, holidayPromoBlocked);
+  const promoResult = referral.promo;
   const availableLoyaltyDiscount = loyaltyDiscount?.discount_amount ?? 0;
   const availablePromoDiscount = promoResult?.discount_amount ?? 0;
   const appliedDiscountSource = availablePromoDiscount > availableLoyaltyDiscount
@@ -1202,6 +1203,7 @@ function StandardBookingWidget({
   };
 
   const clearPromo = () => {
+    if (promoResult?.discount_type === 'referral') referral.clear();
     promoValidationRef.current += 1;
     setPromoLoading(false);
     setPromoCode('');
@@ -1302,13 +1304,13 @@ function StandardBookingWidget({
 
   useEffect(() => {
     if (totalAmount <= 0 || holidayPromoBlocked || autoPromoDismissed) return;
-    if (promoResult && !promoResult.auto_applied) return;
+    if (selectedPromo && !selectedPromo.auto_applied) return;
     let cancelled = false;
     void fetchPromoList().then((promos) => {
       if (cancelled) return;
       const best = promos.find((item) => item.applicable && item.auto_apply && item.discount_amount > 0);
       if (!best) return;
-      if (promoResult?.code === best.code && promoResult.discount_amount === best.discount_amount) return;
+      if (selectedPromo?.code === best.code && selectedPromo.discount_amount === best.discount_amount) return;
       void applyPromoFromList(best.code, true);
     });
     return () => { cancelled = true; };
@@ -1320,9 +1322,9 @@ function StandardBookingWidget({
     customerPhone,
     holidayPromoBlocked,
     pickupDate,
-    promoResult?.auto_applied,
-    promoResult?.code,
-    promoResult?.discount_amount,
+    selectedPromo?.auto_applied,
+    selectedPromo?.code,
+    selectedPromo?.discount_amount,
     returnDate,
     totalAmount,
     vehicleId,
@@ -1330,6 +1332,7 @@ function StandardBookingWidget({
 
   const handleBookingSubmit = async () => {
     if (bookingSubmittingRef.current) return;
+    if (referral.pending || promoLoading) return;
     const rejectBooking = (reason: string, message: string) => {
       setBookingError(message);
       if (!trackedValidationReasonsRef.current.has(reason)) {
@@ -1438,6 +1441,7 @@ function StandardBookingWidget({
           loyalty_tier: loyaltyDiscount?.tier ?? null,
           loyalty_discount: clientQuote.loyalty_discount,
           promo_code: promoForBooking?.code ?? null,
+          referral_code: referral.code || null,
           promo_discount: clientQuote.promo_discount,
           total_amount: clientQuote.total_amount,
           requires_confirmation: needsManualConfirmation,
@@ -1478,6 +1482,8 @@ function StandardBookingWidget({
         trackLocalRentalEvent('booking_request_success', landingArea.slug, vehicleId, undefined, landingArea.path);
         rememberLocalRentalBooking(String(data.bookingRef || ''), landingArea.slug, landingArea.path, vehicleId);
       }
+      referral.consume();
+      setRecordedReferral(String(data.recordedReferralCode || ''));
       setBookingRef(String(data.bookingRef || ''));
       setDepositAmount(Number(data.depositAmount) || 0);
       setBookingNeedsConfirmation(submittedNeedsConfirmation);
@@ -1570,12 +1576,6 @@ function StandardBookingWidget({
     window.open(`${ZALO_LINK}?text=${encodeURIComponent(message)}`, '_blank');
     setShowModal(false);
   };
-
-  function buildVietQR(amount: number, info: string): string {
-    const encoded = encodeURIComponent(info);
-    const name = encodeURIComponent(BANK_NAME);
-    return `https://img.vietqr.io/image/${BANK_ID}-${BANK_ACCOUNT}-compact2.png?amount=${amount}&addInfo=${encoded}&accountName=${name}`;
-  }
 
   const selectedLocationInfo = pickupLocations.find(l => l.id === selectedLocation);
   const selfLeg = deliveryMode !== 'self' && deliveryDirection !== 'roundtrip' && selectedLocationInfo
@@ -2832,7 +2832,7 @@ function StandardBookingWidget({
             )}
           </div>
 
-          <div className="overflow-y-auto flex-1">
+          <div key={bookingStep} className="overflow-y-auto flex-1">
 
             {/* ══ STEP 1: Info form ══ */}
             {bookingStep === 1 && (
@@ -2933,6 +2933,18 @@ function StandardBookingWidget({
                     type="tel"
                     className="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-brand-400 focus:ring-2 focus:ring-brand-100 transition-colors"
                   />
+                  {referral.code && (
+                    <div className="mt-2 rounded-xl border border-brand-100 bg-brand-50 px-3 py-2 text-xs text-brand-900">
+                      <div className="flex items-center justify-between gap-2">
+                        <strong>Mã giới thiệu {referral.code}</strong>
+                        <button type="button" className="py-1 font-semibold underline" onClick={() => {
+                          referral.clear();
+                          if (selectedPromo?.discount_type === 'referral') clearPromo();
+                        }}>Bỏ mã</button>
+                      </div>
+                      <span role="status">{referral.message}</span>
+                    </div>
+                  )}
                   {loyaltyDiscount && (
                     <div className="mt-2 flex items-center justify-between gap-3 rounded-xl bg-violet-50 border border-violet-100 px-3 py-2.5">
                       <div>
@@ -3091,6 +3103,7 @@ function StandardBookingWidget({
                       Đã áp dụng mã {promoResult.code} — giảm {fmtVND(promoDiscountAmount)}
                     </p>
                   )}
+                  {referralNotice}
                 </div>
 
                 {BANK_QR_ENABLED ? (
@@ -3275,6 +3288,7 @@ function StandardBookingWidget({
                         ? 'Car Match sẽ kiểm tra giờ trống và liên hệ trước khi gửi QR đặt cọc.'
                         : 'Lịch đang được giữ tạm thời; Car Match sẽ liên hệ để xác nhận booking.'}
                   </p>
+                  {referralNotice}
                 </div>
 
                 {/* Card xác nhận */}
@@ -3494,6 +3508,7 @@ function StandardBookingWidget({
                   onClick={() => {
                     setShowBookingModal(false);
                     setBookingStep(1);
+                    referral.clear();
                     setCustomerName('');
                     setCustomerPhone('');
                     setCustomerEmail('');
@@ -3518,7 +3533,7 @@ function StandardBookingWidget({
             {bookingStep === 1 && (
                 <button
                   onClick={handleBookingSubmit}
-                  disabled={bookingLoading}
+                  disabled={bookingLoading || referral.pending || promoLoading}
                   className="w-full py-3.5 bg-brand-600 text-white font-bold rounded-xl hover:bg-brand-700 active:scale-[0.98] disabled:opacity-40 transition-all flex items-center justify-center gap-2"
                 >
                   {bookingLoading ? <span className="animate-spin">⟳</span> : <CalendarDays className="w-4 h-4" />}
