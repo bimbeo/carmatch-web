@@ -1,0 +1,235 @@
+.cm-portal .coupon-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  gap: 16px;
+}
+.cm-portal .coupon {
+  display: flex;
+  flex-direction: column;
+  padding: 22px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  overflow: hidden;
+  background: linear-gradient(130deg, #f5f7ff, white 52%);
+}
+.cm-portal .coupon:only-child {
+  max-width: 540px;
+}
+.cm-portal .coupon-head,
+.cm-portal .coupon-code,
+.cm-portal .reward-pages,
+.cm-portal .points-hero {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.cm-portal .coupon .eyebrow,
+.cm-portal .coupon-time,
+.cm-portal .coupon-value {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: #58648b;
+}
+.cm-portal .coupon-value {
+  margin: 20px 0 7px;
+  color: var(--navy);
+  font-size: 32px;
+  line-height: 1.3;
+  font-weight: 800;
+  letter-spacing: -0.045em;
+  align-items: baseline;
+  flex-wrap: wrap;
+}
+.cm-portal .coupon-value small {
+  font-size: 12px;
+  letter-spacing: normal;
+  font-weight: 500;
+}
+.cm-portal :is(.coupon, .reward-details, .wallet-guide) :is(h2, h3) {
+  font-size: 16px;
+  letter-spacing: -0.025em;
+  font-weight: 700;
+  line-height: 1.4;
+  margin: 0;
+}
+.cm-portal :is(.coupon, .reward-details, .wallet-guide) p {
+  margin: 8px 0 16px;
+  color: #56627c;
+  font-size: 12px;
+  line-height: 1.7;
+}
+.cm-portal .coupon-time {
+  font-size: 11px;
+  margin-top: auto;
+}
+.cm-portal .coupon-code {
+  margin: 18px -22px 0;
+  padding: 16px 22px 0;
+  border-top: 1.5px dashed #d4d9ea;
+  position: relative;
+}
+.cm-portal .coupon-code:before,
+.cm-portal .coupon-code:after {
+  content: '';
+  position: absolute;
+  top: -10px;
+  width: 20px;
+  height: 20px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 50%;
+}
+.cm-portal .coupon-code:before {
+  left: -10px;
+}
+.cm-portal .coupon-code:after {
+  right: -10px;
+}
+.cm-portal .coupon-code code {
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  color: var(--navy);
+  font-size: 15px;
+  user-select: all;
+}
+.cm-portal .coupon > .btn {
+  margin-top: 16px;
+}
+.cm-portal .coupon p[role='alert'] {
+  color: var(--red);
+  margin: 12px 0 0;
+}
+.cm-portal .wallet-tabs button {
+  padding: 10px 15px;
+  font-size: 12px;
+}
+.cm-portal .wallet-tabs span {
+  margin-left: 4px;
+  opacity: 0.82;
+}
+.cm-portal .wallet-note {
+  margin-bottom: 14px;
+}
+.cm-portal .wallet-guide {
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+  margin-top: 18px;
+  padding: 22px;
+}
+.cm-portal .wallet-guide p {
+  margin-bottom: 0;
+  max-width: 80ch;
+}
+.cm-portal .points-hero {
+  border-radius: 20px;
+  margin-bottom: 18px;
+  color: white;
+  padding: 28px 32px;
+  background:
+    radial-gradient(
+      circle at 82% 150%,
+      transparent 180px,
+      #ffffff12 181px,
+      transparent 182px,
+      transparent 217px,
+      #ffffff10 218px,
+      transparent 219px
+    ),
+    linear-gradient(115deg, #11163e 35%, #313972);
+}
+.cm-portal .points-hero .eyebrow,
+.cm-portal .points-hero p {
+  color: #dbe1ff;
+}
+.cm-portal .points-hero h2 {
+  font-size: 38px;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  line-height: 1.4;
+  margin: 6px 0;
+}
+.cm-portal .points-hero h2 span {
+  font-size: 20px;
+  letter-spacing: normal;
+}
+.cm-portal .points-hero p {
+  font-size: 12px;
+  margin: 0;
+}
+.cm-portal .points-hero .btn {
+  background: white;
+  color: var(--navy);
+}
+.cm-portal .rewards-log .activity-row {
+  flex-wrap: nowrap;
+  overflow-wrap: anywhere;
+}
+.cm-portal .rewards-log .activity-row strong,
+.cm-portal .rewards-log .amount {
+  font-size: 13px;
+}
+.cm-portal .rewards-log .activity-row small {
+  font-size: 10px;
+}
+.cm-portal .rewards-log .activity-row p {
+  color: var(--body);
+  font-size: 11px;
+  margin: 3px 0;
+}
+.cm-portal .rewards-log .credit {
+  color: #087942;
+}
+.cm-portal .rewards-log .debit {
+  color: #b0472b;
+}
+.cm-portal .reward-pages {
+  font-size: 11px;
+  margin-top: 18px;
+}
+.cm-portal .reward-pages button:disabled {
+  opacity: 0.5;
+}
+.cm-portal .reward-details .stat-icon {
+  margin-bottom: 14px;
+}
+@media (max-width: 680px) {
+  .cm-portal .page-head:has(> .text-link) {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 9px;
+  }
+  .cm-portal .points-hero {
+    padding: 21px;
+    gap: 18px;
+  }
+  .cm-portal .wallet-tabs {
+    gap: 4px;
+    flex-wrap: nowrap;
+  }
+  .cm-portal .wallet-tabs button {
+    flex: auto;
+    white-space: nowrap;
+    font-size: 10px;
+    padding: 11px 5px;
+  }
+  .cm-portal .wallet-tabs span {
+    margin-left: 1px;
+  }
+  .cm-portal .wallet-guide {
+    padding: 18px;
+    gap: 12px;
+  }
+  .cm-portal .coupon-head {
+    gap: 6px;
+  }
+  .cm-portal .coupon-grid {
+    grid-template-columns: 1fr;
+  }
+  .cm-portal .coupon:only-child {
+    max-width: none;
+  }
+}

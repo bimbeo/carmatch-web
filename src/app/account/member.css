@@ -1,0 +1,72 @@
+.cm-portal .exchange-panel .activity-row {
+  flex-wrap: wrap;
+}
+.cm-portal .exchange-panel .activity-row > div {
+  flex: 1;
+  min-width: 140px;
+  overflow-wrap: anywhere;
+}
+.cm-portal .exchange-panel small {
+  display: block;
+  color: var(--muted);
+  margin-top: 4px;
+}
+.cm-portal .exchange-summary {
+  padding: 18px;
+  border-radius: 14px;
+  background: #f3f6fc;
+}
+.cm-portal .exchange-panel h3 {
+  font-size: 17px;
+  font-weight: 800;
+}
+.cm-portal .exchange-panel p {
+  font-size: 14px;
+  color: var(--muted);
+}
+.cm-portal .exchange-panel .actions {
+  justify-content: end;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.cm-portal .ref-log .exchange-link {
+  margin-top: 18px;
+}
+.cm-portal .profile-grid .profile-mini {
+  width: 100%;
+  overflow-wrap: anywhere;
+}
+.cm-portal .profile-grid .profile-mini > div {
+  min-width: 0;
+}
+.cm-portal .profile-grid .profile-avatar svg {
+  width: 22px;
+  height: 22px;
+}
+.cm-portal .profile-google {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  font-weight: 700;
+  padding: 10px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+}
+.cm-portal .profile-google b {
+  color: #4285f4;
+  font-size: 18px;
+}
+.cm-portal .page-head .eyebrow {
+  margin-bottom: 6px;
+}
+.cm-portal .profile-grid .field input[readonly] {
+  background: #f8f9fc;
+}
+.cm-portal .profile-grid .field input,
+.cm-portal .profile-grid .field select {
+  max-width: 100%;
+  width: 100%;
+  min-width: 0;
+}

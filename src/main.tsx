@@ -1,3 +1,4 @@
+import { captureInvitation } from './lib/referral'
 import './styles/index.css'
 import { StrictMode, createElement } from 'react'
 import { createRoot, hydrateRoot } from 'react-dom/client'
@@ -8,6 +9,7 @@ import { scheduleWebVitalsTracking } from './lib/webVitals'
 const chunkErrorPattern = /Failed to fetch dynamically imported module|error loading dynamically imported module|Importing a module script failed|Loading chunk/i
 const reloadKey = 'carmatch-chunk-reload-attempted'
 
+captureInvitation()
 scheduleWebVitalsTracking()
 
 async function clearStaleAppCache() {

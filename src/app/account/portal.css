@@ -1,0 +1,1994 @@
+@font-face {
+  font-family: 'Portal Vietnam';
+  font-weight: 400;
+  font-display: swap;
+  src: url(/tet-owner/be-vietnam-pro-400-latin.woff2) format('woff2');
+}
+@font-face {
+  font-family: 'Portal Vietnam';
+  font-weight: 400;
+  font-display: swap;
+  src: url(/tet-owner/be-vietnam-pro-400-vietnamese.woff2) format('woff2');
+  unicode-range:
+    U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304,
+    U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
+}
+@font-face {
+  font-family: 'Portal Vietnam';
+  font-weight: 700;
+  font-display: swap;
+  src: url(/tet-owner/be-vietnam-pro-700-latin.woff2) format('woff2');
+}
+@font-face {
+  font-family: 'Portal Vietnam';
+  font-weight: 700;
+  font-display: swap;
+  src: url(/tet-owner/be-vietnam-pro-700-vietnamese.woff2) format('woff2');
+  unicode-range:
+    U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304,
+    U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
+}
+@font-face {
+  font-family: 'Portal Vietnam';
+  font-weight: 800;
+  font-display: swap;
+  src: url(/tet-owner/be-vietnam-pro-800-latin.woff2) format('woff2');
+}
+@font-face {
+  font-family: 'Portal Vietnam';
+  font-weight: 800;
+  font-display: swap;
+  src: url(/tet-owner/be-vietnam-pro-800-vietnamese.woff2) format('woff2');
+  unicode-range:
+    U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304,
+    U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
+}
+
+.cm-portal {
+  --navy: #11163e;
+  --navy-700: #0d1130;
+  --navy-300: #7f88cf;
+  --navy-100: #d4d8ef;
+  --navy-50: #eef0f8;
+  --ink: #111827;
+  --body: #4b5563;
+  --muted: #788399;
+  --line: #e7eaf1;
+  --bg: #f7f8fb;
+  --white: #fff;
+  --green: #16a34a;
+  --green-bg: #edf9f0;
+  --amber: #a65c0a;
+  --amber-bg: #fff7e8;
+  --red: #b42318;
+  --red-bg: #fff1f0;
+  --blue: #285be5;
+  --blue-bg: #edf2ff;
+  --shadow: 0 8px 28px rgba(17, 22, 62, 0.055);
+  --shadow-lg: 0 18px 55px rgba(17, 22, 62, 0.13);
+  --radius: 18px;
+  --font: 'Portal Vietnam', 'Inter', sans-serif;
+}
+.cm-portal * {
+  box-sizing: border-box;
+}
+.cm-portal {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font);
+  font-size: 14px;
+  line-height: 1.55;
+}
+.cm-portal button,
+.cm-portal input,
+.cm-portal textarea,
+.cm-portal select {
+  font: inherit;
+}
+.cm-portal button,
+.cm-portal a {
+  -webkit-tap-highlight-color: transparent;
+}
+.cm-portal button {
+  cursor: pointer;
+}
+.cm-portal a {
+  color: inherit;
+  text-decoration: none;
+}
+.cm-portal .site-header {
+  height: 76px;
+  background: #fff;
+  border-bottom: 1px solid #edf0f5;
+  position: sticky;
+  top: 0;
+  z-index: 30;
+}
+.cm-portal .header-inner {
+  max-width: 1370px;
+  height: 100%;
+  margin: auto;
+  padding: 0 28px;
+  display: flex;
+  align-items: center;
+  gap: 36px;
+}
+.cm-portal .brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  white-space: nowrap;
+  color: var(--navy);
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  font-size: 19px;
+}
+.cm-portal .brand-mark {
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+}
+.cm-portal .brand-mark svg {
+  width: 35px;
+  height: 35px;
+}
+.cm-portal .site-nav {
+  display: flex;
+  align-items: center;
+  gap: 28px;
+  margin: auto;
+  font-size: 13px;
+  font-weight: 600;
+  color: #4d5668;
+  white-space: nowrap;
+}
+.cm-portal .site-nav a {
+  transition: color 0.18s;
+}
+.cm-portal .site-nav a:hover {
+  color: var(--navy);
+}
+.cm-portal .header-actions {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  white-space: nowrap;
+}
+.cm-portal .header-support {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: #4d5668;
+  font-weight: 600;
+  font-size: 13px;
+}
+.cm-portal .avatar-mini {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--navy-50);
+  color: var(--navy);
+  display: grid;
+  place-items: center;
+  font-weight: 800;
+  font-size: 12px;
+  border: 1px solid var(--navy-100);
+}
+.cm-portal .btn {
+  border: 0;
+  border-radius: 999px;
+  padding: 11px 18px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-weight: 700;
+  font-size: 13px;
+  transition:
+    transform 0.16s,
+    background 0.16s,
+    box-shadow 0.16s;
+  min-height: 42px;
+}
+.cm-portal .btn:hover {
+  transform: translateY(-1px);
+}
+.cm-portal .btn-primary {
+  background: var(--navy);
+  color: #fff;
+  box-shadow: 0 5px 12px rgba(17, 22, 62, 0.12);
+}
+.cm-portal .btn-primary:hover {
+  background: var(--navy-700);
+}
+.cm-portal .btn-light {
+  background: #fff;
+  border: 1px solid var(--line);
+  color: var(--navy);
+}
+.cm-portal .btn-light:hover {
+  background: #f8f9fc;
+  border-color: #cfd5e6;
+}
+.cm-portal .btn-soft {
+  background: var(--navy-50);
+  color: var(--navy);
+}
+.cm-portal .btn-soft:hover {
+  background: #e2e6f5;
+}
+.cm-portal .btn-outline {
+  background: transparent;
+  border: 1px solid #cfd5e6;
+  color: var(--navy);
+}
+.cm-portal .btn-small {
+  min-height: 34px;
+  padding: 7px 13px;
+  font-size: 12px;
+}
+.cm-portal .btn-wide {
+  width: 100%;
+}
+.cm-portal .layout {
+  max-width: 1370px;
+  margin: 28px auto 90px;
+  padding: 0 28px;
+  display: grid;
+  grid-template-columns: 258px minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+.cm-portal .sidebar {
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  box-shadow: var(--shadow);
+  padding: 19px 14px;
+  position: sticky;
+  top: 98px;
+}
+.cm-portal .profile-mini {
+  width: 100%;
+  text-align: left;
+  overflow-wrap: anywhere;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 4px 5px 18px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 15px;
+}
+.cm-portal .profile-avatar {
+  width: 43px;
+  height: 43px;
+  border-radius: 50%;
+  background: linear-gradient(145deg, #e9ebf7, #cbd2ed);
+  color: var(--navy);
+  display: grid;
+  place-items: center;
+  font-weight: 800;
+  font-size: 14px;
+  flex: none;
+}
+.cm-portal .profile-mini strong {
+  display: block;
+  font-size: 13px;
+  line-height: 1.4;
+}
+.cm-portal .profile-mini small {
+  display: block;
+  color: var(--muted);
+  font-size: 11px;
+  margin-top: 2px;
+}
+.cm-portal .side-label {
+  padding: 8px 11px 6px;
+  color: #98a1b2;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+}
+.cm-portal .side-nav {
+  display: grid;
+  gap: 4px;
+}
+.cm-portal .nav-item {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  color: #5d6678;
+  text-align: left;
+  border-radius: 11px;
+  padding: 11px 12px;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  font-size: 12px;
+  font-weight: 600;
+  transition:
+    background 0.15s,
+    color 0.15s;
+}
+.cm-portal .nav-item svg {
+  width: 17px;
+  height: 17px;
+  opacity: 0.82;
+  flex: none;
+}
+.cm-portal .nav-item:hover {
+  background: #f7f8fb;
+  color: var(--navy);
+}
+.cm-portal .nav-item.active {
+  background: var(--navy-50);
+  color: var(--navy);
+  font-weight: 800;
+}
+.cm-portal .nav-item.active svg {
+  opacity: 1;
+}
+.cm-portal .side-divider {
+  height: 1px;
+  background: var(--line);
+  margin: 12px 4px;
+}
+.cm-portal .side-help {
+  background: #f8f9fc;
+  border: 1px solid #edf0f5;
+  border-radius: 14px;
+  padding: 14px;
+  margin-top: 18px;
+}
+.cm-portal .side-help .help-icon {
+  width: 31px;
+  height: 31px;
+  background: #e7f6ee;
+  color: #13834b;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  margin-bottom: 9px;
+}
+.cm-portal .side-help strong {
+  font-size: 12px;
+}
+.cm-portal .side-help p {
+  font-size: 11px;
+  color: var(--muted);
+  margin: 4px 0 11px;
+  line-height: 1.5;
+}
+.cm-portal .main {
+  min-width: 0;
+}
+.cm-portal .topline {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 1px 0 20px;
+  color: #8791a4;
+  font-size: 11px;
+}
+.cm-portal .crumb {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.cm-portal .crumb strong {
+  color: #4c5669;
+  font-weight: 700;
+}
+.cm-portal .scenario-note {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 6px 10px;
+  color: #6b7588;
+  font-size: 10px;
+}
+.cm-portal .scenario-note b {
+  color: var(--navy);
+}
+.cm-portal .page-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 18px;
+  margin-bottom: 20px;
+}
+.cm-portal .eyebrow {
+  color: #8a94a9;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  margin-bottom: 7px;
+}
+.cm-portal h1,
+.cm-portal h2,
+.cm-portal h3,
+.cm-portal p {
+  margin-top: 0;
+}
+.cm-portal .page-head h1 {
+  font-size: 26px;
+  line-height: 1.25;
+  letter-spacing: -0.045em;
+  margin: 0;
+  color: var(--ink);
+  font-weight: 800;
+}
+.cm-portal .page-head p {
+  font-size: 12px;
+  color: var(--muted);
+  margin: 7px 0 0;
+  max-width: 620px;
+}
+.cm-portal .card {
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+.cm-portal .card-pad {
+  padding: 20px;
+}
+.cm-portal .section-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.cm-portal .section-title h2 {
+  font-size: 15px;
+  letter-spacing: -0.025em;
+  margin: 0;
+  font-weight: 800;
+}
+.cm-portal .section-title p {
+  font-size: 11px;
+  color: var(--muted);
+  margin: 4px 0 0;
+}
+.cm-portal .text-link {
+  color: var(--navy);
+  font-size: 11px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+.cm-portal .muted {
+  color: var(--muted);
+}
+.cm-portal .small {
+  font-size: 11px;
+}
+.cm-portal .tiny {
+  font-size: 10px;
+}
+.cm-portal .badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border-radius: 999px;
+  padding: 5px 9px;
+  font-size: 10px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.cm-portal .badge-success {
+  background: var(--green-bg);
+  color: #13733b;
+  border: 1px solid #d5f0dc;
+}
+.cm-portal .badge-warning {
+  background: var(--amber-bg);
+  color: #92500b;
+  border: 1px solid #f4e2bd;
+}
+.cm-portal .badge-neutral {
+  background: #f1f3f7;
+  color: #697386;
+  border: 1px solid #e7eaf0;
+}
+.cm-portal .badge-blue {
+  background: var(--blue-bg);
+  color: #3455b4;
+  border: 1px solid #dbe4ff;
+}
+.cm-portal .badge-navy {
+  background: var(--navy);
+  color: #fff;
+}
+.cm-portal .dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  display: inline-block;
+}
+.cm-portal .hero-card {
+  background: var(--navy);
+  border-radius: 20px;
+  overflow: hidden;
+  color: #fff;
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(250px, 0.75fr);
+  min-height: 220px;
+  margin-bottom: 18px;
+  box-shadow: 0 12px 28px rgba(17, 22, 62, 0.14);
+}
+.cm-portal .hero-copy {
+  padding: 27px 30px;
+  position: relative;
+  z-index: 2;
+}
+.cm-portal .hero-copy .eyebrow {
+  color: #b7bfeb;
+  margin-bottom: 10px;
+}
+.cm-portal .hero-copy h2 {
+  font-size: 24px;
+  line-height: 1.28;
+  letter-spacing: -0.04em;
+  max-width: 520px;
+  margin: 0 0 9px;
+  font-weight: 800;
+}
+.cm-portal .hero-copy p {
+  color: #d4d8ef;
+  font-size: 12px;
+  max-width: 480px;
+  margin: 0 0 18px;
+}
+.cm-portal .hero-actions {
+  display: flex;
+  gap: 9px;
+  flex-wrap: wrap;
+}
+.cm-portal .hero-card .btn-primary {
+  background: #fff;
+  color: var(--navy);
+  box-shadow: none;
+}
+.cm-portal .hero-card .btn-primary:hover {
+  background: #eef0f8;
+}
+.cm-portal .hero-card .btn-outline {
+  border-color: rgba(255, 255, 255, 0.35);
+  color: #fff;
+}
+.cm-portal .drive-scene {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 55%;
+  background: url('/brand/account-drive.svg') right bottom / contain no-repeat;
+  pointer-events: none;
+}
+.cm-portal .account-logo {
+  width: 148px;
+  height: auto;
+}
+.cm-portal .doc-progress {
+  text-align: left;
+  width: 100%;
+  color: var(--navy);
+  display: grid;
+  gap: 12px;
+}
+.cm-portal .doc-progress span {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.cm-portal .doc-progress strong {
+  font-size: 15px;
+  font-weight: 800;
+}
+.cm-portal .doc-progress progress {
+  width: 100%;
+  height: 7px;
+  border: none;
+  background: var(--navy-50);
+  border-radius: 10px;
+  overflow: hidden;
+  accent-color: #059669;
+}
+.cm-portal .doc-progress progress::-webkit-progress-bar {
+  background: var(--navy-50);
+}
+.cm-portal .doc-progress progress::-webkit-progress-value {
+  background: #059669;
+}
+.cm-portal .doc-progress span:last-child {
+  font-size: 11px;
+  color: var(--muted);
+}
+.cm-portal .doc-progress b {
+  color: var(--navy);
+}
+.cm-portal .trip-search {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 16px;
+  background: white;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  margin-bottom: 14px;
+  color: var(--muted);
+}
+.cm-portal .trip-search input {
+  min-width: 0;
+  flex: 1;
+  color: var(--ink);
+  font-size: 13px;
+  background: transparent;
+  outline: none;
+}
+.cm-portal .trip-search:focus-within {
+  outline: 2px solid var(--navy-300);
+}
+.cm-portal .stats-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 13px;
+  margin-bottom: 18px;
+}
+.cm-portal .stat-card {
+  padding: 16px 18px;
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  min-width: 0;
+}
+.cm-portal .stat-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 13px;
+  background: var(--navy-50);
+  color: var(--navy);
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+.cm-portal .stat-icon.green {
+  background: #eaf7ef;
+  color: #14824a;
+}
+.cm-portal .stat-icon.amber {
+  background: #fff4e2;
+  color: #a45d0b;
+}
+.cm-portal .stat-value {
+  font-size: 21px;
+  line-height: 1.2;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+}
+.cm-portal .stat-label {
+  font-size: 10px;
+  color: var(--muted);
+  margin-top: 4px;
+}
+.cm-portal .dashboard-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(270px, 0.85fr);
+  gap: 16px;
+  align-items: start;
+}
+.cm-portal .trip-card {
+  padding: 18px;
+}
+.cm-portal .trip-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 15px;
+}
+.cm-portal .trip-kicker {
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  color: #8993a6;
+  text-transform: uppercase;
+}
+.cm-portal .trip-car-row {
+  display: flex;
+  gap: 15px;
+  align-items: center;
+}
+.cm-portal .car-thumb {
+  width: 142px;
+  height: 94px;
+  border-radius: 14px;
+  background: linear-gradient(145deg, #f1f3fa, #e4e8f3);
+  display: grid;
+  place-items: center;
+  flex: none;
+  overflow: hidden;
+}
+.cm-portal .car-thumb svg {
+  width: 130px;
+  height: auto;
+}
+.cm-portal .trip-car-info h3 {
+  font-size: 16px;
+  margin: 0 0 4px;
+  letter-spacing: -0.03em;
+}
+.cm-portal .trip-car-info p {
+  font-size: 10px;
+  color: var(--muted);
+  margin: 0;
+}
+.cm-portal .trip-details {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 17px 0 15px;
+  padding: 14px 0;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+.cm-portal .detail-item {
+  display: flex;
+  gap: 9px;
+  align-items: flex-start;
+}
+.cm-portal .detail-item svg {
+  color: #8490a8;
+  flex: none;
+  margin-top: 1px;
+}
+.cm-portal .detail-item span {
+  display: block;
+  font-size: 9px;
+  color: var(--muted);
+}
+.cm-portal .detail-item strong {
+  display: block;
+  font-size: 11px;
+  margin-top: 2px;
+}
+.cm-portal .trip-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.cm-portal .trip-footer .muted {
+  font-size: 10px;
+}
+.cm-portal .trip-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.cm-portal .right-stack {
+  display: grid;
+  gap: 15px;
+}
+.cm-portal .member-card {
+  padding: 18px;
+  background: linear-gradient(135deg, #fff 0%, #f4f5fb 100%);
+  position: relative;
+  overflow: hidden;
+}
+.cm-portal .member-card:after {
+  content: '';
+  position: absolute;
+  width: 150px;
+  height: 150px;
+  border: 1px solid #e2e5f2;
+  border-radius: 50%;
+  right: -54px;
+  top: -68px;
+  box-shadow:
+    0 0 0 18px rgba(238, 240, 248, 0.5),
+    0 0 0 38px rgba(238, 240, 248, 0.35);
+}
+.cm-portal .member-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  position: relative;
+  z-index: 1;
+}
+.cm-portal .member-head .eyebrow {
+  margin: 0;
+}
+.cm-portal .member-balance {
+  position: relative;
+  z-index: 1;
+  margin: 20px 0 16px;
+}
+.cm-portal .member-balance strong {
+  font-size: 30px;
+  letter-spacing: -0.06em;
+}
+.cm-portal .member-balance span {
+  font-size: 11px;
+  color: var(--muted);
+  margin-left: 5px;
+}
+.cm-portal .member-bottom {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-top: 1px solid #e5e8f1;
+  padding-top: 12px;
+  font-size: 10px;
+  color: var(--muted);
+}
+.cm-portal .quick-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+}
+.cm-portal .quick-action {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  padding: 12px;
+  background: #fff;
+  text-align: left;
+  min-width: 0;
+  transition:
+    border 0.15s,
+    background 0.15s;
+}
+.cm-portal .quick-action:hover {
+  border-color: #cbd2e9;
+  background: #fafbfe;
+}
+.cm-portal .quick-action .stat-icon {
+  width: 33px;
+  height: 33px;
+  border-radius: 10px;
+}
+.cm-portal .quick-action strong {
+  display: block;
+  font-size: 11px;
+}
+.cm-portal .quick-action small {
+  display: block;
+  color: var(--muted);
+  font-size: 9px;
+  margin-top: 2px;
+}
+.cm-portal .support-card {
+  background: #f8fafb;
+  border: 1px solid #e8edf0;
+  border-radius: 16px;
+  padding: 16px;
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
+.cm-portal .support-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 12px;
+  background: #e8f6ee;
+  color: #16804b;
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+.cm-portal .support-card h3 {
+  font-size: 12px;
+  margin: 0 0 4px;
+}
+.cm-portal .support-card p {
+  font-size: 10px;
+  color: var(--muted);
+  margin: 0 0 9px;
+}
+.cm-portal .activity-list {
+  display: grid;
+}
+.cm-portal .activity-row {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 12px 0;
+  border-bottom: 1px solid #f0f1f5;
+}
+.cm-portal .activity-row:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+.cm-portal .activity-ico {
+  width: 34px;
+  height: 34px;
+  border-radius: 11px;
+  background: #f2f4f9;
+  color: #59658b;
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+.cm-portal .activity-row strong {
+  display: block;
+  font-size: 11px;
+}
+.cm-portal .activity-row small {
+  display: block;
+  color: var(--muted);
+  font-size: 9px;
+  margin-top: 3px;
+}
+.cm-portal .activity-row .amount {
+  margin-left: auto;
+  font-size: 11px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.cm-portal .filter-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+  margin-bottom: 15px;
+}
+.cm-portal .filter-chip {
+  border: 1px solid var(--line);
+  background: #fff;
+  border-radius: 999px;
+  padding: 8px 13px;
+  color: #687286;
+  font-size: 10px;
+  font-weight: 700;
+}
+.cm-portal .filter-chip.active {
+  background: var(--navy);
+  border-color: var(--navy);
+  color: #fff;
+}
+.cm-portal .booking-list {
+  display: grid;
+  gap: 12px;
+}
+.cm-portal .booking-row {
+  padding: 16px;
+  display: grid;
+  grid-template-columns: 135px minmax(0, 1fr) auto;
+  gap: 16px;
+  align-items: center;
+}
+.cm-portal .booking-row .car-thumb {
+  width: 135px;
+  height: 92px;
+}
+.cm-portal .booking-info h3 {
+  font-size: 14px;
+  margin: 0 0 4px;
+}
+.cm-portal .booking-info .code {
+  font-size: 9px;
+  color: var(--muted);
+  margin-bottom: 9px;
+}
+.cm-portal .booking-meta {
+  display: flex;
+  gap: 15px;
+  flex-wrap: wrap;
+  color: #687286;
+  font-size: 10px;
+}
+.cm-portal .booking-meta span {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.cm-portal .booking-side {
+  text-align: right;
+  display: grid;
+  justify-items: end;
+  gap: 10px;
+}
+.cm-portal .booking-side strong {
+  font-size: 14px;
+}
+.cm-portal .booking-side small {
+  color: var(--muted);
+  font-size: 9px;
+}
+.cm-portal .empty-state {
+  text-align: center;
+  padding: 46px 20px;
+}
+.cm-portal .empty-illustration {
+  width: 64px;
+  height: 64px;
+  border-radius: 20px;
+  background: var(--navy-50);
+  color: var(--navy);
+  display: grid;
+  place-items: center;
+  margin: 0 auto 14px;
+}
+.cm-portal .empty-state h3 {
+  font-size: 15px;
+  margin: 0 0 6px;
+}
+.cm-portal .empty-state p {
+  font-size: 11px;
+  color: var(--muted);
+  max-width: 370px;
+  margin: 0 auto 17px;
+}
+.cm-portal .notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 12px 14px;
+  border-radius: 13px;
+  font-size: 10px;
+  line-height: 1.55;
+}
+.cm-portal .notice svg {
+  flex: none;
+  margin-top: 1px;
+}
+.cm-portal .notice-info {
+  background: #f0f4ff;
+  color: #42568e;
+  border: 1px solid #dfe7ff;
+}
+.cm-portal .notice-warn {
+  background: #fff8e9;
+  color: #85510f;
+  border: 1px solid #f5e7c8;
+}
+.cm-portal .notice-success {
+  background: #edf9f1;
+  color: #176b3c;
+  border: 1px solid #d7efdf;
+}
+.cm-portal .step-card {
+  padding: 16px;
+}
+.cm-portal .step-number {
+  width: 28px;
+  height: 28px;
+  border-radius: 9px;
+  background: var(--navy-50);
+  color: var(--navy);
+  display: grid;
+  place-items: center;
+  font-size: 11px;
+  font-weight: 800;
+  margin-bottom: 10px;
+}
+.cm-portal .step-card h3 {
+  font-size: 11px;
+  margin: 0 0 4px;
+}
+.cm-portal .step-card p {
+  font-size: 9px;
+  color: var(--muted);
+  margin: 0;
+}
+.cm-portal .profile-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(250px, 0.8fr);
+  gap: 15px;
+}
+.cm-portal .form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 13px;
+}
+.cm-portal .field {
+  display: grid;
+  gap: 6px;
+}
+.cm-portal .field label {
+  font-size: 10px;
+  font-weight: 700;
+  color: #596477;
+}
+.cm-portal .field input,
+.cm-portal .field textarea,
+.cm-portal .field select,
+.cm-portal .input {
+  width: 100%;
+  border: 1px solid #dfe4ed;
+  border-radius: 11px;
+  background: #fff;
+  padding: 11px 12px;
+  color: var(--ink);
+  outline: none;
+  font-size: 12px;
+  transition:
+    border 0.15s,
+    box-shadow 0.15s;
+}
+.cm-portal .field input:focus,
+.cm-portal .field textarea:focus,
+.cm-portal .field select:focus,
+.cm-portal .input:focus {
+  border-color: #9ba6d3;
+  box-shadow: 0 0 0 3px rgba(127, 136, 207, 0.14);
+}
+.cm-portal .field input:disabled {
+  background: #f7f8fa;
+  color: #7b8495;
+}
+.cm-portal .field small {
+  font-size: 9px;
+  color: var(--muted);
+}
+.cm-portal .login-shell {
+  max-width: 1100px;
+  margin: 44px auto 80px;
+  padding: 0 24px;
+}
+.cm-portal .login-card {
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  overflow: hidden;
+  box-shadow: var(--shadow-lg);
+  display: grid;
+  grid-template-columns: 1.05fr 0.95fr;
+  min-height: 560px;
+}
+.cm-portal .login-brand {
+  background: var(--navy);
+  color: #fff;
+  padding: 42px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  position: relative;
+  overflow: hidden;
+}
+.cm-portal .login-brand:after {
+  content: '';
+  position: absolute;
+  width: 400px;
+  height: 400px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 50%;
+  right: -190px;
+  bottom: -220px;
+  box-shadow:
+    0 0 0 35px rgba(255, 255, 255, 0.025),
+    0 0 0 75px rgba(255, 255, 255, 0.02);
+}
+.cm-portal .login-brand .brand {
+  color: #fff;
+  position: relative;
+  z-index: 1;
+}
+.cm-portal .login-brand .eyebrow {
+  color: #b8c0e6;
+  margin-top: 70px;
+  position: relative;
+  z-index: 1;
+}
+.cm-portal .login-brand h1 {
+  font-size: 34px;
+  line-height: 1.2;
+  letter-spacing: -0.055em;
+  margin: 0 0 13px;
+  max-width: 450px;
+  position: relative;
+  z-index: 1;
+}
+.cm-portal .login-brand p {
+  font-size: 12px;
+  color: #d4d8ef;
+  max-width: 430px;
+  position: relative;
+  z-index: 1;
+}
+.cm-portal .login-benefits {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 9px;
+  position: relative;
+  z-index: 1;
+  margin-top: 32px;
+}
+.cm-portal .login-benefit {
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 13px;
+  padding: 13px 11px;
+}
+.cm-portal .login-benefit strong {
+  display: block;
+  font-size: 10px;
+  margin-top: 8px;
+}
+.cm-portal .login-benefit small {
+  display: block;
+  font-size: 9px;
+  color: #c6cde8;
+  margin-top: 3px;
+}
+.cm-portal .login-form {
+  padding: 48px 48px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.cm-portal .login-form h2 {
+  font-size: 25px;
+  letter-spacing: -0.045em;
+  margin: 0 0 7px;
+}
+.cm-portal .login-form > p {
+  font-size: 11px;
+  color: var(--muted);
+  margin: 0 0 23px;
+}
+.cm-portal .login-form .field {
+  margin-bottom: 14px;
+}
+.cm-portal .login-form .field label {
+  font-size: 11px;
+}
+.cm-portal .login-form .input {
+  padding: 14px 14px;
+  font-size: 14px;
+}
+.cm-portal .login-divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: #9aa3b2;
+  font-size: 9px;
+  margin: 15px 0;
+}
+.cm-portal .login-divider:before,
+.cm-portal .login-divider:after {
+  content: '';
+  height: 1px;
+  background: var(--line);
+  flex: 1;
+}
+.cm-portal .google-btn {
+  background: #fff;
+  border: 1px solid var(--line);
+  color: #424b5c;
+  width: 100%;
+  border-radius: 11px;
+  min-height: 45px;
+  font-size: 11px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+}
+.cm-portal .google-mark {
+  font-family: Arial, sans-serif;
+  font-size: 17px;
+  font-weight: 800;
+  color: #4285f4;
+}
+.cm-portal .login-foot {
+  font-size: 9px;
+  color: #929bad;
+  margin-top: 17px;
+  line-height: 1.6;
+}
+.cm-portal .modal {
+  background: #fff;
+  border-radius: 20px;
+  box-shadow: 0 25px 90px rgba(0, 0, 0, 0.2);
+  width: min(100%, 540px);
+  max-height: 90vh;
+  overflow: auto;
+}
+.cm-portal .modal-head {
+  padding: 19px 21px;
+  border-bottom: 1px solid var(--line);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+.cm-portal .modal-head h2 {
+  font-size: 16px;
+  margin: 0;
+}
+.cm-portal .modal-body {
+  padding: 20px 21px;
+}
+.cm-portal .modal-foot {
+  padding: 14px 21px;
+  border-top: 1px solid var(--line);
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.cm-portal .icon-btn {
+  border: 0;
+  background: #f3f4f8;
+  color: #667085;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+}
+.cm-portal .mobile-nav {
+  display: none;
+}
+.cm-portal .footer-note {
+  margin-top: 18px;
+  padding: 14px 2px;
+  color: #9aa3b2;
+  font-size: 9px;
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+@media (max-width: 1120px) {
+  .cm-portal .header-inner {
+    gap: 20px;
+    padding: 0 20px;
+  }
+  .cm-portal .site-nav {
+    gap: 16px;
+    font-size: 11px;
+  }
+  .cm-portal .layout {
+    grid-template-columns: 225px minmax(0, 1fr);
+    gap: 16px;
+    padding: 0 20px;
+  }
+  .cm-portal .sidebar {
+    padding: 15px 11px;
+  }
+  .cm-portal .hero-copy {
+    padding: 24px;
+  }
+  .cm-portal .hero-copy h2 {
+    font-size: 21px;
+  }
+  .cm-portal .dashboard-grid {
+    grid-template-columns: minmax(0, 1.15fr) minmax(240px, 0.85fr);
+  }
+}
+@media (max-width: 850px) {
+  .cm-portal .site-nav {
+    display: none;
+  }
+  .cm-portal .header-inner {
+    padding: 0 18px;
+  }
+  .cm-portal .header-actions {
+    margin-left: auto;
+  }
+  .cm-portal .layout {
+    display: block;
+    margin: 20px auto 90px;
+  }
+  .cm-portal .sidebar {
+    display: none;
+  }
+  .cm-portal .topline {
+    margin-bottom: 16px;
+  }
+  .cm-portal .hero-card {
+    grid-template-columns: 1fr 0.72fr;
+  }
+  .cm-portal .dashboard-grid {
+    grid-template-columns: 1fr 300px;
+  }
+  .cm-portal .login-shell {
+    margin: 28px auto 70px;
+  }
+  .cm-portal .login-card {
+    grid-template-columns: 0.9fr 1.1fr;
+  }
+  .cm-portal .login-brand {
+    padding: 32px;
+  }
+  .cm-portal .login-form {
+    padding: 36px 30px;
+  }
+}
+@media (max-width: 680px) {
+  .cm-portal {
+    font-size: 13px;
+  }
+  .cm-portal .site-header {
+    height: 62px;
+  }
+  .cm-portal .header-inner {
+    padding: 0 14px;
+  }
+  .cm-portal .brand {
+    font-size: 17px;
+  }
+  .cm-portal .brand-mark,
+  .cm-portal .brand-mark svg {
+    width: 31px;
+    height: 31px;
+  }
+  .cm-portal .header-support {
+    display: none;
+  }
+  .cm-portal .header-actions {
+    gap: 9px;
+  }
+  .cm-portal .header-actions .avatar-mini {
+    display: none;
+  }
+  .cm-portal .header-actions .btn {
+    min-height: 36px;
+    padding: 8px 13px;
+    font-size: 10px;
+  }
+  .cm-portal .layout {
+    padding: 0 13px;
+    margin: 16px auto 85px;
+  }
+  .cm-portal .topline {
+    font-size: 10px;
+  }
+  .cm-portal .scenario-note {
+    font-size: 9px;
+    padding: 5px 8px;
+  }
+  .cm-portal .page-head {
+    align-items: flex-start;
+    flex-direction: column;
+    margin-bottom: 15px;
+    gap: 12px;
+  }
+  .cm-portal .page-head h1 {
+    font-size: 22px;
+  }
+  .cm-portal .page-head p {
+    font-size: 11px;
+  }
+  .cm-portal .page-head > .btn {
+    width: 100%;
+  }
+  .cm-portal .hero-card {
+    display: block;
+    min-height: 0;
+  }
+  .cm-portal .hero-copy {
+    padding: 23px 21px 12px;
+  }
+  .cm-portal .hero-copy h2 {
+    font-size: 21px;
+  }
+  .cm-portal .hero-copy p {
+    font-size: 11px;
+  }
+  .cm-portal .stats-grid {
+    gap: 8px;
+  }
+  .cm-portal .stat-card {
+    padding: 12px 10px;
+    display: block;
+  }
+  .cm-portal .stat-icon {
+    width: 31px;
+    height: 31px;
+    border-radius: 10px;
+    margin-bottom: 9px;
+  }
+  .cm-portal .stat-value {
+    font-size: 17px;
+  }
+  .cm-portal .stat-label {
+    font-size: 9px;
+  }
+  .cm-portal .dashboard-grid {
+    grid-template-columns: 1fr;
+  }
+  .cm-portal .trip-card {
+    padding: 14px;
+  }
+  .cm-portal .trip-car-row {
+    gap: 10px;
+  }
+  .cm-portal .car-thumb {
+    width: 112px;
+    height: 76px;
+  }
+  .cm-portal .car-thumb svg {
+    width: 106px;
+  }
+  .cm-portal .trip-car-info h3 {
+    font-size: 14px;
+  }
+  .cm-portal .trip-details {
+    gap: 10px;
+  }
+  .cm-portal .trip-footer {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .cm-portal .trip-actions {
+    width: 100%;
+  }
+  .cm-portal .trip-actions .btn {
+    flex: 1;
+  }
+  .cm-portal .right-stack {
+    grid-template-columns: 1fr;
+  }
+  .cm-portal .booking-row {
+    grid-template-columns: 92px minmax(0, 1fr);
+    gap: 11px;
+    padding: 13px;
+  }
+  .cm-portal .booking-row .car-thumb {
+    width: 92px;
+    height: 70px;
+  }
+  .cm-portal .booking-side {
+    grid-column: 2;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    text-align: left;
+    width: 100%;
+  }
+  .cm-portal .booking-info h3 {
+    font-size: 12px;
+  }
+  .cm-portal .booking-meta {
+    gap: 7px;
+    display: grid;
+  }
+  .cm-portal .profile-grid {
+    grid-template-columns: 1fr;
+  }
+  .cm-portal .form-grid {
+    grid-template-columns: 1fr;
+  }
+  .cm-portal .login-shell {
+    padding: 0 13px;
+    margin: 18px auto 75px;
+  }
+  .cm-portal .login-card {
+    grid-template-columns: 1fr;
+    border-radius: 19px;
+  }
+  .cm-portal .login-brand {
+    padding: 23px 22px 20px;
+    min-height: 280px;
+  }
+  .cm-portal .login-brand .eyebrow {
+    margin-top: 35px;
+  }
+  .cm-portal .login-brand h1 {
+    font-size: 25px;
+    max-width: 400px;
+  }
+  .cm-portal .login-brand p {
+    font-size: 11px;
+  }
+  .cm-portal .login-benefits {
+    margin-top: 15px;
+  }
+  .cm-portal .login-benefit {
+    padding: 10px 8px;
+  }
+  .cm-portal .login-benefit strong {
+    font-size: 9px;
+  }
+  .cm-portal .login-benefit small {
+    font-size: 8px;
+  }
+  .cm-portal .login-form {
+    padding: 27px 22px 30px;
+  }
+  .cm-portal .login-form h2 {
+    font-size: 22px;
+  }
+  .cm-portal .mobile-nav {
+    display: grid;
+    position: fixed;
+    z-index: 35;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    background: rgba(255, 255, 255, 0.96);
+    backdrop-filter: blur(12px);
+    border-top: 1px solid var(--line);
+    grid-template-columns: repeat(5, 1fr);
+    padding: 7px 6px calc(7px + env(safe-area-inset-bottom));
+    box-shadow: 0 -6px 20px rgba(17, 22, 62, 0.05);
+  }
+  .cm-portal .mobile-nav button {
+    border: 0;
+    background: none;
+    color: #8b94a5;
+    display: grid;
+    justify-items: center;
+    gap: 3px;
+    font-size: 8px;
+    font-weight: 700;
+    padding: 4px 2px;
+  }
+  .cm-portal .mobile-nav button.active {
+    color: var(--navy);
+  }
+  .cm-portal .mobile-nav svg {
+    width: 18px;
+    height: 18px;
+  }
+  .cm-portal .footer-note {
+    padding-bottom: 18px;
+  }
+  .cm-portal .modal-foot {
+    flex-wrap: wrap;
+  }
+  .cm-portal .modal-foot .btn {
+    flex: 1;
+  }
+}
+@media (max-width: 390px) {
+  .cm-portal .stats-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .cm-portal .stat-card {
+    padding: 10px 8px;
+  }
+  .cm-portal .stat-value {
+    font-size: 15px;
+  }
+  .cm-portal .stat-label {
+    font-size: 8px;
+  }
+  .cm-portal .hero-copy h2 {
+    font-size: 19px;
+  }
+  .cm-portal .hero-actions .btn {
+    font-size: 10px;
+    padding: 9px 12px;
+  }
+  .cm-portal .trip-details {
+    grid-template-columns: 1fr;
+  }
+  .cm-portal .scenario-note span {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cm-portal *,
+  .cm-portal *:before,
+  .cm-portal *:after {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+.cm-portal {
+  display: flow-root;
+  min-height: 100dvh;
+  overflow-wrap: anywhere;
+  --muted: #64718b;
+}
+.cm-portal :is(h1, h2, h3) {
+  font-weight: 800;
+  line-height: 1.4;
+}
+.cm-portal :is(button, a):focus-visible {
+  outline: 3px solid #7885bf;
+  outline-offset: 2px;
+}
+.cm-portal :disabled {
+  cursor: default;
+  opacity: 0.65;
+}
+.cm-portal :is(.stack, .right-stack) {
+  display: grid;
+  gap: 15px;
+  align-content: start;
+  min-width: 0;
+}
+.cm-portal .actions {
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+  align-items: center;
+  margin-top: 18px;
+  flex-wrap: wrap;
+}
+.cm-portal .stat-label {
+  display: block;
+}
+.cm-portal :is(.stat-card, .activity-row) {
+  text-align: left;
+}
+.cm-portal .activity-row .badge {
+  margin-left: auto;
+}
+.cm-portal .activity-row {
+  width: 100%;
+}
+.cm-portal .trip-car-info .badge {
+  margin-top: 7px;
+}
+.cm-portal .car-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.cm-portal :is(.avatar-mini, .profile-avatar) {
+  overflow: hidden;
+}
+.cm-portal .avatar-mini img,
+.cm-portal .profile-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.cm-portal .nav-item.active:after {
+  content: '';
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--navy);
+  margin-left: auto;
+}
+.cm-portal .modal {
+  padding: 0;
+  margin: auto;
+  max-width: calc(100% - 24px);
+  color: inherit;
+}
+.cm-portal .modal::backdrop {
+  background: rgba(12, 16, 39, 0.48);
+}
+body:has(.cm-portal dialog[open]) {
+  overflow: hidden;
+}
+.cm-portal .profile-grid h2,
+.cm-portal .stack h2 {
+  font-size: 16px;
+}
+.cm-portal .profile-grid p,
+.cm-portal .stack p {
+  font-size: 12px;
+}
+.cm-portal .login-shell > .stack {
+  max-width: 500px;
+  margin: auto;
+  padding: 28px;
+}
+.cm-portal .login-shell > .stack h1 {
+  font-size: 21px;
+}
+.cm-portal summary {
+  cursor: pointer;
+  font-size: 12px;
+  margin-bottom: 12px;
+}
+.cm-portal .login-form .field {
+  margin: 0;
+}
+.cm-portal .booking-meta svg {
+  flex-shrink: 0;
+}
+.cm-portal .booking-side {
+  justify-items: end;
+  gap: 8px;
+}
+.cm-portal .booking-side .badge {
+  justify-self: end;
+}
+.cm-portal .booking-side strong {
+  font-size: 13px;
+}
+.cm-portal .field {
+  font-size: 12px;
+  font-weight: 700;
+}
+.cm-portal .field :is(input, select) {
+  font-weight: 400;
+  font-size: 14px;
+}
+.cm-portal .filter-chip {
+  min-height: 40px;
+  font-size: 12px;
+}
+.cm-portal .trip-actions .btn {
+  white-space: nowrap;
+}
+.cm-portal .quick-action {
+  padding: 10px;
+  gap: 7px;
+}
+.cm-portal .member-card p {
+  font-size: 14px;
+  font-weight: 700;
+}
+.cm-portal .login-brand .brand {
+  color: white;
+}
+.cm-portal .stack .notice {
+  margin: 0;
+}
+@media (max-width: 1180px) {
+  .cm-portal .trip-footer {
+    flex-wrap: wrap;
+  }
+  .cm-portal .quick-grid {
+    grid-template-columns: 1fr;
+  }
+  .cm-portal .header-inner {
+    gap: 18px;
+  }
+  .cm-portal .site-nav {
+    gap: 15px;
+  }
+}
+@media (max-width: 1000px) {
+  .cm-portal .site-nav {
+    display: none;
+  }
+  .cm-portal .header-actions {
+    margin-left: auto;
+  }
+  .cm-portal .dashboard-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .cm-portal .quick-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .cm-portal .profile-grid {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 850px) {
+  .cm-portal .mobile-nav {
+    display: grid;
+    position: fixed;
+    z-index: 35;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    background: white;
+    border-top: 1px solid var(--line);
+    grid-template-columns: repeat(5, 1fr);
+    padding: 6px 5px calc(6px + env(safe-area-inset-bottom));
+    box-shadow: 0 -6px 20px rgba(17, 22, 62, 0.05);
+  }
+  .cm-portal .mobile-nav button {
+    color: #65718b;
+    display: grid;
+    justify-items: center;
+    gap: 3px;
+    font-size: 10px;
+    font-weight: 700;
+    min-height: 44px;
+    padding: 4px 1px;
+  }
+  .cm-portal .mobile-nav button.active {
+    color: var(--navy);
+  }
+  .cm-portal .mobile-nav svg {
+    width: 19px;
+    height: 19px;
+  }
+  .cm-portal .layout {
+    margin-bottom: calc(91px + env(safe-area-inset-bottom));
+  }
+  .cm-portal .header-actions .avatar-mini {
+    display: grid;
+  }
+  .cm-portal .field :is(input, select) {
+    font-size: 16px;
+  }
+  .cm-portal .btn-small,
+  .cm-portal .icon-btn,
+  .cm-portal .nav-item {
+    min-height: 42px;
+  }
+  .cm-portal .icon-btn {
+    width: 42px;
+  }
+}
+@media (max-width: 680px) {
+  .cm-portal .booking-side {
+    grid-column: 1/-1;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .cm-portal .booking-row .car-thumb svg {
+    width: 90px;
+  }
+  .cm-portal .header-inner {
+    gap: 4px;
+  }
+  .cm-portal .hero-actions .btn {
+    font-size: 11px;
+    padding: 10px 12px;
+  }
+  .cm-portal .stat-label,
+  .cm-portal .detail-item span,
+  .cm-portal .activity-row small {
+    font-size: 10px;
+  }
+  .cm-portal .detail-item strong,
+  .cm-portal .booking-meta {
+    font-size: 12px;
+  }
+  .cm-portal .trip-details {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .cm-portal .detail-item {
+    gap: 5px;
+  }
+  .cm-portal .modal-body {
+    padding: 16px;
+  }
+  .cm-portal .modal-body .trip-footer {
+    align-items: stretch;
+  }
+  .cm-portal .header-actions .btn {
+    padding-inline: 10px;
+  }
+  .cm-portal .login-brand .eyebrow {
+    margin-top: 22px;
+  }
+  .cm-portal .text-link {
+    min-height: 36px;
+  }
+  .cm-portal .modal-body .text-link {
+    justify-content: center;
+  }
+  .cm-portal .hero-copy {
+    padding-inline: 16px;
+  }
+  .cm-portal .activity-row {
+    gap: 7px;
+  }
+  .cm-portal .badge {
+    font-size: 9px;
+  }
+}
+
+@media (max-width: 680px) {
+  .cm-portal .account-logo {
+    width: clamp(104px, 33vw, 140px);
+  }
+  .cm-portal .drive-scene {
+    position: relative;
+    width: 100%;
+    height: clamp(120px, 38vw, 180px);
+    margin-top: -10px;
+  }
+  .cm-portal .trip-search input {
+    font-size: 16px;
+  }
+  .cm-portal .trip-search input::placeholder {
+    font-size: 12px;
+  }
+}
