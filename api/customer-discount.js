@@ -1,3 +1,4 @@
+import { customerAccess, usesPhoneVerification } from './_customer-identity.js';
 import { createClient } from '@supabase/supabase-js';
 import { applyCors, isPreflightAllowed, rateLimit } from './_security.js';
 
@@ -54,7 +55,11 @@ async function getUserFromRequest(supabase, req) {
 async function canAccessPhone(supabase, user, phone) {
   const normalizedPhone = normalizePhone(phone);
   const linkedPhone = normalizePhone(user.app_metadata?.customer_phone);
-  if (normalizedPhone && linkedPhone && normalizedPhone === linkedPhone) return true;
+  if (normalizedPhone && linkedPhone && normalizedPhone === linkedPhone) {
+    if (!usesPhoneVerification(user)) return true;
+    const access = await customerAccess(supabase, user, normalizedPhone);
+    if (access?.customer) return true;
+  }
 
   const { data: profile } = await supabase
     .from('profiles')
@@ -112,7 +117,12 @@ async function handleCustomerAccountAction(req, res, action) {
   const phone = normalizePhone(body.phone || '');
   if (!phone || phone.length < 9) return res.status(400).json({ error: 'Thiếu số điện thoại hợp lệ' });
 
-  const allowed = await canAccessPhone(supabase, authResult.user, phone);
+  let allowed;
+  try {
+    allowed = await canAccessPhone(supabase, authResult.user, phone);
+  } catch {
+    return res.status(503).json({ error: 'Chưa kiểm tra được hồ sơ. Vui lòng thử lại.' });
+  }
   if (!allowed) return res.status(403).json({ error: 'Bạn không có quyền xem số điện thoại này' });
 
   try {

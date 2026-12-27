@@ -313,3 +313,23 @@ test('review eligibility switches at midnight in Vietnam',async t=>{
   t.mock.timers.tick(1000)
   assert.equal(await key(),customer)
 })
+
+test('temporary auth failure does not report that a member is outside the pilot', async t => {
+  env(t);
+  const db = status => () => ({ auth: { getUser: async () => ({ error: { status } }) } });
+  for (const status of [0, 429, 503]) {
+    await assert.rejects(account07(db(status), 'session', { account07: 'pilot' }));
+  }
+  assert.deepEqual((await account07(db(401), 'session', { account07: 'pilot' })).body, disabled);
+});
+
+test('a pilot using SMS proof loses access when the verified phone or CRM link changes', async t => {
+ env(t)
+ const timestamp='2026-01-01T00:00:00.123Z'
+ const auth={...user,phone,phone_confirmed_at:timestamp,app_metadata:{...user.app_metadata,customer_phone_verified_at:timestamp}}
+ const links=[{auth_user_id:actor,company_id:'org',customer_id:customer,phone_verified_at:'2026-01-01T00:00:00.123+00:00'}]
+ assert.equal((await account07(fake(auth,profile,links),'session',{account07:'pilot'})).body.enabled,true)
+ for(const db of [fake(auth), fake({...auth,phone:'0900000102'},profile,links),fake(auth,profile,[{...links[0],phone_verified_at:null}])]){
+   assert.equal((await account07(db,'session',{account07:'dashboard'})).status,403)
+ }
+})

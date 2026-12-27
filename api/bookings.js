@@ -1,3 +1,4 @@
+import { customerAccess, recordPhoneLink, usesPhoneVerification } from './_customer-identity.js';
 import { resolveReferral, referralDiscount, recordPendingReferral } from './_referral.js';
 import { createClient } from '@supabase/supabase-js';
 import { createHash, randomUUID } from 'node:crypto';
@@ -198,10 +199,6 @@ function toVietnamPhone84(normalizedPhone) {
   return normalizedPhone.startsWith('0') ? `84${normalizedPhone.slice(1)}` : normalizedPhone;
 }
 
-function sameEmail(a = '', b = '') {
-  return String(a).trim().toLowerCase() === String(b).trim().toLowerCase();
-}
-
 function getGoogleDisplayName(user) {
   const meta = user?.user_metadata || {};
   const candidates = [
@@ -242,7 +239,7 @@ async function findActiveCustomerByPhone(supabase, normalizedPhone) {
     .maybeSingle();
 }
 
-async function createWebsiteAccountCustomer(supabase, user, normalizedPhone) {
+async function createWebsiteAccountCustomer(supabase, user, normalizedPhone, allowLegacyRetry = false) {
   const { data: company, error: companyError } = await supabase
     .from('companies')
     .select('id')
@@ -281,7 +278,7 @@ async function createWebsiteAccountCustomer(supabase, user, normalizedPhone) {
 
   if (!error) return data;
 
-  if (error.code === '23505') {
+  if (allowLegacyRetry && error.code === '23505') {
     const { data: existing, error: lookupError } = await findActiveCustomerByPhone(supabase, normalizedPhone);
     if (!lookupError && existing) return existing;
   }
@@ -1029,6 +1026,7 @@ export default async function handler(req, res) {
 
   // POST /api/bookings?action=link-phone — link Google account to customer phone
   if (req.method === 'POST' && req.query.action === 'link-phone') {
+    res.setHeader('Cache-Control', 'private, no-store');
     if (!rateLimit(req, res, { id: 'bookings:link-phone', windowMs: 10 * 60_000, max: 12 })) return;
     const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
     if (!SUPABASE_URL || !serviceRoleKey) {
@@ -1053,26 +1051,54 @@ export default async function handler(req, res) {
     if (authError || !authData?.user) {
       return res.status(401).json({ error: 'Phiên đăng nhập hết hạn, vui lòng đăng nhập lại' });
     }
-    const userEmail = authData.user.email || '';
-    if (!userEmail) {
-      return res.status(403).json({ error: 'Tài khoản Google chưa có email để xác minh' });
-    }
-
-    const { data: existingCustomer, error: customerError } = await findActiveCustomerByPhone(supabaseAdmin, normalizedPhone);
-
-    if (customerError) {
-      console.error('[bookings] link-phone customer lookup error:', customerError.message);
-      return res.status(500).json({ error: 'Chưa kiểm tra được hồ sơ khách hàng' });
-    }
-
-    let customer = existingCustomer;
+    const denied = () => res.status(403).json({
+      error: 'Chưa xác minh được số điện thoại. Vui lòng liên hệ Car Match qua Zalo để đối chiếu hồ sơ.',
+    });
+    const user = authData.user;
+    let customer;
     let created = false;
-    if (!customer) {
+    let recorded = false;
+    if (usesPhoneVerification(user)) {
       try {
-        customer = await createWebsiteAccountCustomer(supabaseAdmin, authData.user, normalizedPhone);
-        created = true;
-      } catch (error) {
-        return res.status(500).json({ error: error.message || 'Chưa tạo được hồ sơ khách hàng' });
+        const access = await customerAccess(supabaseAdmin, user, normalizedPhone, true);
+        if (!access) return denied();
+        if (access.needsOtp) return res.status(428).json({ verification: 'phone_change' });
+        customer = access.customer;
+        if (access.create) {
+          const inserted = await createWebsiteAccountCustomer(supabaseAdmin, user, normalizedPhone);
+          const checked = await customerAccess(supabaseAdmin, user, normalizedPhone, true);
+          if (!inserted?.id || checked?.customer?.id !== inserted.id) return denied();
+          customer = checked.customer;
+          created = true;
+        }
+        if (access.recordProof) {
+          recorded = await recordPhoneLink(supabaseAdmin, user, customer);
+          if (!recorded) return denied();
+        }
+      } catch {
+        return res.status(503).json({ error: 'Chưa kiểm tra được hồ sơ khách hàng. Vui lòng thử lại.' });
+      }
+    } else {
+      const userEmail = authData.user.email || '';
+      if (!userEmail) {
+        return res.status(403).json({ error: 'Tài khoản Google chưa có email để xác minh' });
+      }
+
+      const { data: existingCustomer, error: customerError } = await findActiveCustomerByPhone(supabaseAdmin, normalizedPhone);
+
+      if (customerError) {
+        console.error('[bookings] link-phone customer lookup error:', customerError.message);
+        return res.status(500).json({ error: 'Chưa kiểm tra được hồ sơ khách hàng' });
+      }
+
+      customer = existingCustomer;
+      if (!customer) {
+        try {
+          customer = await createWebsiteAccountCustomer(supabaseAdmin, authData.user, normalizedPhone, true);
+          created = true;
+        } catch (error) {
+          return res.status(500).json({ error: error.message || 'Chưa tạo được hồ sơ khách hàng' });
+        }
       }
     }
 
@@ -1080,6 +1106,7 @@ export default async function handler(req, res) {
       ...(authData.user.app_metadata || {}),
       customer_phone: normalizedPhone,
       customer_id: customer.id,
+      ...(recorded ? { customer_phone_verified_at: user.phone_confirmed_at } : {}),
     };
     const { error: updateError } = await supabaseAdmin.auth.admin.updateUserById(authData.user.id, {
       app_metadata: appMetadata,

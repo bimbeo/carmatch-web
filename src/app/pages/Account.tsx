@@ -31,6 +31,7 @@ import {
   RotateCcw,
 } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
+import PhoneLinkForm from '../account/PhoneLinkForm'
 import { useSEO } from '@/hooks/useSEO'
 import Navbar from '../components/Navbar'
 
@@ -176,6 +177,8 @@ const REVIEW_LABELS = ['', 'Rất tệ', 'Chưa tốt', 'Ổn', 'Tốt', 'Rất 
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
+class VerificationRequired extends Error {}
+
 async function callCustomerAccountApi<T extends AccountApiResponse>(
   session: Session,
   action: string,
@@ -190,6 +193,7 @@ async function callCustomerAccountApi<T extends AccountApiResponse>(
     body: JSON.stringify({ action, ...payload }),
   })
   const json = await res.json().catch(() => ({}))
+  if (res.status === 403) throw new VerificationRequired('Cần xác minh hồ sơ với Car Match.')
   if (!res.ok) throw new Error(json.error || 'Chưa tải được dữ liệu tài khoản')
   return json as T
 }
@@ -1030,10 +1034,8 @@ export default function Account({ initialTab = 'bookings', back = false }: {
   const [loadingSession, setLoadingSession] = useState(true)
 
   const [phone, setPhone] = useState<string>('')
-  const [phoneInput, setPhoneInput] = useState('')
+  const [needsVerification, setNeedsVerification] = useState(false)
   const [customerInfo, setCustomerInfo] = useState<CustomerInfo | null>(null)
-  const [phoneError, setPhoneError] = useState('')
-  const [linkingPhone, setLinkingPhone] = useState(false)
 
   const [tab, setTab] = useState<'bookings' | 'docs' | 'benefits' | 'points'>(initialTab)
   const [pointsData, setPointsData] = useState<{ balance: number; redeemable_value: number; settings: { redeem_points: number; redeem_value: number; points_per_10k: number }; ledger: Array<{ id: string; points: number; type: string; description: string; created_at: string }>; active_codes: Array<{ code: string; discount_value: number; expires_at: string }> } | null>(null)
@@ -1134,6 +1136,7 @@ export default function Account({ initialTab = 'bookings', back = false }: {
       setBookings(data.bookings ?? [])
       setWebLeads(data.web_leads ?? [])
     } catch (err) {
+      if (err instanceof VerificationRequired) return setNeedsVerification(true)
       console.error('[account] loadBookings error:', err)
       setBookingsError('Chưa tải được danh sách chuyến đi. Vui lòng thử lại.')
     } finally {
@@ -1149,6 +1152,7 @@ export default function Account({ initialTab = 'bookings', back = false }: {
       const data = await callCustomerAccountApi<{ docs: CustomerDoc[] }>(session, 'docs', { phone })
       setDocs(data.docs ?? [])
     } catch (err) {
+      if (err instanceof VerificationRequired) return setNeedsVerification(true)
       console.error('[account] loadDocs error:', err)
       setDocsError('Chưa tải được giấy tờ. Vui lòng thử lại.')
     } finally {
@@ -1264,42 +1268,38 @@ export default function Account({ initialTab = 'bookings', back = false }: {
   // ── Phone linking ─────────────────────────────────────────────────────────
 
   async function linkPhoneOnServer(normalizedPhone: string) {
-    if (!session?.access_token) throw new Error('Bạn cần đăng nhập lại')
+    const { data: current } = await supabase.auth.getSession()
+    if (!session || current.session?.user.id !== session.user.id) throw new Error('Bạn cần đăng nhập lại')
 
     const res = await fetch('/api/bookings?action=link-phone', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        Authorization: `Bearer ${session.access_token}`,
+        Authorization: `Bearer ${current.session.access_token}`,
       },
       body: JSON.stringify({ phone: normalizedPhone }),
+      signal: AbortSignal.timeout(15000),
     })
     const json = await res.json()
+    if (res.status === 428 && json.verification === 'phone_change') return null
     if (!res.ok) throw new Error(json.error || 'Chưa liên kết được số điện thoại')
 
     const { data: refreshed } = await supabase.auth.refreshSession()
-    return { ...(json as { phone: string; customer: CustomerInfo; created?: boolean }), session: refreshed.session ?? null }
+    if (refreshed.session?.user.id !== session.user.id ||
+        refreshed.session.user.app_metadata.customer_phone !== normalizedPhone) {
+      throw new Error('Chưa cập nhật được tài khoản. Vui lòng đăng nhập lại.')
+    }
+    return { ...(json as { phone: string; customer: CustomerInfo; created?: boolean }), session: refreshed.session }
   }
 
-  async function handleLinkPhone() {
-    const normalized = normalizePhone(phoneInput.trim())
-    if (!normalized || normalized.length < 9) {
-      setPhoneError('Vui lòng nhập số điện thoại hợp lệ')
-      return
-    }
-    setLinkingPhone(true)
-    setPhoneError('')
-
-    try {
-      const linked = await linkPhoneOnServer(normalized)
-      if (linked.session) setSession(linked.session)
-      setCustomerInfo(linked.customer)
-      setPhone(linked.phone)
-    } catch (error) {
-      setPhoneError(error instanceof Error ? error.message : 'Chưa liên kết được số điện thoại')
-    } finally {
-      setLinkingPhone(false)
-    }
+  async function connectPhone(number: string): Promise<'linked' | 'otp'> {
+    const linked = await linkPhoneOnServer(number)
+    if (!linked) return 'otp'
+    setSession(linked.session)
+    setCustomerInfo(linked.customer)
+    setPhone(linked.phone)
+    setNeedsVerification(false)
+    return 'linked'
   }
 
   // ── Change phone ─────────────────────────────────────────────────────────
@@ -1319,7 +1319,8 @@ export default function Account({ initialTab = 'bookings', back = false }: {
 
     try {
       const linked = await linkPhoneOnServer(normalized)
-      if (linked.session) setSession(linked.session)
+      if (!linked) throw new Error('Vui lòng liên hệ Car Match để đổi số điện thoại.')
+      setSession(linked.session)
       setPhone(linked.phone)
       setCustomerInfo(linked.customer)
       setBookings([])
@@ -1556,6 +1557,31 @@ export default function Account({ initialTab = 'bookings', back = false }: {
     )
   }
 
+  if (needsVerification) {
+    return (
+      <div className="min-h-screen bg-slate-50 pt-16">
+        <Navbar />
+        <main id="main-content" className="mx-auto max-w-xl px-4 py-12">
+          <section className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
+            <Shield className="mb-4 h-8 w-8 text-brand-700" />
+            <h1 className="text-2xl font-black text-slate-950">Cần xác minh hồ sơ thuê xe</h1>
+            <p className="mt-3 text-sm leading-6 text-slate-600">
+              Car Match chưa xác nhận được hồ sơ gắn với tài khoản này. Bạn vẫn có thể đặt xe.
+              Hãy kiểm tra lại số đã liên kết hoặc nhờ Car Match hỗ trợ qua Zalo.
+            </p>
+            <PhoneLinkForm actor={session.user.id} savedPhone={phone} support={`https://zalo.me/${ZALO_NUMBER}`} link={connectPhone} />
+            <div className="mt-6 grid gap-3 text-center text-sm font-bold">
+              <a className="rounded-2xl bg-brand-700 p-4 text-white" target="_blank" rel="noopener noreferrer"
+                href={`https://zalo.me/${ZALO_NUMBER}`}>Hỗ trợ xác minh qua Zalo</a>
+              <a className="rounded-2xl border border-slate-200 p-4" href="/">Tìm xe để thuê</a>
+              <button type="button" className="p-3" onClick={() => supabase.auth.signOut({ scope: 'local' })}>Đăng xuất</button>
+            </div>
+          </section>
+        </main>
+      </div>
+    )
+  }
+
   // ── Đã đăng nhập, chưa có SĐT ────────────────────────────────────────────
 
   if (!phone) {
@@ -1587,8 +1613,8 @@ export default function Account({ initialTab = 'bookings', back = false }: {
                 <div className="mt-8 space-y-3">
                   {[
                     { icon: <Phone className="h-4 w-4" />, text: 'Dùng số này cho đặt xe' },
-                    { icon: <History className="h-4 w-4" />, text: 'Tự nhận lịch sử nếu có' },
-                    { icon: <FileText className="h-4 w-4" />, text: 'Tạo hồ sơ mới nếu chưa thuê' },
+                    { icon: <History className="h-4 w-4" />, text: 'Xem lịch sử sau khi xác minh' },
+                    { icon: <FileText className="h-4 w-4" />, text: 'Quản lý giấy tờ cá nhân' },
                   ].map((item) => (
                     <div key={item.text} className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.08] px-4 py-3 text-sm text-slate-200">
                       <span className="text-slate-400">{item.icon}</span>
@@ -1606,36 +1632,11 @@ export default function Account({ initialTab = 'bookings', back = false }: {
                     </div>
                     <h1 className="text-2xl font-black text-slate-950 sm:text-3xl">Xác nhận số điện thoại</h1>
                     <p className="mt-2 text-sm leading-6 text-slate-500">
-                      Nhập số bạn muốn dùng với Car Match. Nếu số này đã từng đặt xe, hệ thống sẽ tự nhận lịch sử; nếu chưa, Car Match sẽ mở hồ sơ mới để bạn đặt xe và lưu giấy tờ.
+                      Nhập số đã dùng khi đặt xe. Car Match sẽ kiểm tra thông tin đăng nhập trước khi hiển thị lịch sử thuê xe và giấy tờ.
                     </p>
                   </div>
 
-                  <div className="rounded-2xl border border-slate-200 bg-slate-50 p-3 sm:p-4">
-                    <label htmlFor="account-phone" className="mb-2 block text-xs font-bold uppercase tracking-[0.14em] text-slate-400">
-                      Số điện thoại của bạn
-                    </label>
-                    <input
-                      id="account-phone"
-                      type="tel"
-                      value={phoneInput}
-                      onChange={(e) => setPhoneInput(e.target.value)}
-                      onKeyDown={(e) => e.key === 'Enter' && handleLinkPhone()}
-                      placeholder="09xx xxx xxx"
-                      className="h-14 w-full rounded-2xl border border-slate-200 bg-white px-4 text-center text-lg font-bold tracking-wide text-slate-950 outline-none transition-colors focus:border-brand-500 focus:ring-4 focus:ring-brand-100"
-                    />
-                    {phoneError && (
-                      <p className="mt-3 rounded-xl bg-red-50 px-3 py-2 text-center text-sm leading-relaxed text-red-600">{phoneError}</p>
-                    )}
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={handleLinkPhone}
-                    disabled={linkingPhone || !phoneInput.trim()}
-                    className="mt-4 flex h-14 w-full items-center justify-center rounded-2xl bg-brand-700 px-5 text-[15px] font-bold text-white shadow-sm transition-colors hover:bg-brand-800 disabled:opacity-40"
-                  >
-                    {linkingPhone ? 'Đang xác nhận...' : 'Tiếp tục với số này'}
-                  </button>
+                  <PhoneLinkForm actor={session.user.id} support={`https://zalo.me/${ZALO_NUMBER}`} link={connectPhone} />
 
                   <button
                     type="button"
@@ -1647,7 +1648,7 @@ export default function Account({ initialTab = 'bookings', back = false }: {
                   </button>
 
                   <p className="mt-5 text-xs leading-5 text-slate-400">
-                    Bạn có thể dùng số mới ngay cả khi chưa từng đặt xe. Nếu cần gộp lịch sử từ số cũ, hãy nhắn Zalo để Car Match hỗ trợ.
+                    Bạn chưa từng thuê xe hoặc đang chờ xác minh? Bạn vẫn có thể <a href="/" className="font-bold underline">tìm và đặt xe</a>.
                   </p>
                 </div>
               </section>
@@ -1795,7 +1796,10 @@ export default function Account({ initialTab = 'bookings', back = false }: {
                           className="w-full rounded-md border border-slate-200 px-3 py-2 text-center text-sm tracking-wide focus:border-brand-400 focus:outline-none"
                     />
                     {changePhoneError && (
-                      <p className="text-[11px] text-red-500 text-center leading-snug">{changePhoneError}</p>
+                      <p role="alert" className="text-xs text-red-600 text-center leading-snug">
+                        {changePhoneError}{' '}
+                        <a href={`https://zalo.me/${ZALO_NUMBER}`} className="underline" target="_blank" rel="noopener noreferrer">Hỗ trợ qua Zalo</a>
+                      </p>
                     )}
                     <div className="flex gap-2">
                       <button

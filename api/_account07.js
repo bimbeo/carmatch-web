@@ -1,7 +1,7 @@
+import { currentPhoneLink, googleEmail, pilotMembers, matchesBinding, uuid } from './_customer-identity.js';
 import { localDay, documentHint, validFilters, matchesTrip, visibleReviews } from './_account07-status.js';
 import { journey, evidence, submitChange, membership } from './_account07-journey.js';
 import { webRequests, webRef } from './_account07-requests.js';
-import { createHash } from 'node:crypto';
 import { rewards, wallet } from './_account07-benefits.js';
 import { isAllowedPublicVehicleImageUrl, resolveVehicleImageSource } from './vehicles.js';
 const scheduled = ['needs_review', 'pending_deposit', 'confirmed', 'assigned', 'pickup_due'];
@@ -154,56 +154,21 @@ async function searchHistory(db, account, filters, group, page) {
   return { trips: results, total: count, pageSize };
 }
 
-// Private, server-only allowlist. An empty list performs no Auth or database calls.
-const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
-// A bare UUID requires the CRM email. A UUID:SHA256 pair also pins the
-// approved customer, Google email and phone when the CRM email is blank.
-function pilotMembers(raw) {
-  const members = new Map();
-  for (const entry of raw.split(',')) {
-    if (!entry.trim()) continue;
-    const [actor, binding, ...extra] = entry.trim().split(':');
-    if (
-      !uuid.test(actor) ||
-      members.has(actor) ||
-      extra.length ||
-      (binding !== undefined && !/^[0-9a-f]{64}$/.test(binding))
-    )
-      return new Map();
-    members.set(actor, binding ?? null);
-  }
-  return members;
-}
-
 async function resolveOwner(db, token, ids) {
   const { data, error } = await db.auth.getUser(token);
+  if (error && (!error.status || error.status === 429 || error.status >= 500)) {
+    throw new Error('Authentication service unavailable');
+  }
+  if (error) return;
   const user = data?.user;
-  if (
-    error ||
-    !user ||
-    !ids.has(user.id) ||
-    !user.email_confirmed_at ||
-    !user.email ||
-    !user.identities?.some(
-      (i) =>
-        i.provider === 'google' &&
-        i.identity_data?.email_verified === true &&
-        i.identity_data?.email?.trim().toLowerCase() === user.email.trim().toLowerCase(),
-    )
-  )
-    return;
+  if (!user || !ids.has(user.id)) return;
+  const email = googleEmail(user);
+  if (!email) return;
   const id = user.app_metadata?.customer_id;
   const phone = normalize(user.app_metadata?.customer_phone);
   if (!uuid.test(id) || !/^0[35789]\d{8}$/.test(phone)) return;
-  const email = user.email.trim().toLowerCase();
-  if (!email) return;
   const binding = ids.get(user.id);
-  if (binding) {
-    const actual = createHash('sha256')
-      .update(['cm07-v1', user.id, id, email, phone].join('|'))
-      .digest('hex');
-    if (actual !== binding) return;
-  }
+  if (binding && !matchesBinding(binding, user.id, id, email, phone)) return;
   const org = await read(db.from('companies').select('id').eq('code', 'carmatch').single());
   const customer = await read(
     db
@@ -226,11 +191,12 @@ async function resolveOwner(db, token, ids) {
   const links = await read(
     db
       .from('customer_accounts')
-      .select('auth_user_id,customer_id,company_id')
+      .select('auth_user_id,customer_id,company_id,phone_verified_at')
       .or('auth_user_id.eq.' + user.id + ',customer_id.eq.' + id)
       .limit(2),
   );
   if (
+    !currentPhoneLink(user, phone, links[0]) ||
     links.length > 1 ||
     links.some((l) => l.auth_user_id !== user.id || l.customer_id !== id || l.company_id !== org.id)
   )
