@@ -110,10 +110,10 @@ test('a new phone without proof never creates a CRM row', async t => {
   assert.deepEqual(writes, []);
 });
 
-test('a matching confirmed phone can establish ownership when the CRM email is absent', async t => {
+test('a confirmed phone cannot read an email-less history before recording the link', async t => {
   optIn(t);
   fixture(t, { rows: [{ ...customer, email: null }], auth: { ...user, phone: '+84900000001', phone_confirmed_at: '2026-01-01' } });
-  assert.equal((await send('customer')).statusCode, 200);
+  assert.equal((await send('customer')).statusCode, 403);
 });
 
 test('a server-pinned pilot with no CRM email retains account access', async t => {
@@ -195,7 +195,7 @@ test('only server-confirmed Auth phone can finish the link, without changing the
   assert.equal(response.body.phone, phone);
   assert.equal(writes.length, 2);
   assert.deepEqual(writes[0], ['customer_accounts', proof]);
-  assert.deepEqual(writes[1][1].app_metadata, verifiedMeta);
+  assert.deepEqual(writes[1][1].app_metadata, legacyMeta);
   assert.equal(process.env.CM_ACCOUNT_07_PILOT, id);
 });
 
@@ -225,6 +225,8 @@ test('a confirmed phone alone cannot enroll someone outside the selected SMS gro
 const proof = { auth_user_id: id, company_id: 'org', customer_id: cid,
   phone_verified_at: confirmed.phone_confirmed_at, email_verified_at: confirmed.email_confirmed_at };
 const verifiedMeta = { ...user.app_metadata, customer_phone_verified_at: confirmed.phone_confirmed_at };
+const legacyMeta = { ...verifiedMeta, customer_identity_binding: createHash('sha256')
+  .update(['cm07-v1', id, cid, email, phone].join('|')).digest('hex') };
 test('first enrollment in OTP group requires proof even if the CRM email matches', async t => {
   optIn(t);
   const { writes } = fixture(t, { auth: { ...user, app_metadata: {} } });
@@ -242,7 +244,7 @@ test('retry after interrupted metadata sync updates verification only on the ide
   optIn(t);
   const { writes } = fixture(t, { rows: noEmail, auth: { ...confirmed, app_metadata: {} }, links:[proof], linkError:'23505' });
   assert.equal((await send('link-phone')).statusCode, 200);
-  assert.deepEqual(writes.at(-1)[1].app_metadata, verifiedMeta);
+  assert.deepEqual(writes.at(-1)[1].app_metadata, legacyMeta);
 });
 test('CRM failure prevents attaching private data to the Google account', async t => {
   optIn(t);
@@ -256,7 +258,7 @@ for (const [name, links, auth, expected] of [
   ['phone changed', [proof], {...confirmed,phone:'84900000002'}, 403],
   ['CRM proof removed', [{...proof,phone_verified_at:null}],confirmed,403],
 ]) test('Google and verified CRM after closing OTP enrollment: '+name, async t => {
-  const { reads } = fixture(t, { rows: noEmail, auth:{...auth,app_metadata:verifiedMeta}, links });
+  const { reads } = fixture(t, { rows: noEmail, auth:{...auth,app_metadata:legacyMeta}, links });
   assert.equal((await send('link-phone')).statusCode, expected);
   assert.equal((await send('customer')).statusCode, expected);
   assert(!reads.includes('settings'));

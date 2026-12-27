@@ -25,7 +25,10 @@ function fake(auth=user,info=profile,links=[]){
     assert.notEqual(obj,undefined)
     const filters={}
     return new Proxy({}, {get:(_,name)=>name==='then'?resolve=>{
-       if(table==='customers')assert.deepEqual(filters,{company_id:'org',id:customer,status:'active'})
+       if(table==='customers' && auth?.app_metadata?.customer_phone_verified_at && !Object.keys(filters).length) {
+         const rows=Array.isArray(info)?info:[info]
+         obj=rows.map(row=>({id:customer,company_id:'org',status:'active',...row}))
+       } else if(table==='customers')assert.deepEqual(filters,{company_id:'org',id:customer,status:'active'})
        if(['customer_documents','bookings'].includes(table))assert.deepEqual(filters,{company_id:'org',customer_id:customer})
        resolve({data:obj,count:0})
     }:function(...args){if(name==='eq')filters[args[0]]=args[1];return this}})
@@ -332,4 +335,34 @@ test('a pilot using SMS proof loses access when the verified phone or CRM link c
  for(const db of [fake(auth), fake({...auth,phone:'0900000102'},profile,links),fake(auth,profile,[{...links[0],phone_verified_at:null}])]){
    assert.equal((await account07(db,'session',{account07:'dashboard'})).status,403)
  }
+})
+
+test('a pilot can reopen an email-less CRM history only with the same Google and verified phone link', async t => {
+  env(t)
+  const timestamp = '2026-12-27T11:20:30.000Z'
+  const metadata = {...user.app_metadata, customer_phone_verified_at:timestamp, customer_identity_binding:binding}
+  const auth = {...user, phone:'84'+phone.slice(1), phone_confirmed_at:timestamp, app_metadata:metadata}
+  const link = {auth_user_id:actor, customer_id:customer, company_id:'org',
+    email_verified_at:user.email_confirmed_at, phone_verified_at:timestamp}
+  const db = fake(auth, missingEmail, [link])
+  assert.equal((await account07(db,'session',{account07:'pilot'})).body.enabled,true)
+  assert.equal((await account07(db,'session',{account07:'list'})).status,200)
+  assert.equal((await account07(db,'session',{account07:'documents'})).status,200)
+  const nextEmail='other@example.test'
+  for (const denied of [
+    fake(auth, missingEmail, []),
+    fake(auth, missingEmail, [{...link,email_verified_at:null}]),
+    fake(auth, missingEmail, [{...link,phone_verified_at:'2026-01-02'}]),
+    fake(auth, missingEmail, [{...link,auth_user_id:customer}]),
+    fake(auth, [missingEmail,missingEmail], [link]),
+    fake(auth, {...missingEmail,status:'inactive'}, [link]),
+    fake(auth, {...missingEmail,email:nextEmail}, [link]),
+    fake({...auth,app_metadata:{...metadata,customer_identity_binding:undefined}}, missingEmail,[link]),
+    fake({...auth,phone_confirmed_at:null}, missingEmail,[link]),
+    fake({...auth,email:nextEmail, identities:[{provider:'google',identity_data:{email:nextEmail,email_verified:true}}]}, missingEmail,[link]),
+  ]) {
+    assert.equal((await account07(denied,'session',{account07:'documents'})).status,403)
+  }
+  process.env.CM_ACCOUNT_07_PILOT=actor+':'+ '0'.repeat(64)
+  assert.equal((await account07(db,'session',{account07:'list'})).status,403)
 })

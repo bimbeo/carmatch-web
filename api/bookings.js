@@ -1,4 +1,4 @@
-import { customerAccess, recordPhoneLink, usesPhoneVerification } from './_customer-identity.js';
+import { customerAccess, googleEmail, identityBinding, recordPhoneLink, usesPhoneVerification } from './_customer-identity.js';
 import { resolveReferral, referralDiscount, recordPendingReferral } from './_referral.js';
 import { createClient } from '@supabase/supabase-js';
 import { createHash, randomUUID } from 'node:crypto';
@@ -1107,6 +1107,9 @@ export default async function handler(req, res) {
       customer_phone: normalizedPhone,
       customer_id: customer.id,
       ...(recorded ? { customer_phone_verified_at: user.phone_confirmed_at } : {}),
+      ...(recorded && !customer.email?.trim() ? {
+        customer_identity_binding: identityBinding(user.id, customer.id, googleEmail(user), normalizedPhone),
+      } : {}),
     };
     const { error: updateError } = await supabaseAdmin.auth.admin.updateUserById(authData.user.id, {
       app_metadata: appMetadata,

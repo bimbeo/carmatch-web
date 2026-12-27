@@ -2,8 +2,8 @@ import { createHash } from 'node:crypto';
 
 // Private, server-only allowlist. An empty list performs no Auth or database calls.
 export const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
-// A bare UUID requires the CRM email. A UUID:SHA256 pair also pins the
-// approved customer, Google email and phone when the CRM email is blank.
+// A bare UUID needs a CRM email match or a completed OTP link. An explicit
+// pilot binding always constrains the customer, Google email and phone.
 export function pilotMembers(raw) {
   const members = new Map();
   for (const entry of raw.split(',')) {
@@ -21,8 +21,12 @@ export function pilotMembers(raw) {
   return members;
 }
 
+export function identityBinding(actor, customer, email, phone) {
+  return createHash('sha256').update(['cm07-v1', actor, customer, email, phone].join('|')).digest('hex');
+}
+
 export function matchesBinding(binding, actor, customer, email, phone) {
-  return binding === createHash('sha256').update(['cm07-v1', actor, customer, email, phone].join('|')).digest('hex');
+  return binding === identityBinding(actor, customer, email, phone);
 }
 
 // Use only a server-authenticated Auth user. These checks never enroll anyone in the pilot.
@@ -56,7 +60,7 @@ function otpMember(actor) {
 // Select the rollout only from the authenticated server record. Continue validating
 // earlier OTP links even after enrollment closes or the pilot membership changes.
 export function usesPhoneVerification(user) {
-  return Boolean(user?.app_metadata?.customer_phone_verified_at) ||
+  return Boolean(user?.app_metadata?.customer_phone_verified_at || user?.app_metadata?.customer_identity_binding) ||
     pilotMembers(process.env.CM_ACCOUNT_07_PILOT || '').has(user?.id) || otpMember(user?.id);
 }
 
@@ -112,7 +116,7 @@ export async function customerAccess(db, user, phone, linking = false) {
 
   const company = await read(db.from('companies').select('id').eq('code', 'carmatch').single());
   if (customer && customer.company_id !== company.id) return null;
-  const links = await read(db.from('customer_accounts').select('auth_user_id,customer_id,company_id,phone_verified_at')
+  const links = await read(db.from('customer_accounts').select('auth_user_id,customer_id,company_id,phone_verified_at,email_verified_at')
     .or('auth_user_id.eq.' + user.id + (customer ? ',customer_id.eq.' + customer.id : '')).limit(2));
   if (links.length > 1 || links.some(link => link.auth_user_id !== user.id ||
       link.company_id !== company.id || link.customer_id !== customer?.id)) return null;
@@ -121,12 +125,19 @@ export async function customerAccess(db, user, phone, linking = false) {
   if (!email || (meta?.customer_phone && local(meta.customer_phone) !== phone)) return null;
   const crmEmail = customer?.email?.trim().toLowerCase();
   if (crmEmail && crmEmail !== email) return null;
-  if (meta?.customer_phone_verified_at) {
-    return customer && meta.customer_id === customer.id && local(meta.customer_phone) === phone &&
-      currentPhoneLink(user, phone, links[0]) ? { customer } : null;
-  }
   const binding = pilotMembers(process.env.CM_ACCOUNT_07_PILOT || '').get(user.id);
   if (binding && (!customer || !matchesBinding(binding, user.id, customer.id, email, phone))) return null;
+  if (meta?.customer_phone_verified_at || meta?.customer_identity_binding) {
+    if (!customer || !meta.customer_phone_verified_at || meta.customer_id !== customer.id ||
+        local(meta.customer_phone) !== phone || !currentPhoneLink(user, phone, links[0])) return null;
+    // Don't write a Google address into an old CRM record. Pin the verified
+    // account instead and reject stale proof even when SMS enrollment is closed.
+    if (meta.customer_identity_binding &&
+        !matchesBinding(meta.customer_identity_binding, user.id, customer.id, email, phone)) return null;
+    if (!crmEmail && (!meta.customer_identity_binding ||
+        Date.parse(links[0]?.email_verified_at) !== Date.parse(user.email_confirmed_at))) return null;
+    return { customer };
+  }
   const firstOtpLink = linking && !meta?.customer_id && otpMember(user.id);
   // Self-entered contact details alone cannot establish ownership of a rental history.
   if (!firstOtpLink && customer && crmEmail && (customer.source_channel !== 'website_account' || links.length === 1))
@@ -137,7 +148,7 @@ export async function customerAccess(db, user, phone, linking = false) {
   // Never turn first-time enrollment into a phone replacement or a profile transfer.
   if (user.phone && local(user.phone) !== phone) return null;
   const confirmed = verifiedPhone(user, phone);
-  if ((!linking && !confirmed) || !await smsAvailable(user.id)) return null;
+  if (!linking || !await smsAvailable(user.id)) return null;
   if (!confirmed) return { needsOtp: true };
   return customer ? { customer, recordProof: linking } : { create: true, recordProof: true };
 }

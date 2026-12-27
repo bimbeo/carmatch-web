@@ -1,4 +1,4 @@
-import { currentPhoneLink, googleEmail, pilotMembers, matchesBinding, uuid } from './_customer-identity.js';
+import { customerAccess, googleEmail, pilotMembers, matchesBinding, uuid } from './_customer-identity.js';
 import { localDay, documentHint, validFilters, matchesTrip, visibleReviews } from './_account07-status.js';
 import { journey, evidence, submitChange, membership } from './_account07-journey.js';
 import { webRequests, webRef } from './_account07-requests.js';
@@ -167,6 +167,14 @@ async function resolveOwner(db, token, ids) {
   const id = user.app_metadata?.customer_id;
   const phone = normalize(user.app_metadata?.customer_phone);
   if (!uuid.test(id) || !/^0[35789]\d{8}$/.test(phone)) return;
+  // OTP accounts must pass the same live checks as the legacy account API,
+  // including a unique phone match and a formal link to this exact customer.
+  if (user.app_metadata.customer_phone_verified_at || user.app_metadata.customer_identity_binding) {
+    const access = await customerAccess(db, user, phone);
+    if (!access?.customer) return;
+    const customer = access.customer;
+    return { actor: user.id, linked: true, account: { company_id: customer.company_id, customer_id: id }, phone, customer };
+  }
   const binding = ids.get(user.id);
   if (binding && !matchesBinding(binding, user.id, id, email, phone)) return;
   const org = await read(db.from('companies').select('id').eq('code', 'carmatch').single());
@@ -196,7 +204,6 @@ async function resolveOwner(db, token, ids) {
       .limit(2),
   );
   if (
-    !currentPhoneLink(user, phone, links[0]) ||
     links.length > 1 ||
     links.some((l) => l.auth_user_id !== user.id || l.customer_id !== id || l.company_id !== org.id)
   )
