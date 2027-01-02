@@ -7,16 +7,16 @@ import {
   Copy, Gauge, Home, Mail, MessageCircle, Printer, RefreshCw, Send, ShieldCheck, Sparkles, Users, Wrench, Zap,
 } from 'lucide-react';
 import { useVehicles } from '@/hooks/useVehicles';
-import { submitLead } from '@/hooks/useLeads';
+import { submitLead, type LeadPayload } from '@/hooks/useLeads';
 import { formatPrice, type Car as CarModel } from '@/data/cars';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
 import ZaloFAB from '../components/ZaloFAB';
 import { useSEO } from '@/hooks/useSEO';
-import { trackEvent, trackPhoneClick, trackZaloClick } from '@/lib/analytics';
+import { trackCtaClick, trackEvent, trackPhoneClick, trackZaloClick } from '@/lib/analytics';
 import { optimizedImageSrcSet, optimizedImageUrl } from '@/lib/imageUrl';
 import { estimatedMonthlyVat, monthlyDeposit, RENTAL_MONTH_OPTIONS } from '@/data/monthlyTerms.mjs';
-import { monthlyRequest } from '@/lib/monthlyGuide';
+import { dateLabel, monthlyRequest, monthlyToday } from '@/lib/monthlyGuide';
 import { rentalPages } from '@/lib/rentalDiscovery';
 import { initialSchedule, isValidRange, selectionQuery } from '@/lib/rentalPlanner';
 
@@ -30,6 +30,8 @@ type VehicleGroup = 'city' | 'sedan' | 'mpv' | 'premium' | 'flex';
 type PreferredChannel = 'zalo' | 'email' | 'both';
 
 interface AudienceConfig {
+  pickupDate?: string;
+  wantsReservation?: boolean;
   scenario: Scenario;
   vehicleGroup: VehicleGroup;
   vehicleId: string;
@@ -65,7 +67,7 @@ const groupLabels: Record<VehicleGroup, string> = {
   sedan: 'Sedan / CUV 5 chỗ',
   mpv: 'MPV / xe 7 chỗ',
   premium: 'SUV / MPV cao cấp',
-  flex: 'Chưa chắc — cần tư vấn',
+  flex: 'Tất cả các mẫu xe',
 };
 
 const scenarioItems: Record<CustomerType, Array<{ id: Scenario; icon: typeof Car; title: string; description: string; recommendedGroup: VehicleGroup }>> = {
@@ -106,7 +108,7 @@ const businessFaqs = [
 
 const personalFaqs = [
   { question: 'Tôi chỉ cần thuê xe một tháng, Car Match có nhận không?', answer: 'Có thể nhận nhu cầu 1 tháng nếu có mẫu xe và lịch phù hợp. Car Match sẽ kiểm tra lịch xe trước khi gửi báo giá và hướng dẫn cọc.' },
-  { question: 'Thuê xe tháng cá nhân cần đặt cọc bao nhiêu?', answer: 'Mức cọc niêm yết theo dòng xe từ 15–30 triệu đồng và được hiển thị trong bảng giá. Số tiền áp dụng cho mẫu xe đã chọn sẽ được ghi lại trong báo giá hoặc hợp đồng.' },
+  { question: 'Thuê xe tháng cá nhân cần đặt cọc bao nhiêu?', answer: 'Bảng giá hiển thị cọc bảo đảm tham khảo cho từng mẫu xe có thông tin. Tiền giữ lịch được báo riêng theo xe và hợp đồng sau khi xác nhận xe và hồ sơ. Bạn chưa cần chuyển tiền khi gửi yêu cầu.' },
   { question: 'Tôi có được nhận xe tại chung cư hoặc khu đô thị không?', answer: 'Bạn có thể gửi khu vực nhận xe mong muốn tại Hà Nội. Điểm hẹn, thời gian và phí giao nhận nếu có sẽ được xác nhận trước khi bàn giao.' },
   { question: 'Thuê xe theo tháng có giới hạn km và đi tỉnh được không?', answer: 'Gói thuê tháng áp dụng định mức 4.000 km/xe/tháng. Phạm vi đi tỉnh và phí vượt km được xác nhận trong báo giá và hợp đồng trước khi nhận xe.' },
   { question: 'Có thể gia hạn hoặc đổi mẫu xe sau tháng đầu không?', answer: 'Có thể đề nghị gia hạn hoặc đổi nhóm xe, nhưng còn phụ thuộc lịch xe và điều kiện hợp đồng. Car Match sẽ xác nhận lại trước kỳ tiếp theo.' },
@@ -152,7 +154,7 @@ const monthlyGuides = [
 const businessDefault: AudienceConfig = {
   scenario: 'sales', vehicleGroup: 'city', vehicleId: '', months: 1, expectedKm: 4000,
   deliveryArea: '', notes: '', quantity: 1,
-  invoiceRequired: true, formalQuoteRequired: true, contractSampleRequested: false, preferredChannel: 'both',
+  invoiceRequired: true, formalQuoteRequired: true, contractSampleRequested: false, preferredChannel: 'zalo',
 };
 
 const personalDefault: AudienceConfig = {
@@ -252,12 +254,25 @@ export default function B2B() {
   const [initializedAudience, setInitializedAudience] = useState<Record<CustomerType, boolean>>({ business: true, personal: false });
   const [contact, setContact] = useState<ContactForm>({ companyName: '', taxCode: '', contactName: '', phone: '', email: '' });
   const [gasCalculator, setGasCalculator] = useState({ km: 3000, consumption: 7.5, price: 24000 });
-  const [submitState, setSubmitState] = useState<{ status: 'idle' | 'loading' | 'success' | 'error'; message?: string; requestId?: string }>({ status: 'idle' });
+  const [submitState, setSubmitState] = useState<
+    { status: 'idle' | 'loading' } | { status: 'error'; message?: string } |
+    { status: 'success'; requestId: string; selection: string; channel: PreferredChannel; reserve: boolean }
+  >({ status: 'idle' });
+  const lastPayload = useRef('');
+  const sending = useRef(false);
+  const [copy, setCopy] = useState<{ kind: 'estimate' | 'followup'; manual?: string }>();
+  const [formVisible, setFormVisible] = useState(false);
+  const [builderVisible, setBuilderVisible] = useState(false);
+  const [seenQuote, setSeenQuote] = useState(false);
+  const impressions = useRef(new Set<string>());
+
   const idempotencyRef = useRef('');
   const configStartedRef = useRef<Set<CustomerType>>(new Set());
 
   const config = configs[customerType];
   const updateConfig = (patch: Partial<AudienceConfig>, track = true) => {
+    if (sending.current) return;
+    setCopy(undefined);
     setConfigs((current) => ({ ...current, [customerType]: { ...current[customerType], ...patch } }));
     if (track) {
       if (!configStartedRef.current.has(customerType)) {
@@ -309,10 +324,93 @@ export default function B2B() {
   const vf3MonthlyPrice = sortedMonthlyCars.find((car) => displayVehicleName(car.name).toLowerCase().includes('vf3'))?.priceMonth || 10000000;
   const fuelToVf3Percent = Math.round((fuelBudget / vf3MonthlyPrice) * 100);
 
+  const vehicleName = selectedCar ? displayVehicleName(selectedCar.name) : groupLabels[config.vehicleGroup];
+  const selection = [vehicleName, config.quantity + ' xe', config.months + ' tháng',
+    config.pickupDate ? 'từ ' + dateLabel(config.pickupDate) : 'chưa chốt ngày'].join(' · ');
+
+  useEffect(() => {
+    const form = document.getElementById('monthly-lead-form');
+    if (!form || !('IntersectionObserver' in window)) return;
+    const builder = document.getElementById('monthly-audience');
+    const observer = new IntersectionObserver(entries => {
+      for (const entry of entries) {
+        if (entry.target === form) setFormVisible(entry.isIntersecting);
+        if (entry.target === builder) setBuilderVisible(entry.isIntersecting);
+      }
+    }, { rootMargin: '-66px 0px -80px' });
+    observer.observe(form);
+    if (builder) observer.observe(builder);
+    return () => observer.disconnect();
+  }, []);
+
+  // Count an estimate only when its price is actually visible. A copy or an anchor click is a separate action.
+  useEffect(() => {
+    const block = document.getElementById('monthly-quote');
+    if (!block || !selectedCar || !('IntersectionObserver' in window)) return;
+    const key = [customerType, selectedCar.id, priceForPeriod, config.quantity, config.months].join('/');
+    if (impressions.current.has(key)) return;
+    let timer: number | undefined;
+    const observer = new IntersectionObserver(([entry]) => {
+      window.clearTimeout(timer);
+      if (entry.intersectionRatio < 0.6) return;
+      timer = window.setTimeout(() => {
+        if (impressions.current.has(key)) return;
+        impressions.current.add(key);
+        setSeenQuote(true);
+        if (priceForPeriod) {
+          trackEvent('monthly_quote_preview', {
+            customer_type: customerType, vehicle_group: config.vehicleGroup, duration_months: config.months,
+            vehicle_count: config.quantity, vehicle_id: selectedCar.id,
+          });
+        } else {
+          trackCtaClick('monthly_advisory_view', { customer_type: customerType, vehicle_group: config.vehicleGroup });
+        }
+        observer.disconnect();
+      }, 650);
+    }, { threshold: 0.6, rootMargin: '-66px 0px -68px' });
+    observer.observe(block);
+    return () => { window.clearTimeout(timer); observer.disconnect(); };
+  }, [customerType, selectedCar?.id, priceForPeriod, config.vehicleGroup, config.months, config.quantity]);
+
+  useEffect(() => {
+    if (submitState.status === 'success') {
+      const receipt = document.getElementById('monthly-receipt');
+      receipt?.focus({ preventScroll: true });
+      receipt?.scrollIntoView({ block: 'start' });
+    }
+  }, [submitState.status]);
+
+  const copyMessage = async (kind: 'estimate' | 'followup', message: string) => {
+    try {
+      await navigator.clipboard.writeText(message);
+      setCopy({ kind });
+      trackCtaClick(kind === 'estimate' ? 'monthly_quote_copy' : 'monthly_followup_copy', { customer_type: customerType });
+    } catch {
+      setCopy({ kind, manual: message });
+    }
+  };
+
+  const copyFeedback = (kind: 'estimate' | 'followup') => copy?.kind === kind && (
+    <div role="status" className="mt-2 text-sm font-medium text-teal-800">
+      {copy.manual ? <label>Chọn và sao chép nội dung bên dưới
+        <textarea readOnly rows={4} className="mt-1 w-full rounded-lg border p-2" onFocus={e => e.target.select()} value={copy.manual} />
+      </label> : kind === 'estimate' ? 'Đã sao chép dự toán.' : 'Đã sao chép. Bạn có thể dán tin nhắn vào Zalo.'}
+    </div>
+  );
   useEffect(() => {
     if (!config.vehicleId || groupCars.some((car) => car.id === config.vehicleId)) return;
     setConfigs((current) => ({ ...current, [customerType]: { ...current[customerType], vehicleId: '' } }));
   }, [config.vehicleGroup, config.vehicleId, customerType, groupCars]);
+
+  // Static HTML can consume the fragment before React mounts the interactive calculator.
+  useEffect(() => {
+    const anchor = window.location.hash.slice(1);
+    if (!['monthly-builder', 'monthly-quote', 'monthly-audience', 'monthly-lead-form', 'monthly-pricing'].includes(anchor)) return;
+    const frame = requestAnimationFrame(() => {
+      if (window.location.hash === '#' + anchor) document.getElementById(anchor)?.scrollIntoView({ block: 'start' });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, []);
 
   // Carry a request for a quote into the monthly form once, without overwriting later edits.
   const appliedSchedule = useRef(false);
@@ -337,7 +435,7 @@ export default function B2B() {
           vehicleGroup: groupForCar(car), vehicleId: car.id, months: request.months, quantity: request.units,
           invoiceRequired: request.business || request.intent === 'invoice',
           contractSampleRequested: request.business && ['term', 'rfq', 'change'].includes(request.intent),
-          notes: request.notes,
+          pickupDate: request.start, notes: request.notes.replace(/^Nhận xe dự kiến ngày [\d/]+\.\s*/, ''),
         },
       }));
       setInitializedAudience(current => ({ ...current, [audience]: true }));
@@ -355,9 +453,9 @@ export default function B2B() {
     setScheduleWarning('');
     appliedSchedule.current = true;
     const date = (iso: string) => iso.split('-').reverse().join('/');
-    const notes = `Tôi cần xe từ ${range.pickupHour}h ngày ${date(range.pickupDate)} đến ${range.returnHour}h ngày ${date(range.returnDate)}. Nhờ so giá thuê theo ngày với gói một tháng.`;
+    const notes = `Lịch ban đầu để so giá theo ngày từ ${range.pickupHour}h ngày ${date(range.pickupDate)} đến ${range.returnHour}h ngày ${date(range.returnDate)}. Nhờ so giá thuê theo ngày với gói một tháng.`;
     setConfigs(current => ({
-      ...current, personal: { ...current.personal, vehicleGroup: groupForCar(car), vehicleId: car.id, notes },
+      ...current, personal: { ...current.personal, vehicleGroup: groupForCar(car), vehicleId: car.id, pickupDate: range.pickupDate, notes },
     }));
     setInitializedAudience(current => ({ ...current, personal: true }));
     setCustomerType('personal');
@@ -366,49 +464,47 @@ export default function B2B() {
   }, [sortedMonthlyCars]);
 
   const selectCustomerType = (nextType: CustomerType) => {
-    if (nextType === customerType) return;
+    if (sending.current || nextType === customerType) return;
     if (!initializedAudience[nextType]) {
       const shared = configs[customerType];
       const audienceDefault = nextType === 'business' ? businessDefault : personalDefault;
-      const preset = scenarioPresets[audienceDefault.scenario];
-      const preferredCar = findPreferredCar(sortedMonthlyCars, preset);
       setConfigs((current) => ({
         ...current,
         [nextType]: {
           ...audienceDefault,
-          vehicleGroup: preset.vehicleGroup,
-          vehicleId: preferredCar?.id || '',
-          quantity: nextType === 'personal' ? 1 : preset.quantity,
-          months: preset.months,
-          expectedKm: preset.expectedKm,
+          vehicleGroup: shared.vehicleGroup,
+          vehicleId: shared.vehicleId,
+          months: shared.months,
+          pickupDate: shared.pickupDate,
           deliveryArea: shared.deliveryArea, notes: shared.notes,
         },
       }));
       setInitializedAudience((current) => ({ ...current, [nextType]: true }));
     }
     setCustomerType(nextType);
+    setCopy(undefined);
+    lastPayload.current = '';
     idempotencyRef.current = '';
     setSubmitState({ status: 'idle' });
     trackEvent('monthly_audience_selected', { customer_type: nextType });
   };
 
-  const selectScenario = (scenario: Scenario, scroll = true) => {
+  const selectScenario = (scenario: Scenario) => {
     const preset = scenarioPresets[scenario];
     const preferredCar = findPreferredCar(sortedMonthlyCars, preset);
     updateConfig({
       scenario,
-      vehicleGroup: preset.vehicleGroup,
-      vehicleId: preferredCar?.id || '',
-      quantity: customerType === 'personal' ? 1 : preset.quantity,
-      months: preset.months,
+      // When a vehicle was already chosen in the price table or a guide, keep that choice.
+      ...(!config.vehicleId && {
+        vehicleGroup: preset.vehicleGroup, vehicleId: preferredCar?.id || '',
+      }),
       expectedKm: preset.expectedKm,
-    }, false);
+    });
     trackEvent('monthly_scenario_selected', { customer_type: customerType, scenario, vehicle_group: preset.vehicleGroup });
-    if (!scroll) return;
-    document.getElementById('monthly-builder')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
   const chooseCarForEstimate = (car: CarModel) => {
+    if (sending.current) return;
     const vehicleGroup = groupForCar(car);
     updateConfig({ vehicleGroup, vehicleId: car.id });
     trackEvent('monthly_vehicle_selected_from_pricing', { customer_type: customerType, vehicle_id: car.id, vehicle_group: vehicleGroup });
@@ -431,20 +527,29 @@ export default function B2B() {
       `Nhóm xe: ${groupLabels[config.vehicleGroup]}`,
       `Mẫu xe cơ sở: ${selectedCar ? displayVehicleName(selectedCar.name) : 'Cần chuyên viên tư vấn'}`,
       `Số xe: ${config.quantity} · Thời hạn: ${config.months} tháng`,
+      config.pickupDate ? 'Ngày nhận dự kiến: ' + dateLabel(config.pickupDate) : 'Chưa chốt ngày nhận',
       `Định mức: ${config.expectedKm.toLocaleString('vi-VN')} km/xe/30 ngày`,
       config.notes,
       `Dự toán tiền thuê cơ sở: ${formatBudget(baseBudget)}`,
       `Tiền thuê mỗi kỳ 30 ngày gồm VAT tạm tính: ${periodWithVat || 'Theo báo giá'}`,
-      `Cọc riêng cho ${config.quantity} xe (tham khảo): ${totalDeposit}`,
+      `Cọc bảo đảm cho ${config.quantity} xe (tham khảo): ${totalDeposit}`,
+      'Tiền giữ lịch báo riêng theo xe và hợp đồng.',
       'Giá cơ sở chưa gồm VAT (hiện 8%), cọc và phí giao nhận. Xác nhận theo từng kỳ.',
     ].join('\n');
-    await navigator.clipboard?.writeText(summary);
-    trackEvent('monthly_quote_preview', { customer_type: customerType, vehicle_group: config.vehicleGroup, duration_months: config.months });
+    await copyMessage('estimate', summary);
   };
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (submitState.status === 'loading') return;
+    if (sending.current || submitState.status === 'loading' || submitState.status === 'success') return;
+    if (!contact.contactName.trim() || !/^[+\d][\d ().-]*$/.test(contact.phone.trim()) || contact.phone.replace(/\D/g, '').length < 8) {
+      setSubmitState({ status: 'error', message: 'Kiểm tra lại họ tên và số điện thoại để Car Match liên hệ.' });
+      return;
+    }
+    if (config.pickupDate && config.pickupDate < monthlyToday()) {
+      setSubmitState({ status: 'error', message: 'Ngày nhận đã qua. Hãy chọn lại ngày hoặc để trống.' });
+      return;
+    }
     const emailRequired = config.preferredChannel === 'email' || config.preferredChannel === 'both';
     if (emailRequired && !contact.email.trim()) {
       setSubmitState({ status: 'error', message: 'Vui lòng nhập email để nhận báo giá qua Email hoặc Cả hai.' });
@@ -455,21 +560,13 @@ export default function B2B() {
       return;
     }
 
-    if (!idempotencyRef.current) idempotencyRef.current = newIdempotencyKey();
-    setSubmitState({ status: 'loading' });
-    const trackingPayload = {
-      customer_type: customerType, scenario: config.scenario, vehicle_group: config.vehicleGroup,
-      vehicle_count: config.quantity, duration_months: config.months, days_plan: '30',
-      operation_mode: 'self', preferred_contact_channel: config.preferredChannel,
-    };
-    trackEvent('monthly_quote_submit_attempt', trackingPayload);
-    const result = await submitLead({
+    const payload: LeadPayload = {
       source: 'b2b',
       form_type: customerType === 'business' ? 'monthly_business_lead' : 'monthly_personal_lead',
       customer_type: customerType,
       name: contact.contactName,
       phone: contact.phone,
-      email: contact.email || undefined,
+      email: emailRequired ? contact.email.trim() : undefined,
       company_name: customerType === 'business' ? contact.companyName : undefined,
       tax_code: customerType === 'business' ? contact.taxCode || undefined : undefined,
       scenario: config.scenario,
@@ -487,20 +584,46 @@ export default function B2B() {
       preferred_contact_channel: config.preferredChannel,
       contract_sample_requested: customerType === 'business' && config.contractSampleRequested,
       note: config.notes,
+      monthly_pickup_date: config.pickupDate || undefined,
+      monthly_followup: config.wantsReservation ? 'reserve' : 'quote',
       source_page: '/thue-xe-thang',
-      idempotency_key: idempotencyRef.current,
-    });
-    if (!result.ok) {
+    };
+    const fingerprint = JSON.stringify(payload);
+    if (fingerprint !== lastPayload.current) {
+      lastPayload.current = fingerprint;
+      idempotencyRef.current = newIdempotencyKey();
+    }
+    sending.current = true;
+    setSubmitState({ status: 'loading' });
+    const trackingPayload = {
+      customer_type: customerType, scenario: config.scenario, vehicle_group: config.vehicleGroup,
+      vehicle_count: config.quantity, duration_months: config.months, days_plan: '30',
+      operation_mode: 'self', preferred_contact_channel: config.preferredChannel,
+    };
+    trackEvent('monthly_quote_submit_attempt', trackingPayload);
+    const result = await submitLead({ ...payload, idempotency_key: idempotencyRef.current });
+    sending.current = false;
+    if (!result.ok || !result.requestId || !/^CMTH-[A-F0-9]{12}$/.test(result.requestId)) {
       const customerMessage = result.errorCode === 'timeout' || result.errorCode === 'network_error'
         ? result.error
         : 'Chưa gửi được yêu cầu. Vui lòng thử lại hoặc liên hệ Car Match qua Zalo.';
       setSubmitState({ status: 'error', message: customerMessage });
-      trackEvent('monthly_quote_submit_error', { ...trackingPayload, error_code: result.errorCode || 'unknown' });
+      trackEvent('monthly_quote_submit_error', { ...trackingPayload, error_code: result.errorCode || 'unconfirmed' });
       return;
     }
-    setSubmitState({ status: 'success', requestId: result.requestId, message: `Car Match đã ghi nhận yêu cầu qua ${channelLabel(config.preferredChannel)}.` });
-    trackEvent('monthly_quote_submit_success', { ...trackingPayload, duplicate_replay: Boolean(result.duplicate) });
+    setSubmitState({ status: 'success', requestId: result.requestId, selection, channel: config.preferredChannel, reserve: Boolean(config.wantsReservation) });
+    if (!result.duplicate) trackEvent('monthly_quote_submit_success', { ...trackingPayload, duplicate_replay: false });
   };
+
+  const followup = submitState.status === 'success'
+    ? ['Chào Car Match, tôi đã gửi yêu cầu ' + submitState.requestId + ' (' + submitState.selection + ').',
+      submitState.reserve ? 'Tôi muốn giữ xe nếu phù hợp.' : '',
+      'Nhờ bạn kiểm tra lịch, báo tổng tiền từng kỳ, tiền giữ lịch và điều kiện hoàn cọc.'].filter(Boolean).join(' ')
+    : '';
+  const openContact = () => trackCtaClick('monthly_contact_open', { customer_type: customerType, vehicle_group: config.vehicleGroup });
+  const isSubmitted = submitState.status === 'success';
+  const nextAnchor = isSubmitted ? '#monthly-lead-form' : builderVisible ? '#monthly-quote'
+    : seenQuote ? '#monthly-lead-form' : '#monthly-builder';
 
   const activeScenarios = scenarioItems[customerType];
   const processSteps = customerType === 'business' ? businessProcess : personalProcess;
@@ -509,9 +632,9 @@ export default function B2B() {
   return (
     <div className="min-h-screen bg-[#f7f5ef] pb-20 text-[#101936] lg:pb-0" style={{ fontFamily: "'Be Vietnam Pro', 'Inter', sans-serif" }}>
       <Navbar />
-      <ZaloFAB />
+      <div className="hidden lg:block"><ZaloFAB /></div>
       <main id="main-content">
-        <section className="relative overflow-hidden bg-[#0d1934] px-4 pb-16 pt-28 text-white sm:pb-20 sm:pt-32">
+        <section className="relative overflow-hidden bg-[#0d1934] px-4 pb-8 pt-24 text-white sm:pb-20 sm:pt-32">
           <div className="absolute inset-0 bg-[radial-gradient(circle_at_90%_20%,rgba(10,132,111,0.34),transparent_34%),linear-gradient(120deg,transparent_55%,rgba(8,93,82,0.18))]" />
           <div className="relative mx-auto grid max-w-7xl items-center gap-10 lg:grid-cols-[1.03fr_0.97fr]">
             <div>
@@ -519,8 +642,8 @@ export default function B2B() {
               <h1 className="mt-5 max-w-3xl text-4xl font-black leading-[1.04] tracking-[-0.045em] sm:text-6xl">Thuê xe tự lái theo tháng tại Hà Nội</h1>
               <p className="mt-6 max-w-2xl text-base leading-7 text-slate-300 sm:text-lg">{startingPrice ? `Giá từ ${formatPrice(startingPrice)}/xe/tháng, chưa gồm VAT. ` : ''}Chọn mẫu xe và thời hạn từ 1 đến 12 tháng để xem tiền thuê, cọc dự kiến và hạn mức km.</p>
               <a href="/thue-xe-thang-cho-doanh-nghiep-ha-noi" className="mt-4 inline-flex items-center gap-2 font-bold text-white underline underline-offset-4">Lập dự toán nhiều xe cho doanh nghiệp <ArrowRight size={16} /></a>
-              <div className="mt-7 flex flex-col gap-3 sm:flex-row"><a href="#monthly-audience" className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[#91f0d2] px-6 text-sm font-black text-[#0d1934] hover:bg-white">Lập dự toán <ArrowRight className="h-4 w-4" /></a><a href="#monthly-pricing" className="inline-flex min-h-12 items-center justify-center rounded-xl bg-white px-6 text-sm font-black text-[#0d1934] hover:bg-[#eefaf6]">Xem bảng giá theo xe</a></div>
-              <div className="mt-7 flex flex-wrap gap-2 text-xs font-bold text-slate-200">{['Xe tháng cho công ty & cá nhân', 'Thuê từ 1–12 tháng', 'Giá, cọc & điều kiện rõ ràng'].map((item) => <span key={item} className="rounded-full border border-white/15 bg-white/5 px-3 py-2">✓ {item}</span>)}</div>
+              <div className="mt-7 flex flex-col gap-3 sm:flex-row"><a href="#monthly-builder" className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[#91f0d2] px-6 text-sm font-black text-[#0d1934] hover:bg-white">Xem giá và cọc <ArrowRight className="h-4 w-4" /></a><a href="#monthly-pricing" className="inline-flex min-h-12 items-center justify-center rounded-xl bg-white px-6 text-sm font-black text-[#0d1934] hover:bg-[#eefaf6]">Xem bảng giá theo xe</a></div>
+              <div className="mt-7 flex flex-wrap gap-2 text-xs font-bold text-slate-200">{['Xe tháng cho công ty & cá nhân', 'Thuê từ 1–12 tháng', 'Xem giá trước khi gửi'].map((item) => <span key={item} className="rounded-full border border-white/15 bg-white/5 px-3 py-2">✓ {item}</span>)}</div>
             </div>
             <div className="relative overflow-hidden rounded-[1.75rem] border border-white/10 bg-[#122446] shadow-2xl">
               {heroCar?.images[0] ? <img src={optimizedImageUrl(heroCar.images[0], 1100, 70)} srcSet={optimizedImageSrcSet(heroCar.images[0], [640, 960, 1280], 70)} sizes="(min-width: 1024px) 560px, 100vw" alt={`${displayVehicleName(heroCar.name)} (${heroCar.seats} chỗ, ${heroCar.fuel}) cho thuê theo tháng tại Hà Nội`} className="h-72 w-full object-cover sm:h-[390px]" width={1280} height={720} loading="eager" decoding="async" fetchPriority="high" /> : <div className="flex h-72 items-center justify-center sm:h-[390px]"><Car className="h-20 w-20 text-white/20" /></div>}
@@ -529,6 +652,172 @@ export default function B2B() {
               <div className="absolute right-5 top-5 max-w-52 rounded-2xl bg-white p-4 text-[#101936] shadow-xl"><p className="text-[10px] font-black uppercase tracking-widest text-[#07856e]">Giá thuê tháng chỉ từ</p><p className="mt-1 text-lg font-black">{startingPrice ? `${formatPrice(startingPrice)}/tháng` : 'Liên hệ để nhận giá'}</p><p className="mt-1 text-xs leading-5 text-slate-500">Đơn giá tiêu chuẩn • Minh bạch theo từng dòng xe</p></div>
             </div>
           </div>
+        </section>
+
+        <section id="monthly-builder" className="scroll-mt-20 bg-[#eef3ef] px-4 pt-7 sm:pt-12">
+          <div className="mx-auto max-w-6xl">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-2xl font-black tracking-tight">Tính tiền thuê xe theo tháng</h2>
+              <a href="#monthly-pricing" className="text-sm font-bold text-teal-800 underline">So giá các mẫu xe</a>
+            </div>
+            {scheduleWarning && <p role="alert" className="mt-4 rounded-xl bg-amber-50 p-4 text-amber-950">{scheduleWarning}</p>}
+            <div className="mt-4 grid items-start gap-4 lg:grid-cols-2">
+              <fieldset id="monthly-audience" disabled={submitState.status === 'loading'} className="min-w-0 scroll-mt-24 rounded-3xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
+                <h3 className="text-base font-bold">Bạn muốn thuê xe theo tháng cho ai?</h3>
+                <div className="mt-3 grid grid-cols-2 gap-1 rounded-2xl bg-slate-100 p-1">
+                  {([['business', Building2, 'Công ty'], ['personal', Home, 'Cá nhân']] as const).map(([type, Icon, title]) => (
+                    <button key={type} type="button" aria-pressed={customerType === type} onClick={() => selectCustomerType(type)}
+                      className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl text-sm font-bold text-slate-600 aria-pressed:bg-[#101936] aria-pressed:text-white">
+                      <Icon size={17} />{title}
+                    </button>
+                  ))}
+                </div>
+                <div className="mt-4 grid grid-cols-2 gap-3 [&_select]:min-w-0 [&_select]:max-w-full">
+                  <label className="col-span-2 min-w-0 text-sm font-bold">Nhóm xe<select aria-label="Nhóm xe mong muốn" value={config.vehicleGroup} onChange={(event) => updateConfig({ vehicleGroup: event.target.value as VehicleGroup, vehicleId: '' })} className="mt-2 w-full rounded-xl border border-slate-200 bg-white px-4 py-3 font-medium">{Object.entries(groupLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
+                  <label className="col-span-2 min-w-0 text-sm font-bold">Mẫu xe
+                    <select aria-label="Mẫu xe làm cơ sở" aria-describedby="monthly-unit-price" value={config.vehicleId || groupCars[0]?.id || ''}
+                      onChange={(event) => updateConfig({ vehicleId: event.target.value })}
+                      className="mt-2 w-full rounded-xl border border-slate-200 bg-white px-4 py-3 font-medium">
+                      {!groupCars.length && <option value="">Nhờ tư vấn xe</option>}
+                      {groupCars.map((car) => <option key={car.id} value={car.id}>{displayVehicleName(car.name)}</option>)}
+                    </select>
+                    <span id="monthly-unit-price" className="mt-2 block text-sm font-medium text-slate-600" aria-live="polite">
+                      {baseMonthlyPrice ? `${formatPrice(baseMonthlyPrice)}/xe mỗi 30 ngày, chưa VAT` : 'Cần báo giá riêng cho mẫu xe này.'}
+                    </span>
+                  </label>
+                  <label className={customerType === 'personal' ? 'col-span-2 text-sm font-bold' : 'min-w-0 text-sm font-bold'}>Thời hạn thuê<select aria-label="Thời hạn thuê" value={config.months} onChange={(event) => updateConfig({ months: Number(event.target.value) })} className="mt-2 w-full rounded-xl border border-slate-200 bg-white px-4 py-3 font-medium">{RENTAL_MONTH_OPTIONS.map((months) => <option key={months} value={months}>{String(months).padStart(2, '0')} tháng</option>)}</select></label>
+                  {customerType === 'business' && <label className="text-sm font-bold">Số lượng xe<input aria-label="Số lượng xe" type="number" min={1} max={50} value={config.quantity} onChange={(event) => updateConfig({ quantity: Math.min(50, Math.max(1, Math.floor(Number(event.target.value)) || 1)) })} className="mt-2 w-full rounded-xl border border-slate-200 px-4 py-3 font-medium" /></label>}
+                  <label className="col-span-2 min-w-0 text-sm font-bold">Ngày nhận dự kiến <span className="font-normal text-slate-500">(có thể để trống)</span>
+                    <input type="date" aria-label="Ngày nhận dự kiến" form="monthly-contact" min={monthlyToday()} max="2099-12-31"
+                      value={config.pickupDate || ''} onChange={event => updateConfig({ pickupDate: event.target.value })}
+                      className="mt-2 block min-h-12 w-full min-w-0 appearance-none rounded-xl border border-slate-200 bg-white px-4 py-3 font-medium" />
+                  </label>
+                </div>
+                <details className="mt-4 border-t border-slate-100 pt-3 text-sm">
+                  <summary className="cursor-pointer py-1 font-bold text-teal-800">Gợi ý xe theo mục đích sử dụng</summary>
+                  <div className="mt-2 grid gap-2">
+                    {activeScenarios.map(item => (
+                      <button key={item.id} type="button" aria-pressed={config.scenario === item.id} onClick={() => selectScenario(item.id)}
+                        className="rounded-xl border border-slate-200 p-3 text-left aria-pressed:border-teal-600 aria-pressed:bg-teal-50">
+                        <strong>{item.title}</strong>
+                        <span className="block text-xs leading-5 text-slate-600">{item.description}</span>
+                      </button>
+                    ))}
+                  </div>
+                </details>
+              </fieldset>
+              <aside className="min-w-0 overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
+                <div id="monthly-quote" aria-live="polite" className="scroll-mt-20 bg-[#101936] p-5 text-white sm:p-6">
+                  <h3 className="text-sm font-bold text-teal-200">{vehicleName} · {config.quantity} xe · {config.months} tháng</h3>
+                  <p className="mt-2 text-3xl font-black tracking-tight">{periodWithVat || 'Cần báo giá riêng'}</p>
+                  <p className="mt-1 text-sm text-slate-200">{periodWithVat ? 'Mỗi 30 ngày, đã gồm VAT tạm tính 8%' : 'Car Match sẽ kiểm tra giá và lịch xe.'}</p>
+                </div>
+                <div className="p-4 sm:p-6">
+                  <dl className="space-y-2 text-sm">
+                    {[
+                      ...(priceForPeriod ? [
+                        ['Tiền thuê mỗi kỳ', formatPrice(priceForPeriod)],
+                        ['VAT 8% tạm tính', formatPrice(estimatedMonthlyVat(priceForPeriod))],
+                        ...(config.months > 1 ? [['Cả ' + config.months + ' tháng, chưa VAT', formatBudget(baseBudget)]] : []),
+                      ] : []),
+                      ['Định mức', MONTHLY_INCLUDED_KM],
+                      ['Hóa đơn VAT', config.invoiceRequired ? 'Có yêu cầu' : 'Không yêu cầu'],
+                    ].map(([label, value]) => (
+                      <div key={label} className="flex flex-wrap justify-between gap-x-3"><dt className="text-slate-600">{label}</dt><dd className="font-bold">{value}</dd></div>
+                    ))}
+                  </dl>
+                  <div className="mt-4 rounded-2xl bg-teal-50 p-3 text-sm leading-5 text-teal-950">
+                    <p className="flex flex-wrap justify-between gap-x-3 font-bold"><span>Cọc bảo đảm · {config.quantity} xe</span><span>{totalDeposit}</span></p>
+                    <p className="mt-1">{depositEstimate ? 'Mức cọc trên để tham khảo. ' : ''}Tiền giữ lịch được báo riêng theo xe và hợp đồng.</p>
+                  </div>
+                  <p className="mt-3 text-xs leading-5 text-slate-600">Chưa gồm phí giao nhận. Hợp đồng 3–12 tháng thanh toán từng tháng.</p>
+                  <a href="#monthly-lead-form" onClick={openContact} className="mt-4 flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[#087462] px-3 text-sm font-bold text-white">
+                    {isSubmitted ? 'Xem yêu cầu đã gửi' : 'Kiểm tra lịch và nhận báo giá'} <ArrowRight size={17} />
+                  </a>
+                  <div className="mt-3 grid grid-cols-2 gap-2"><button type="button" onClick={copySummary} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-slate-200 text-xs font-bold"><Copy className="h-4 w-4" /> Sao chép tóm tắt</button><button type="button" onClick={handlePrint} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-slate-200 text-xs font-bold"><Printer className="h-4 w-4" /> In phiếu A4</button></div>
+                  {copyFeedback('estimate')}
+                </div>
+              </aside>
+            </div>
+          </div>
+        </section>
+
+        <section id="monthly-lead-form" className="scroll-mt-20 bg-[#eef3ef] px-4 py-5 sm:pb-12">
+          {submitState.status === 'success' ? (
+            <div id="monthly-receipt" tabIndex={-1} role="status" className="mx-auto max-w-2xl scroll-mt-24 rounded-3xl bg-white p-5 shadow-sm outline-none sm:p-8">
+              <p className="flex items-center gap-2 text-sm font-bold text-teal-800"><CheckCircle2 size={18} /> Đã nhận yêu cầu thuê tháng</p>
+              <h2 className="mt-2 text-xl font-black">{submitState.requestId}</h2>
+              <p className="mt-2 font-medium">{submitState.selection}</p>
+              <p className="mt-4 text-sm leading-6">Car Match sẽ liên hệ qua {channelLabel(submitState.channel)} để kiểm tra lịch xe, hồ sơ và gửi báo giá. Xe chưa được giữ lịch.</p>
+              <p className="mt-3 rounded-xl bg-teal-50 p-3 text-sm leading-6 text-teal-950">Trước khi đặt cọc, hãy đối chiếu mã yêu cầu, tiền giữ lịch, cọc bảo đảm và điều kiện hoàn cọc với Car Match qua 0971 163 290.</p>
+              <h3 className="mt-5 font-bold">Muốn trao đổi ngay?</h3>
+              <p className="mt-1 text-sm leading-6 text-slate-600">{followup}</p>
+              <div className="mt-3 flex flex-wrap gap-2">
+                <button type="button" onClick={() => copyMessage('followup', followup)} className="rounded-xl border border-slate-300 px-3 py-3 text-sm font-bold">Sao chép tin nhắn</button>
+                <a href={ZALO_LINK} target="_blank" rel="noopener noreferrer" onClick={() => trackZaloClick('monthly_receipt')} className="rounded-xl bg-[#101936] px-4 py-3 text-sm font-bold text-white">Mở Zalo</a>
+                <a href={PHONE_LINK} onClick={() => trackPhoneClick('monthly_receipt')} className="px-2 py-3 text-sm font-bold text-teal-800">Gọi Car Match</a>
+              </div>
+              {copyFeedback('followup')}
+              <button type="button" onClick={() => {
+                idempotencyRef.current = '';
+                setSubmitState({ status: 'idle' });
+                setCopy(undefined);
+                updateConfig({ wantsReservation: false }, false);
+                document.getElementById('monthly-builder')?.scrollIntoView({ block: 'start' });
+              }} className="mt-4 py-2 text-sm font-bold underline">Lập yêu cầu khác</button>
+            </div>
+          ) : (
+          <div className="mx-auto grid max-w-6xl overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm lg:grid-cols-[0.88fr_1.12fr]">
+            <div className="bg-[#101936] p-5 text-white sm:p-8">
+              <h2 className="text-2xl font-black">Nhận báo giá và điều kiện cọc</h2>
+              <p className="mt-3 hidden text-sm leading-6 text-slate-200 lg:block">{customerType === 'business' ? 'Biết trước ngân sách. Gửi đúng yêu cầu báo giá.' : 'Chọn xe tháng. Ước tính chi phí dễ dàng.'}</p>
+              <div className="mt-4 rounded-xl bg-white/10 p-4 text-sm">
+                <div className="flex flex-wrap justify-between gap-2"><span>Phương án đang chọn</span><a className="font-bold text-teal-200 underline" href="#monthly-builder">Chỉnh sửa</a></div>
+                <p className="mt-2 font-bold">{selection}</p>
+                <p className="mt-1">{periodWithVat ? periodWithVat + ' mỗi 30 ngày, gồm VAT tạm tính' : 'Giá theo yêu cầu'}</p>
+              </div>
+              <ol className="mt-5 hidden list-decimal space-y-3 pl-5 text-sm leading-6 text-slate-100 lg:block">
+                <li>Car Match kiểm tra lịch xe và hồ sơ người thuê.</li>
+                <li>Bạn nhận báo giá từng kỳ, phí giao nhận và điều kiện hoàn cọc.</li>
+                <li>Khi hai bên thống nhất, Car Match hướng dẫn đặt cọc theo xe và hợp đồng.</li>
+              </ol>
+            </div>
+            <form id="monthly-contact" onSubmit={handleSubmit} className="min-w-0 p-4 sm:p-7">
+              <fieldset disabled={submitState.status === 'loading'} className="min-w-0">
+              <fieldset className="min-w-0"><legend className="text-sm font-bold">Bạn muốn nhận báo giá qua đâu?</legend><div className="mt-3 flex flex-wrap gap-2">{(['zalo', 'email', 'both'] as PreferredChannel[]).map((channel) => <label key={channel} className={`cursor-pointer rounded-xl border px-3 py-3 text-sm font-bold ${config.preferredChannel === channel ? 'border-[#159c83] bg-[#e9f8f2] text-[#087462]' : 'border-slate-200'}`}><input type="radio" name="preferred-channel" value={channel} checked={config.preferredChannel === channel} onChange={() => updateConfig({ preferredChannel: channel })} className="mr-2 accent-[#07856e]" />{channel === 'both' ? 'Cả hai' : channel === 'email' ? 'Email' : 'Zalo'}</label>)}</div></fieldset>
+              <div className="mt-4 grid gap-4 sm:grid-cols-2">
+                {customerType === 'business' && <label className="text-sm font-bold sm:col-span-2">Tên doanh nghiệp *<input autoComplete="organization" required value={contact.companyName} onChange={(event) => setContact((current) => ({ ...current, companyName: event.target.value }))} className="mt-2 w-full rounded-xl border border-slate-200 px-4 py-3" placeholder="VD: Công ty TNHH ABC" /></label>}
+                <label className="text-sm font-bold">{customerType === 'business' ? 'Người phụ trách *' : 'Họ tên người thuê *'}<input autoComplete="name" required value={contact.contactName} onChange={(event) => setContact((current) => ({ ...current, contactName: event.target.value }))} className="mt-2 w-full rounded-xl border border-slate-200 px-4 py-3" placeholder="VD: Nguyễn Văn Minh" /></label>
+                <label className="text-sm font-bold">Số điện thoại *<input autoComplete="tel" required maxLength={32} type="tel" minLength={8} value={contact.phone} onChange={(event) => setContact((current) => ({ ...current, phone: event.target.value }))} className="mt-2 w-full rounded-xl border border-slate-200 px-4 py-3" placeholder="09xx xxx xxx" /></label>
+                {emailRequired && <label className="text-sm font-bold">Email *<input autoComplete="email" required={emailRequired} type="email" value={contact.email} onChange={(event) => setContact((current) => ({ ...current, email: event.target.value }))} className="mt-2 w-full rounded-xl border border-slate-200 px-4 py-3" placeholder={customerType === 'business' ? 'ten@congty.vn' : 'nguyenvanminh@gmail.com'} /></label>}
+                <label className="text-sm font-bold sm:col-span-2">Khu vực nhận xe (nếu biết)<input value={config.deliveryArea} onChange={(event) => updateConfig({ deliveryArea: event.target.value }, false)} className="mt-2 w-full rounded-xl border border-slate-200 px-4 py-3" placeholder="VD: Cầu Giấy, Ocean Park, Hà Nội" /></label>
+              </div>
+              <details className="mt-4 text-sm" open={config.notes ? true : undefined}>
+                <summary className="cursor-pointer py-2 font-bold text-teal-800">Hóa đơn, hợp đồng và yêu cầu riêng</summary>
+                {customerType === 'business' && <label className="text-sm font-bold">Mã số thuế (không bắt buộc)<input value={contact.taxCode} onChange={(event) => setContact((current) => ({ ...current, taxCode: event.target.value }))} className="mt-2 w-full rounded-xl border border-slate-200 px-4 py-3" placeholder="Để trao đổi về hóa đơn" /></label>}
+                <div className="mt-3 space-y-3 text-sm"><label className="flex items-start gap-3"><input type="checkbox" checked={config.invoiceRequired} onChange={(event) => updateConfig({ invoiceRequired: event.target.checked })} className="mt-1 accent-[#07856e]" /><span>{customerType === 'business' ? 'Cần hóa đơn VAT theo thông tin doanh nghiệp.' : 'Cần hóa đơn VAT.'}</span></label>{customerType === 'business' && <label className="flex items-start gap-3"><input type="checkbox" checked={config.formalQuoteRequired} onChange={(event) => updateConfig({ formalQuoteRequired: event.target.checked })} className="mt-1 accent-[#07856e]" /><span>Cần báo giá chính thức có điều khoản để trình quản lý phê duyệt.</span></label>}</div>
+              {customerType === 'business' && <label className="mt-5 flex items-start gap-3 text-sm"><input type="checkbox" checked={config.contractSampleRequested} onChange={(event) => updateConfig({ contractSampleRequested: event.target.checked })} className="mt-1 accent-[#07856e]" /><span>Đề nghị gửi dự thảo hợp đồng phù hợp với phương án thuê.</span></label>}
+                  <label className="mt-3 block sm:col-span-2 text-sm font-bold">Yêu cầu riêng (không bắt buộc)<textarea aria-label="Yêu cầu riêng" rows={3} maxLength={1300} value={config.notes} onChange={(event) => updateConfig({ notes: event.target.value })} placeholder="Lịch dùng, đi tỉnh, địa điểm giao nhận, yêu cầu thay xe khi bảo dưỡng…" className="mt-2 w-full resize-none rounded-xl border border-slate-200 px-4 py-3 font-medium" /></label>
+              </details>
+              <label className="mt-3 flex cursor-pointer items-start gap-3 rounded-xl border border-teal-200 bg-teal-50 p-3 text-sm text-teal-950">
+                <input type="checkbox" className="mt-0.5 h-5 w-5 shrink-0 accent-teal-700" checked={Boolean(config.wantsReservation)}
+                  onChange={event => {
+                    updateConfig({ wantsReservation: event.target.checked });
+                    if (event.target.checked) trackCtaClick('monthly_hold_interest', { customer_type: customerType });
+                  }} />
+                <span><strong>Tôi muốn giữ xe nếu giá và lịch phù hợp</strong>
+                  <span className="mt-1 block leading-5">Nhờ Car Match hướng dẫn đặt cọc sau khi xác nhận hồ sơ và xe.</span>
+                </span>
+              </label>
+              {submitState.status === 'error' && <div role="alert" className="mt-5 rounded-xl border border-red-200 bg-red-50 p-4 text-sm font-bold text-red-700">{submitState.message} Dữ liệu bạn nhập vẫn được giữ nguyên.</div>}
+              <button type="submit" disabled={submitState.status === 'loading'} className="mt-4 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#101936] px-5 text-sm font-black text-white disabled:cursor-not-allowed disabled:opacity-60"><Send className="h-4 w-4" />{submitState.status === 'loading' ? 'Đang gửi yêu cầu…' : config.wantsReservation ? 'Nhận báo giá và hướng dẫn cọc' : 'Gửi yêu cầu báo giá'}</button>
+              <p className="mt-2 text-center text-xs leading-5 text-slate-600">Gửi yêu cầu chưa giữ xe và chưa cần chuyển tiền.</p>
+              </fieldset>
+              <div className="mt-3 grid gap-3 sm:grid-cols-2"><a href={ZALO_LINK} target="_blank" rel="noopener noreferrer" onClick={() => { trackEvent('monthly_zalo_click', { customer_type: customerType, source: 'monthly_form' }); trackZaloClick('monthly_form', { customer_type: customerType }); }} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-slate-200 text-sm font-bold"><MessageCircle className="h-4 w-4" /> Mở Zalo 0971 163 290</a><a href="mailto:info@carmatch.vn" className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-slate-200 text-sm font-bold"><Mail className="h-4 w-4" /> info@carmatch.vn</a></div>
+              <p className="mt-5 text-xs leading-5 text-slate-500">Hệ thống sẽ cấp mã tiếp nhận ngay sau khi gửi. Chuyên viên Car Match sẽ đối chiếu lịch xe và gửi báo giá chính thức, kèm dự thảo hợp đồng nếu phù hợp, qua Zalo hoặc Email của bạn.</p>
+            </form>
+          </div>
+          )}
         </section>
 
         <section id="monthly-pricing" className="scroll-mt-24 border-b border-slate-200 bg-white px-4 py-10 sm:py-14">
@@ -590,77 +879,6 @@ export default function B2B() {
           </div>
         </section>
 
-        <section id="monthly-audience" className="scroll-mt-24 border-b border-slate-200 bg-white px-4 py-14">
-          <div className="mx-auto max-w-7xl">
-            <div className="text-center"><p className="text-xs font-black uppercase tracking-[0.2em] text-[#07856e]">Chọn nhu cầu thuê xe</p><h2 className="mt-3 text-3xl font-black tracking-[-0.035em] sm:text-4xl">Bạn muốn thuê xe theo tháng cho ai?</h2><p className="mx-auto mt-3 max-w-3xl text-sm leading-6 text-slate-500">Chọn đúng đối tượng sử dụng để xem gợi ý dòng xe, bảng tính ngân sách và thủ tục thuê phù hợp nhất với bạn.</p></div>
-            <div className="mt-8 grid gap-4 md:grid-cols-2">{([
-              ['business', Building2, 'Doanh nghiệp / Công ty', 'Xe nhân viên, công tác, công trình, phục vụ lãnh đạo và đội xe'],
-              ['personal', Home, 'Cá nhân / Gia đình / Chuyên gia', 'Đi làm, đưa đón gia đình, lưu trú vài tháng hoặc cần xe tạm thời'],
-            ] as const).map(([type, Icon, title, description]) => {
-              const active = customerType === type;
-              return <button key={type} type="button" aria-pressed={active} onClick={() => selectCustomerType(type)} className={`group flex min-h-28 items-start gap-4 rounded-2xl border-2 p-5 text-left transition focus:outline-none focus:ring-4 focus:ring-[#91f0d2]/45 ${active ? 'border-[#159c83] bg-[#effcf7]' : 'border-slate-200 bg-white hover:border-[#159c83]/50'}`}><span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#e4f7f0] text-[#07856e]"><Icon className="h-5 w-5" /></span><span className="flex-1"><strong className="block text-lg font-black">{title}</strong><span className="mt-1 block text-sm leading-6 text-slate-500">{description}</span><span className="mt-2 block text-xs font-black text-[#07856e]">{type === 'business' ? 'Lập phương án cho công ty' : 'Xem phương án thuê riêng'} →</span></span><span className="mt-1 text-[#07856e]">{active ? <Check className="h-5 w-5" /> : '○'}</span></button>;
-            })}</div>
-            <div className="mt-4 rounded-xl bg-[#e9f8f2] px-5 py-4 text-sm font-bold text-[#145d50]">{customerType === 'business' ? 'Phương án theo công việc doanh nghiệp — báo giá, hợp đồng và chứng từ được xác nhận theo cấu hình.' : 'Thuê xe riêng theo nhịp sống — không yêu cầu tên công ty hoặc mã số thuế.'}</div>
-          </div>
-        </section>
-
-        <section className="bg-[#fbfaf6] px-4 py-16">
-          <div className="mx-auto max-w-7xl">
-            <div className="grid gap-4 sm:grid-cols-[1fr_0.55fr] sm:items-end"><div><p className="text-xs font-black uppercase tracking-[0.2em] text-[#07856e]">01 / Nhu cầu {customerType === 'business' ? 'doanh nghiệp' : 'cá nhân'}</p><h2 className="mt-3 text-3xl font-black tracking-[-0.035em] sm:text-4xl">{customerType === 'business' ? 'Công ty đang cần xe cho nhiệm vụ nào?' : 'Bạn cần xe tháng để làm gì?'}</h2></div><p className="text-sm leading-6 text-slate-500">Chọn tình huống sát nhất để nhận gợi ý nhóm xe. Bạn luôn có thể đổi xe và thời hạn thuê.</p></div>
-            {(['business', 'personal'] as CustomerType[]).map((type) => <div key={type} hidden={customerType !== type} className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">{scenarioItems[type].map((item) => { const active = config.scenario === item.id; const Icon = item.icon; return <button key={item.id} type="button" aria-pressed={active} onClick={() => selectScenario(item.id)} className={`min-h-56 rounded-2xl border-2 p-5 text-left transition focus:outline-none focus:ring-4 focus:ring-[#91f0d2]/45 ${active ? 'border-[#159c83] bg-white shadow-lg' : 'border-slate-200 bg-white hover:border-[#159c83]/50'}`}><div className="flex items-start justify-between"><span className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#edf8f4]"><Icon className="h-5 w-5" /></span>{active && <Check className="h-5 w-5 text-[#07856e]" />}</div><h3 className="mt-7 font-black">{item.title}</h3><p className="mt-3 text-sm leading-6 text-slate-500">{item.description}</p><span className="mt-6 block text-xs font-black text-[#07856e]">Chọn nhu cầu →</span></button>; })}</div>)}
-          </div>
-        </section>
-
-        <section id="monthly-builder" className="scroll-mt-24 bg-[#eef3ef] px-4 py-16">
-          <div className="mx-auto max-w-7xl">
-            <div className="grid gap-4 sm:grid-cols-[1fr_0.55fr] sm:items-end"><div><p className="text-xs font-black uppercase tracking-[0.2em] text-[#07856e]">02 / Cấu hình phương án</p><h2 className="mt-3 text-3xl font-black tracking-[-0.035em] sm:text-4xl">{customerType === 'business' ? 'Biết trước ngân sách. Gửi đúng yêu cầu báo giá.' : 'Chọn xe tháng. Ước tính chi phí dễ dàng.'}</h2></div><p className="text-sm leading-6 text-slate-500">Công cụ ước tính ngân sách dựa trên đơn giá thuê trọn tháng tiêu chuẩn của từng dòng xe.</p></div>
-            {scheduleWarning && <p role="alert" className="mt-4 rounded-xl bg-amber-50 p-4 text-amber-950">{scheduleWarning}</p>}
-            <div className="mt-8 grid gap-5 lg:grid-cols-[1.08fr_0.92fr]">
-              <div className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
-                <div className="flex flex-wrap items-start justify-between gap-3"><div><p className="text-[10px] font-black uppercase tracking-widest text-[#07856e]">Bước 01 / Nhu cầu sử dụng</p><h3 className="mt-1 text-xl font-black">Lập phương án xe tháng</h3></div><span className="rounded-full border border-slate-200 px-3 py-2 text-xs font-bold">Không cần đăng nhập</span></div>
-                <div className="mt-6 grid gap-5 sm:grid-cols-2">
-                  <label className="sm:col-span-2 text-sm font-bold">Mục đích sử dụng xe<select aria-label="Mục đích sử dụng xe" value={config.scenario} onChange={(event) => selectScenario(event.target.value as Scenario, false)} className="mt-2 w-full rounded-xl border border-slate-200 bg-white px-4 py-3 font-medium">{activeScenarios.map((item) => <option key={item.id} value={item.id}>{item.title}</option>)}</select></label>
-                  <label className="text-sm font-bold">Nhóm xe mong muốn<select aria-label="Nhóm xe mong muốn" value={config.vehicleGroup} onChange={(event) => updateConfig({ vehicleGroup: event.target.value as VehicleGroup, vehicleId: '' })} className="mt-2 w-full rounded-xl border border-slate-200 bg-white px-4 py-3 font-medium">{Object.entries(groupLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
-                  <label className="min-w-0 text-sm font-bold">Mẫu xe làm cơ sở
-                    <select aria-label="Mẫu xe làm cơ sở" aria-describedby="monthly-unit-price" value={config.vehicleId}
-                      onChange={(event) => updateConfig({ vehicleId: event.target.value })}
-                      className="mt-2 w-full rounded-xl border border-slate-200 bg-white px-4 py-3 font-medium">
-                      <option value="">Giá thấp nhất trong nhóm</option>
-                      {groupCars.map((car) => <option key={car.id} value={car.id}>{displayVehicleName(car.name)}</option>)}
-                    </select>
-                    <span id="monthly-unit-price" className="mt-2 block text-sm font-medium text-slate-600" aria-live="polite">
-                      {baseMonthlyPrice ? `${formatPrice(baseMonthlyPrice)}/xe mỗi 30 ngày, chưa VAT` : 'Cần báo giá riêng cho mẫu xe này.'}
-                    </span>
-                  </label>
-                  {customerType === 'business' && <label className="text-sm font-bold">Số lượng xe<input aria-label="Số lượng xe" type="number" min={1} max={50} value={config.quantity} onChange={(event) => updateConfig({ quantity: Math.max(1, Number(event.target.value) || 1) })} className="mt-2 w-full rounded-xl border border-slate-200 px-4 py-3 font-medium" /></label>}
-                  <label className="text-sm font-bold">Thời hạn thuê<select aria-label="Thời hạn thuê" value={config.months} onChange={(event) => updateConfig({ months: Number(event.target.value) })} className="mt-2 w-full rounded-xl border border-slate-200 bg-white px-4 py-3 font-medium">{RENTAL_MONTH_OPTIONS.map((months) => <option key={months} value={months}>{String(months).padStart(2, '0')} tháng</option>)}</select></label>
-                  <label className="text-sm font-bold">Định mức / xe / 30 ngày<input aria-label="Định mức mỗi xe mỗi 30 ngày" type="text" value="4.000 km" readOnly className="mt-2 w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 font-medium text-slate-700" /></label>
-                  <label className="text-sm font-bold">Địa điểm bàn giao<input aria-label="Địa điểm bàn giao" value={config.deliveryArea} onChange={(event) => updateConfig({ deliveryArea: event.target.value })} placeholder={customerType === 'business' ? 'Văn phòng / công trình tại Hà Nội' : 'Khu đô thị / chung cư tại Hà Nội'} className="mt-2 w-full rounded-xl border border-slate-200 px-4 py-3 font-medium" /></label>
-                  <label className="sm:col-span-2 text-sm font-bold">Yêu cầu riêng (không bắt buộc)<textarea aria-label="Yêu cầu riêng" rows={3} value={config.notes} onChange={(event) => updateConfig({ notes: event.target.value })} placeholder="Lịch dùng, đi tỉnh, địa điểm giao nhận, yêu cầu thay xe khi bảo dưỡng…" className="mt-2 w-full resize-none rounded-xl border border-slate-200 px-4 py-3 font-medium" /></label>
-                </div>
-                <div className="mt-5 space-y-3 text-sm"><label className="flex items-start gap-3"><input type="checkbox" checked={config.invoiceRequired} onChange={(event) => updateConfig({ invoiceRequired: event.target.checked })} className="mt-1 accent-[#07856e]" /><span>{customerType === 'business' ? 'Cần hóa đơn VAT theo thông tin doanh nghiệp.' : 'Cần hóa đơn VAT.'}</span></label>{customerType === 'business' && <label className="flex items-start gap-3"><input type="checkbox" checked={config.formalQuoteRequired} onChange={(event) => updateConfig({ formalQuoteRequired: event.target.checked })} className="mt-1 accent-[#07856e]" /><span>Cần báo giá chính thức có điều khoản để trình quản lý phê duyệt.</span></label>}</div>
-              </div>
-
-              <aside className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-lg">
-                <div className="bg-[#101936] p-6 text-white"><p className="text-[10px] font-black uppercase tracking-widest text-[#91f0d2]">Bước 02 / Xem bản tóm tắt</p><span className="mt-3 inline-block rounded bg-white/10 px-2 py-1 text-xs font-bold text-[#91f0d2]">{customerType === 'business' ? 'Doanh nghiệp / Công ty' : 'Cá nhân / Gia đình / Chuyên gia'}</span><h3 className="mt-3 text-2xl font-black">{customerType === 'business' ? 'Phương án để trình duyệt' : 'Phương án thuê xe của bạn'}</h3></div>
-                <div className="p-6"><dl className="space-y-3 text-sm">{[['Mục đích sử dụng', scenarioLabels[config.scenario]], ['Nhóm xe', groupLabels[config.vehicleGroup]], ['Mẫu xe cơ sở', selectedCar ? displayVehicleName(selectedCar.name) : 'Cần chuyên viên tư vấn'], ['Số xe / thời hạn', `${String(config.quantity).padStart(2, '0')} xe · ${String(config.months).padStart(2, '0')} tháng`], ['Hóa đơn VAT', config.invoiceRequired ? 'Có yêu cầu' : 'Không yêu cầu']].map(([term, value]) => <div key={term} className="flex justify-between gap-5 border-b border-slate-100 pb-3"><dt className="text-slate-500">{term}</dt><dd className="text-right font-bold">{value}</dd></div>)}</dl>
-                  <div className="mt-5 rounded-2xl bg-[#e8f7f0] p-5"><p className="text-xs font-bold text-[#317466]">Ngân sách thuê cơ sở</p><p className="mt-1 text-3xl font-black text-[#087462]">{formatBudget(baseBudget)}</p><p className="mt-2 text-xs leading-5 text-[#47776f]">{baseMonthlyPrice ? `${formatPrice(baseMonthlyPrice)}/xe/tháng × ${config.quantity} xe × ${config.months} tháng.` : 'Chưa có đơn giá tháng cho nhóm xe này.'} Chưa gồm VAT, cọc và phí giao nhận.</p></div>
-                  <dl className="mt-4 grid gap-3 rounded-xl border border-slate-200 p-4 text-sm sm:grid-cols-2">
-                    {periodWithVat && <div><dt className="text-slate-500">Mỗi kỳ 30 ngày · VAT tạm tính 8%</dt>
-                      <dd className="font-bold">{periodWithVat} gồm thuế</dd>
-                      <dd>Thuế theo báo giá của kỳ đó. Hợp đồng 3–12 tháng thanh toán từng tháng.</dd></div>}
-                    <div><dt className="text-slate-500">Cọc riêng cho {config.quantity} xe · tham khảo</dt><dd className="font-bold">{totalDeposit}</dd></div>
-                    <div><dt className="text-slate-500">Định mức gói</dt><dd className="font-bold">{MONTHLY_INCLUDED_KM}</dd></div>
-                    <div className="sm:col-span-2"><dt className="text-slate-500">Gia hạn</dt><dd className="font-bold">Đối chiếu lịch xe và giá kỳ tiếp theo trước khi gia hạn.</dd></div>
-                  </dl>
-                  <a href="#monthly-lead-form" onClick={() => trackEvent('monthly_quote_preview', { customer_type: customerType, vehicle_group: config.vehicleGroup })} className="mt-5 flex min-h-12 items-center justify-center rounded-xl bg-[#101936] px-4 text-center text-sm font-black text-white">{customerType === 'business' ? 'Yêu cầu báo giá doanh nghiệp' : 'Kiểm tra giá & gửi yêu cầu thuê tháng'} ↗</a>
-                  <div className="mt-3 grid grid-cols-2 gap-2"><button type="button" onClick={copySummary} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-slate-200 text-xs font-bold"><Copy className="h-4 w-4" /> Sao chép tóm tắt</button><button type="button" onClick={handlePrint} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-slate-200 text-xs font-bold"><Printer className="h-4 w-4" /> In phiếu A4</button></div><p className="mt-4 text-xs leading-5 text-slate-500">Số liệu tóm tắt phục vụ tham khảo ngân sách và trình duyệt nội bộ.</p>
-                </div>
-              </aside>
-            </div>
-          </div>
-        </section>
-
 
         <section className="bg-[#eaf3ef] px-4 py-16">
           <div className="mx-auto grid max-w-7xl grid-cols-1 items-center gap-8 lg:grid-cols-2">
@@ -695,30 +913,6 @@ export default function B2B() {
 
         <section className="bg-white px-4 py-16"><div className="mx-auto grid max-w-7xl gap-10 lg:grid-cols-[0.7fr_1.3fr]"><div><p className="text-xs font-black uppercase tracking-[0.2em] text-[#07856e]">08 / Giải đáp {customerType === 'business' ? 'doanh nghiệp' : 'khách cá nhân'}</p><h2 className="mt-3 text-3xl font-black tracking-[-0.035em] sm:text-4xl">{customerType === 'business' ? 'Điều cần làm rõ trước khi trình ký.' : 'Thuê xe tháng: bạn cần biết gì?'}</h2><p className="mt-5 leading-7 text-slate-500">VAT 8% hiện hành, cọc, định mức 4.000 km/tháng, giao nhận và ưu đãi đều được đối chiếu theo phương án thực tế.</p></div><div>{(['business', 'personal'] as CustomerType[]).map((type) => <div key={type} hidden={customerType !== type}>{(type === 'business' ? businessFaqs : personalFaqs).map((faq) => <details key={faq.question} className="group border-b border-slate-200 py-5"><summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-black"><span>{faq.question}</span><span className="text-xl text-[#07856e] group-open:rotate-45">+</span></summary><p className="mt-4 max-w-3xl text-sm leading-7 text-slate-600">{faq.answer}</p></details>)}</div>)}</div></div></section>
 
-        <section id="monthly-lead-form" className="scroll-mt-24 bg-[#eaf3ef] px-4 py-16">
-          <div className="mx-auto grid max-w-7xl overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-xl lg:grid-cols-[0.88fr_1.12fr]">
-            <div className="bg-[#101936] p-7 text-white sm:p-10"><p className="text-xs font-black uppercase tracking-[0.2em] text-[#91f0d2]">09 / Nhận báo giá chi tiết</p><h2 className="mt-5 text-3xl font-black tracking-[-0.035em]">{customerType === 'business' ? 'Nhận báo giá để trình quản lý.' : 'Chọn xe tháng phù hợp với bạn.'}</h2><p className="mt-5 leading-7 text-slate-300">{customerType === 'business' ? 'Gửi một yêu cầu, nhận phương án thuê theo công việc. Car Match kiểm tra xe, giá và chuẩn bị các điều kiện để doanh nghiệp đối chiếu.' : 'Để lại nhu cầu và số điện thoại. Car Match kiểm tra mẫu xe, lịch, giá tháng và điều kiện để bạn cân nhắc trước khi thuê.'}</p><ul className="mt-8 space-y-4 text-sm text-slate-200">{['Chọn nhóm xe, số tháng và km dự kiến', 'Kiểm tra xe và giá thuê tháng', 'Tách rõ cọc, VAT, phí và điều kiện', 'Nhận báo giá chính thức & giữ lịch xe thực tế từ chuyên viên'].map((item) => <li key={item} className="flex gap-3"><Check className="h-5 w-5 shrink-0 text-[#91f0d2]" />{item}</li>)}</ul></div>
-            <form onSubmit={handleSubmit} className="p-6 sm:p-9">
-              <h3 className="text-2xl font-black">{customerType === 'business' ? 'Nhận phương án báo giá cho công ty' : 'Gửi yêu cầu thuê xe theo tháng'}</h3><p className="mt-2 text-sm text-slate-500">{customerType === 'business' ? 'Nhập thông tin công ty và người phụ trách.' : 'Chỉ cần thông tin liên hệ và khu vực nhận xe; không cần tên công ty hay mã số thuế.'}</p>
-              <div className="mt-5 flex items-center justify-between gap-4 rounded-xl border border-[#b9e5d6] bg-[#effaf6] p-4 text-sm"><span><small className="block text-slate-500">Phương án đang chọn</small><strong className="text-[#087462]">{customerType === 'business' ? 'Doanh nghiệp / Công ty' : 'Cá nhân / Gia đình / Chuyên gia'}</strong></span><a href="#monthly-audience" className="rounded-lg bg-white px-3 py-2 text-xs font-black text-[#07856e] shadow-sm">Đổi nhu cầu ↗</a></div>
-              <div className="mt-6 grid gap-4 sm:grid-cols-2">
-                {customerType === 'business' && <><label className="text-sm font-bold sm:col-span-2">Tên doanh nghiệp *<input required value={contact.companyName} onChange={(event) => setContact((current) => ({ ...current, companyName: event.target.value }))} className="mt-2 w-full rounded-xl border border-slate-200 px-4 py-3" placeholder="VD: Công ty TNHH ABC" /></label><label className="text-sm font-bold">Mã số thuế (không bắt buộc)<input value={contact.taxCode} onChange={(event) => setContact((current) => ({ ...current, taxCode: event.target.value }))} className="mt-2 w-full rounded-xl border border-slate-200 px-4 py-3" placeholder="Để trao đổi về hóa đơn" /></label></>}
-                <label className="text-sm font-bold">{customerType === 'business' ? 'Người phụ trách *' : 'Họ tên người thuê *'}<input required value={contact.contactName} onChange={(event) => setContact((current) => ({ ...current, contactName: event.target.value }))} className="mt-2 w-full rounded-xl border border-slate-200 px-4 py-3" placeholder="VD: Nguyễn Văn Minh" /></label>
-                <label className="text-sm font-bold">Số điện thoại *<input required type="tel" minLength={8} value={contact.phone} onChange={(event) => setContact((current) => ({ ...current, phone: event.target.value }))} className="mt-2 w-full rounded-xl border border-slate-200 px-4 py-3" placeholder="09xx xxx xxx" /></label>
-                <label className="text-sm font-bold">Email {emailRequired ? '*' : '(không bắt buộc khi chọn Zalo)'}<input required={emailRequired} type="email" value={contact.email} onChange={(event) => setContact((current) => ({ ...current, email: event.target.value }))} className="mt-2 w-full rounded-xl border border-slate-200 px-4 py-3" placeholder={customerType === 'business' ? 'ten@congty.vn' : 'nguyenvanminh@gmail.com'} /></label>
-                <label className="text-sm font-bold sm:col-span-2">Khu vực nhận xe dự kiến<input value={config.deliveryArea} onChange={(event) => updateConfig({ deliveryArea: event.target.value }, false)} className="mt-2 w-full rounded-xl border border-slate-200 px-4 py-3" placeholder="VD: Cầu Giấy, Ocean Park, Hà Nội" /></label>
-              </div>
-              <fieldset className="mt-5"><legend className="text-sm font-bold">Bạn muốn nhận báo giá qua đâu?</legend><div className="mt-3 flex flex-wrap gap-3">{(['zalo', 'email', 'both'] as PreferredChannel[]).map((channel) => <label key={channel} className={`cursor-pointer rounded-xl border px-4 py-3 text-sm font-bold ${config.preferredChannel === channel ? 'border-[#159c83] bg-[#e9f8f2] text-[#087462]' : 'border-slate-200'}`}><input type="radio" name="preferred-channel" value={channel} checked={config.preferredChannel === channel} onChange={() => updateConfig({ preferredChannel: channel })} className="mr-2 accent-[#07856e]" />{channel === 'both' ? 'Cả hai' : channel === 'email' ? 'Email' : 'Zalo'}</label>)}</div></fieldset>
-              {customerType === 'business' && <label className="mt-5 flex items-start gap-3 text-sm"><input type="checkbox" checked={config.contractSampleRequested} onChange={(event) => updateConfig({ contractSampleRequested: event.target.checked })} className="mt-1 accent-[#07856e]" /><span>Đề nghị gửi dự thảo hợp đồng phù hợp với phương án thuê.</span></label>}
-              {submitState.status === 'error' && <div role="alert" className="mt-5 rounded-xl border border-red-200 bg-red-50 p-4 text-sm font-bold text-red-700">{submitState.message} Dữ liệu bạn nhập vẫn được giữ nguyên.</div>}
-              {submitState.status === 'success' && <div role="status" className="mt-5 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800"><strong className="block">Yêu cầu đã được tiếp nhận.</strong><span className="mt-1 block">{submitState.message} Mã yêu cầu: <b>{submitState.requestId}</b>.</span></div>}
-              <button type="submit" disabled={submitState.status === 'loading' || submitState.status === 'success'} className="mt-6 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#101936] px-5 text-sm font-black text-white disabled:cursor-not-allowed disabled:opacity-60"><Send className="h-4 w-4" />{submitState.status === 'loading' ? 'Đang gửi yêu cầu…' : submitState.status === 'success' ? 'Đã gửi yêu cầu' : 'Gửi yêu cầu báo giá'}</button>
-              <div className="mt-3 grid gap-3 sm:grid-cols-2"><a href={ZALO_LINK} target="_blank" rel="noopener noreferrer" onClick={() => { trackEvent('monthly_zalo_click', { customer_type: customerType, source: 'monthly_form' }); trackZaloClick('monthly_form', { customer_type: customerType }); }} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-slate-200 text-sm font-bold"><MessageCircle className="h-4 w-4" /> Mở Zalo 0971 163 290</a><a href="mailto:info@carmatch.vn" className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-slate-200 text-sm font-bold"><Mail className="h-4 w-4" /> info@carmatch.vn</a></div>
-              <p className="mt-5 text-xs leading-5 text-slate-500">Hệ thống sẽ cấp mã tiếp nhận ngay sau khi gửi. Chuyên viên Car Match sẽ đối chiếu lịch xe và gửi báo giá chính thức, kèm dự thảo hợp đồng nếu phù hợp, qua Zalo hoặc Email của bạn.</p>
-            </form>
-          </div>
-        </section>
-
         <section className="bg-white px-4 py-12"><div className="mx-auto max-w-7xl"><h2 className="text-xl font-black">Tìm hiểu thêm trước khi thuê xe tháng</h2><div className="mt-5 flex flex-wrap gap-3">{monthlyGuides.map(([to, label]) => <Link key={to} to={to} className="rounded-full border border-slate-200 bg-[#fbfaf6] px-4 py-2 text-sm font-bold hover:border-[#159c83]">{label}</Link>)}<Link to="/xe" className="rounded-full border border-slate-200 bg-[#fbfaf6] px-4 py-2 text-sm font-bold">Danh sách xe</Link><Link to="/thue-xe-7-cho-tu-lai-ha-noi" className="rounded-full border border-slate-200 bg-[#fbfaf6] px-4 py-2 text-sm font-bold">Xe 7 chỗ</Link><Link to="/chinh-sach" className="rounded-full border border-slate-200 bg-[#fbfaf6] px-4 py-2 text-sm font-bold">Giấy tờ & điều kiện</Link></div></div></section>
       </main>
 
@@ -727,7 +921,9 @@ export default function B2B() {
         <p className="mt-4 text-sm leading-6">Phiếu tự lập từ nhu cầu đã chọn, không phải báo giá, hợp đồng hay hóa đơn chính thức. Mọi giá, xe, VAT, cọc và điều kiện cần được Car Match xác nhận.</p>
         <dl className="mt-6 grid grid-cols-2 gap-x-8 gap-y-3 text-sm">{customerType === 'business' && <><dt className="font-bold">Khách hàng</dt><dd>{contact.companyName || 'Chưa nhập'}</dd></>}<dt className="font-bold">Người liên hệ</dt><dd>{contact.contactName || 'Chưa nhập'} · {contact.phone || 'Chưa nhập'}</dd><dt className="font-bold">Mục đích</dt><dd>{scenarioLabels[config.scenario]}</dd><dt className="font-bold">Phương án xe</dt><dd>{selectedCar ? displayVehicleName(selectedCar.name) : groupLabels[config.vehicleGroup]}</dd><dt className="font-bold">Số xe / thời hạn</dt><dd>{config.quantity} xe · {config.months} tháng</dd><dt className="font-bold">Định mức gói</dt><dd>{config.expectedKm.toLocaleString('vi-VN')} km/xe/30 ngày</dd><dt className="font-bold">Hóa đơn VAT</dt><dd>{config.invoiceRequired ? 'Có yêu cầu' : 'Không yêu cầu'}</dd><dt className="font-bold">Nơi nhận</dt><dd>{config.deliveryArea || 'Chưa nhập'}</dd><dt className="font-bold">Ngân sách thuê cơ sở</dt><dd className="font-black text-[#07856e]">{formatBudget(baseBudget)}</dd>
           <dt className="font-bold">Mỗi kỳ 30 ngày gồm VAT tạm tính 8%</dt><dd>{periodWithVat || 'Theo báo giá'}</dd>
-          <dt className="font-bold">Cọc riêng cho {config.quantity} xe · tham khảo</dt><dd>{totalDeposit}</dd>
+          <dt>Ngày nhận dự kiến</dt><dd>{config.pickupDate ? dateLabel(config.pickupDate) : 'Chưa chốt'}</dd>
+          <dt>Tiền giữ lịch</dt><dd>Báo riêng theo xe và hợp đồng</dd>
+          <dt className="font-bold">Cọc bảo đảm cho {config.quantity} xe · tham khảo</dt><dd>{totalDeposit}</dd>
         </dl>
         {config.notes && <p className="mt-4 whitespace-pre-wrap break-words text-sm"><strong>Lịch và yêu cầu riêng</strong> · {config.notes}</p>}
         <div className="mt-6 rounded-xl bg-[#eef8f4] p-5"><h2 className="font-black">Cần xác nhận trước khi thuê</h2><ul className="mt-3 grid grid-cols-2 gap-2 text-sm"><li>• Xe và lịch thực tế</li><li>• Phí vượt 4.000 km</li><li>• Khoản cọc theo dòng xe</li><li>• VAT theo từng kỳ và chứng từ</li><li>• Giao nhận và đi tỉnh</li><li>• Ưu đãi dài hạn nếu có</li></ul></div>
@@ -735,7 +931,20 @@ export default function B2B() {
         <p className="absolute bottom-8 left-10 right-10 border-t border-slate-200 pt-3 text-center text-xs text-slate-500">Car Match · Thuê xe tự lái theo tháng tại Hà Nội · Phiếu dự toán tham khảo</p>
       </div>
 
-      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white/95 px-3 py-3 shadow-[0_-8px_24px_rgba(15,23,42,0.08)] backdrop-blur lg:hidden"><div className="mx-auto grid max-w-xl grid-cols-2 gap-3"><a href="#monthly-lead-form" className="flex min-h-11 items-center justify-center rounded-xl bg-[#101936] text-sm font-black text-white">Gửi yêu cầu</a><a href={PHONE_LINK} onClick={() => { trackEvent('monthly_phone_click', { customer_type: customerType, source: 'monthly_sticky' }); trackPhoneClick('monthly_sticky', { customer_type: customerType }); }} className="flex min-h-11 items-center justify-center rounded-xl border border-slate-200 text-sm font-black">Gọi 0971 163 290</a></div></div>
+      {!formVisible && (
+        <div className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white/95 px-3 py-3 shadow-lg backdrop-blur lg:hidden">
+          <div className="mx-auto grid max-w-xl grid-cols-2 gap-3">
+            <a href={nextAnchor} onClick={() => { if (nextAnchor === '#monthly-lead-form' && !isSubmitted) openContact(); }}
+              className="flex min-h-11 items-center justify-center rounded-xl bg-[#101936] text-sm font-black text-white">
+              {isSubmitted ? 'Xem mã yêu cầu' : nextAnchor === '#monthly-lead-form' ? 'Nhận báo giá' : 'Xem giá và cọc'}
+            </a>
+            <a href={PHONE_LINK} onClick={() => {
+              trackEvent('monthly_phone_click', { customer_type: customerType, source: 'monthly_sticky' });
+              trackPhoneClick('monthly_sticky', { customer_type: customerType });
+            }} className="flex min-h-11 items-center justify-center rounded-xl border border-slate-200 text-sm font-black">Gọi 0971 163 290</a>
+          </div>
+        </div>
+      )}
       <Footer />
     </div>
   );

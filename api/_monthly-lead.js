@@ -28,6 +28,13 @@ export function validateMonthlyLead(payload, idempotencyKey) {
   if (!SCENARIOS.has(payload?.scenario)) return 'invalid_scenario';
   if (!VEHICLE_GROUPS.has(payload?.vehicle_group)) return 'invalid_vehicle_group';
   if (!CHANNELS.has(payload?.preferred_contact_channel)) return 'invalid_contact_channel';
+  if (payload.monthly_followup !== undefined && !['quote', 'reserve'].includes(payload.monthly_followup)) return 'invalid_monthly_followup';
+  const pickup = payload.monthly_pickup_date;
+  if (pickup !== undefined) {
+    if (typeof pickup !== 'string' || !/^20\d\d-\d\d-\d\d$/.test(pickup)) return 'invalid_monthly_pickup';
+    const timestamp = Date.parse(pickup + 'T00:00:00Z');
+    if (!Number.isFinite(timestamp) || new Date(timestamp).toISOString().slice(0, 10) !== pickup) return 'invalid_monthly_pickup';
+  }
   if (!/^[a-zA-Z0-9:_-]{16,200}$/.test(clean(idempotencyKey, 220))) return 'invalid_idempotency_key';
   if (clean(payload.name, 120).length < 1) return 'missing_contact_name';
   if (clean(payload.phone, 32).length < 8) return 'invalid_phone';
@@ -49,6 +56,11 @@ export function buildMonthlyLeadInsert(payload, requestRef) {
   const noteLines = [
     `[MONTHLY RENTAL ${payload.customer_type === 'business' ? 'BUSINESS' : 'PERSONAL'}]`,
     `Mã yêu cầu: ${requestRef}`,
+    // Keep the structured header before all free text. Older forms can omit both fields.
+    ...(payload.monthly_followup || payload.monthly_pickup_date ? [
+      `Nhu cầu: ${payload.monthly_followup === 'reserve' ? 'Muốn giữ xe sau xác nhận' : 'Nhận báo giá'}`,
+      `Ngày nhận dự kiến: ${payload.monthly_pickup_date || 'Chưa chốt'}`,
+    ] : []),
     `Kịch bản: ${clean(payload.scenario, 40)}`,
     `Nhóm xe: ${clean(payload.vehicle_group, 40)}`,
     `Vehicle ID: ${clean(payload.vehicle_id, 80) || 'Chưa chọn'}`,

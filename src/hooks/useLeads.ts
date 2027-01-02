@@ -19,6 +19,8 @@ export interface LeadPayload {
   tax_code?: string;
   scenario?: string;
   vehicle_group?: string;
+  monthly_pickup_date?: string;
+  monthly_followup?: 'quote' | 'reserve';
   vehicle_id?: string;
   expected_km_per_vehicle_month?: number;
   days_plan?: '30';
@@ -68,7 +70,7 @@ export async function submitLead(payload: LeadPayload | { airport_transfer: Airp
   try {
     const airport = 'airport_transfer' in payload;
     const note = airport || payload.tet_rental ? undefined
-      : [payload.note, buildLeadContext(Boolean(payload.tet_owner))].filter(Boolean).join('\n\n');
+      : [payload.note, buildLeadContext(Boolean(payload.tet_owner || payload.monthly_followup))].filter(Boolean).join('\n\n');
     const headers: Record<string, string> = { 'Content-Type': 'application/json' };
     if (payload.idempotency_key) headers['Idempotency-Key'] = payload.idempotency_key;
     const res = await fetch('/api/leads', {

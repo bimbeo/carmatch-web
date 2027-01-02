@@ -245,7 +245,7 @@ export default async function handler(req, res) {
     const carInfo = insertPayload.car_model ? ` · ${insertPayload.car_model}` : '';
     await sendPushToCompany({
       title: tetRental ? (tetRental.kind === 'quote' ? 'Yêu cầu báo giá Tết' : 'Nhờ tìm xe Tết') : monthly
-        ? `🔔 ${payload.customer_type === 'business' ? 'Lead tháng doanh nghiệp' : 'Lead tháng cá nhân'}`
+        ? `🔔 ${payload.customer_type === 'business' ? 'Lead tháng doanh nghiệp' : 'Lead tháng cá nhân'}${payload.monthly_followup === 'reserve' ? ' · Muốn giữ xe' : ''}`
         : '🔔 Lead website mới',
       body: `${insertPayload.name}${carInfo}`,
       url: '/web-leads',

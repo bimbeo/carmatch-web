@@ -4229,7 +4229,7 @@ function monthlyStaticShell(vehicles = []) {
             </div>
             <aside id="monthly-builder" class="cm-static-monthly-panel">
               <h2>Nhận báo giá xe tháng nhanh</h2>
-              <p>Chọn nhóm xe, thời hạn và khu vực nhận. Car Match sẽ xác nhận lịch xe và báo giá qua Zalo.</p>
+              <p>Chọn xe và thời hạn thuê để xem tiền thuê mỗi 30 ngày và cọc bảo đảm tham khảo. Car Match kiểm tra lịch và hồ sơ trước khi hướng dẫn đặt cọc.</p>
               <form class="cm-static-monthly-quote" action="/lien-he" method="get" aria-label="Yêu cầu báo giá thuê xe tháng">
                 <input name="area" type="text" placeholder="Khu vực nhận xe: Times City, Ocean Park..." aria-label="Khu vực nhận xe">
                 <select name="carModel" aria-label="Loại xe mong muốn">
@@ -4279,7 +4279,7 @@ function monthlyStaticShell(vehicles = []) {
             <article class="cm-static-monthly-fact"><h3>Ai nên thuê xe theo tháng?</h3><p>Cư dân chung cư cần xe đi làm, gia đình cần xe cuối tuần, chủ doanh nghiệp cần xe tiếp khách, nhân sự sales/field work hoặc khách đang cân nhắc mua xe nhưng muốn dùng thử trước. Thuê tháng phù hợp khi nhu cầu có thời hạn hoặc cần giữ vốn; không mặc định rẻ hơn mua xe trong mọi trường hợp.</p></article>
             <article class="cm-static-monthly-fact"><h3>Cần chuẩn bị giấy tờ gì?</h3><p>Khách thuê cá nhân thường cần CCCD gắn chip, giấy phép lái xe hạng B còn hiệu lực, thông tin nơi nhận xe và khoản đặt cọc theo mẫu xe. Khách doanh nghiệp có thể cần thêm thông tin công ty, hợp đồng, nhu cầu chứng từ thanh toán và người phụ trách nhận bàn giao.</p></article>
             <article class="cm-static-monthly-fact"><h3>Khu vực giao xe phổ biến</h3><p>Car Match ưu tiên các khu đô thị, chung cư và văn phòng tại Hà Nội để việc giao nhận ổn định. Các khu vực được xác nhận gồm Vinhomes Ocean Park, Times City, Vinhomes Smart City, Ecopark và The Manor Central Park.</p><div class="cm-static-monthly-areas"><span>Vinhomes Ocean Park</span><span>Times City</span><span>Vinhomes Smart City</span><span>Ecopark</span><span>The Manor Central Park</span></div></article>
-            <article class="cm-static-monthly-fact"><h3>Điều kiện giá cần xác nhận</h3><p>Giá thuê chưa gồm VAT, hiện áp dụng 8%. Gói 30 ngày gồm 4.000 km/xe. Hợp đồng 3–12 tháng thanh toán từng tháng, đổi xe và trả sớm theo hợp đồng. Trước khi chốt, hai bên cần thống nhất số km/tháng, phụ phí vượt km, phí giao nhận, lịch bảo dưỡng, phạm vi đi tỉnh, trách nhiệm khi phát sinh phạt nguội và quy định trả xe sớm hoặc gia hạn hợp đồng.</p></article>
+            <article class="cm-static-monthly-fact"><h3>Tiền thuê và tiền cọc được tính thế nào?</h3><p>Giá thuê chưa gồm VAT, hiện áp dụng 8%. Gói 30 ngày gồm 4.000 km/xe. Hợp đồng 3–12 tháng thanh toán từng tháng, đổi xe và trả sớm theo hợp đồng.</p><p>Tiền giữ lịch được báo riêng theo xe và hợp đồng. Hãy đối chiếu cọc bảo đảm, điều kiện hoàn cọc, phí giao nhận và phí vượt km trước khi chuyển tiền. Gửi yêu cầu chưa giữ xe và chưa cần thanh toán.</p></article>
           </div>
         </section>
         ${staticAnswerSection({

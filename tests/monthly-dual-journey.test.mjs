@@ -84,6 +84,24 @@ test('monthly lead idempotency is deterministic and maps only supported CRM colu
   ].sort());
 });
 
+test('monthly contact intent and pickup date reach CRM without requesting or recording payment', () => {
+  const key = 'monthly:12345678-1234-1234-1234-123456789012';
+  const ref = monthlyRequestRef(key);
+  const request = payload({ monthly_pickup_date: '2028-02-29', monthly_followup: 'reserve' });
+  assert.equal(validateMonthlyLead(request, key), null);
+  const row = buildMonthlyLeadInsert(request, ref);
+  assert.deepEqual(row.note.split('\n').slice(0, 4), [
+    '[MONTHLY RENTAL BUSINESS]', 'Mã yêu cầu: ' + ref, 'Nhu cầu: Muốn giữ xe sau xác nhận', 'Ngày nhận dự kiến: 2028-02-29',
+  ]);
+  assert.equal(row.deposit_amount, undefined);
+  assert.equal(row.status, undefined);
+  assert.equal(buildMonthlyLeadInsert(payload({ monthly_followup: 'quote' }), ref).note.split('\n')[3], 'Ngày nhận dự kiến: Chưa chốt');
+  assert.equal(validateMonthlyLead(payload({ monthly_followup: 'paid' }), key), 'invalid_monthly_followup');
+  for (const date of ['2027-02-29', '2027-13-01', '01/02/2027', '2027-01-02\nFake', {}, null]) {
+    assert.equal(validateMonthlyLead(payload({ monthly_pickup_date: date }), key), 'invalid_monthly_pickup');
+  }
+});
+
 test('dual journey uses one audience state, two retained configs and no duplicate audience radio in form', async () => {
   const source = await readFile(PAGE_PATH, 'utf8');
   assert.match(source, /useState<CustomerType>\('business'\)/);
