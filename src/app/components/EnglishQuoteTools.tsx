@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { ArrowRight, Luggage, Check } from 'lucide-react';
 import { airportVehicleFit, normalizeAirportPhone, AIRPORT_LOAD_FIELDS } from '@/data/airportTransfer.mjs';
-import { RENTAL_MONTH_OPTIONS } from '@/data/monthlyTerms.mjs';
+import { MONTHLY_VAT_LABEL, RENTAL_MONTH_OPTIONS } from '@/data/monthlyTerms.mjs';
 import { useVehicles } from '@/hooks/useVehicles';
 import {
   airportQuoteUrl,
@@ -275,7 +275,7 @@ export function MonthlyQuote({ path }: { path: string }) {
               Rent per 30 days <strong>{money(budget.perPeriod)}</strong>
             </p>
             <p className="flex flex-wrap justify-between gap-1">
-              Estimated VAT (8%) <strong>{money(budget.vat)}</strong>
+              Estimated VAT ({MONTHLY_VAT_LABEL}) <strong>{money(budget.vat)}</strong>
             </p>
             <p className="flex flex-wrap justify-between gap-1 border-t border-slate-200 pt-3 font-bold">
               Per payment with VAT <span>{money(budget.perPeriod + budget.vat)}</span>

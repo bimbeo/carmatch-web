@@ -1,3 +1,12 @@
+import { estimatedMonthlyVat, MONTHLY_VAT_LABEL } from '../../src/data/monthlyTerms.mjs';
+
+// Use the quoted base rent and deposit from the example, with today's estimated VAT.
+const vf5Tax = estimatedMonthlyVat(14_000_000);
+const vf5Rent = 14_000_000 + vf5Tax;
+const vf5FirstPayment = vf5Rent + 20_000_000;
+const millions = amount => (amount / 1_000_000).toLocaleString('vi-VN');
+const dong = amount => amount.toLocaleString('vi-VN') + 'đ';
+
 const updatedAt = '2026-12-13T16:51:00+07:00';
 export const invoiceSlug = 'thue-xe-thang-co-xuat-hoa-don-khong';
 
@@ -19,7 +28,7 @@ const term = {
       <tr><td>Xpander 2023 · 7 chỗ</td><td>16</td><td>48</td><td>96</td><td>192</td></tr>
     </tbody></table></div>
     <h2>Ký 6 tháng có phải trả ngay 84 triệu đồng?</h2>
-    <p>Với VF 5, 84 triệu là tiền thuê cơ sở cho 6 kỳ. Mỗi kỳ 14 triệu cộng VAT hiện tại 8% thành 15,12 triệu. Nếu nộp cọc tham khảo 20 triệu cùng kỳ đầu, bạn cần chuẩn bị 35,12 triệu trước các phí khác. Ghi cọc một lần, theo dõi riêng đến khi đối soát.</p>
+    <p>Với VF 5, 84 triệu là tiền thuê cơ sở cho 6 kỳ. Mỗi kỳ 14 triệu cộng VAT ${MONTHLY_VAT_LABEL} thành ${millions(vf5Rent)} triệu. Nếu nộp cọc tham khảo 20 triệu cùng kỳ đầu, bạn cần chuẩn bị ${millions(vf5FirstPayment)} triệu trước các phí khác. Ghi cọc một lần, theo dõi riêng đến khi đối soát.</p>
     <p>Gói tiêu chuẩn tính theo 30 ngày. Mười hai kỳ là 360 ngày. Nếu cần xe đủ một năm từ ngày nhận đến đúng ngày đó năm sau, hãy ghi hai ngày cụ thể và hỏi cách tính những ngày còn lại.</p>
     <h2>Nên ký 6 tháng hay chia làm hai lần 3 tháng?</h2>
     <p>Giả sử vẫn chọn VF 5. Ba kỳ đầu là 42 triệu trước thuế. Nếu lúc gia hạn đơn giá tăng giả định 1 triệu mỗi kỳ, ba kỳ sau sẽ là 45 triệu. Chênh lệch 3 triệu so với giữ nguyên giá 6 kỳ là số nên cân nhắc cùng chi phí trả sớm.</p>
@@ -118,24 +127,24 @@ export const monthlyInvoiceGuide = {
   title: 'Thuê xe tháng có xuất hóa đơn công ty không? Cách tính VAT và cọc',
   seoTitle: 'Thuê xe tháng có xuất hóa đơn VAT không? Cách tính tiền',
   seoDescription: 'Car Match có xuất hóa đơn công ty. Xem ví dụ tiền thuê VF 5 trước VAT, tiền thuế, cọc riêng và thông tin cần gửi để nhận báo giá đúng tên đơn vị.',
-  excerpt: 'Car Match có thể xuất hóa đơn công ty. Giá thuê tháng niêm yết chưa gồm VAT, hiện áp dụng 8%. Tiền cọc được ghi riêng khi dự trù khoản cần chuyển.',
+  excerpt: `Car Match có thể xuất hóa đơn công ty. Giá thuê tháng niêm yết chưa gồm VAT ${MONTHLY_VAT_LABEL}. Tiền cọc được tính riêng.`,
   ctaTitle: 'Cần báo giá đứng tên công ty?',
   ctaDescription: 'Điền ngày nhận, số xe, tên doanh nghiệp và yêu cầu hóa đơn. Có thể đề nghị gửi kèm hợp đồng mẫu.',
   ctaPrimaryLabel: 'Lập yêu cầu báo giá', ctaPrimaryUrl: '/thue-xe-thang#monthly-builder',
   relatedPostSlugs: [rfq.slug, 'hop-dong-thue-xe-thang-can-dieu-khoan-gi', 'phi-vetc-xe-thue-thanh-toan-the-nao'],
   bodyHtml: `<p><strong>Hãy thống nhất đơn vị đứng tên trước khi ký.</strong> Gửi tên pháp lý, mã số thuế, địa chỉ đăng ký và email nhận hóa đơn cho Car Match. Để gửi yêu cầu ban đầu trên web, chọn khách doanh nghiệp và đánh dấu cần hóa đơn. Đối chiếu lại thông tin với kế toán khi nhận báo giá.</p>
     <h2>Ví dụ một kỳ thuê VF 5 cho công ty</h2>
-    <p>Minh họa từ <a href="/thue-xe-thang#monthly-pricing">giá Car Match ngày 13/12/2026</a> cho một VF 5 trong 30 ngày. Ví dụ không dùng thông tin khách hàng. Giả sử công ty nộp cọc cùng kỳ đầu, chưa phát sinh giao nhận hay vượt km.</p>
+    <p>Ví dụ dùng <a href="/thue-xe-thang#monthly-pricing">giá thuê cơ sở</a> của VF 5 ngày 13/12/2026 cho một kỳ 30 ngày và mức VAT hiện tại của Car Match. Giả sử công ty nộp cọc cùng kỳ đầu, chưa phát sinh giao nhận hay vượt km.</p>
     <div class="table-wrap"><table><thead><tr><th>Khoản</th><th>Số tiền</th><th>Cách đối chiếu</th></tr></thead><tbody>
       <tr><td>Tiền thuê trước VAT</td><td>14.000.000đ</td><td>1 xe × 1 kỳ</td></tr>
-      <tr><td>VAT tiền thuê</td><td>1.120.000đ</td><td>14.000.000đ × 8%</td></tr>
-      <tr><td>Tiền thuê gồm VAT</td><td>15.120.000đ</td><td>Tiền thuê cộng thuế</td></tr>
+      <tr><td>VAT tiền thuê</td><td>${dong(vf5Tax)}</td><td>14.000.000đ × ${MONTHLY_VAT_LABEL}</td></tr>
+      <tr><td>Tiền thuê gồm VAT</td><td>${dong(vf5Rent)}</td><td>Tiền thuê cộng thuế</td></tr>
       <tr><td>Cọc tham khảo</td><td>20.000.000đ</td><td>Đối chiếu điều khoản bảo đảm</td></tr>
-      <tr><td>Tổng cần chuẩn bị</td><td>35.120.000đ</td><td>Nếu nộp cọc cùng lúc</td></tr>
+      <tr><td>Tổng cần chuẩn bị</td><td>${dong(vf5FirstPayment)}</td><td>Nếu nộp cọc cùng lúc</td></tr>
     </tbody></table></div>
     <p>Trong ví dụ này, khoản chuyển ban đầu cao hơn tiền thuê sau thuế 20 triệu đồng vì có cọc. Khi lập đề nghị thanh toán, tách hai dòng và ghi chứng từ cần nhận cho từng khoản. Nếu đơn giá đã gồm VAT, không cộng thuế thêm lần nữa.</p>
     <h2>Thuê nhiều tháng thì kỳ sau tính thế nào?</h2>
-    <p>Hợp đồng 3–12 tháng tại Car Match thanh toán từng tháng. Với mỗi kỳ, kiểm tra ngày bắt đầu, ngày kết thúc, tiền thuê, mức thuế áp dụng và phần đã thanh toán. Không nhân cọc ban đầu với số kỳ. Mức 8% là mức Car Match xác nhận ở thời điểm cập nhật, cần đối chiếu lại cho kỳ sau.</p>
+    <p>Hợp đồng 3–12 tháng tại Car Match thanh toán từng tháng. Với mỗi kỳ, kiểm tra ngày bắt đầu, ngày kết thúc, tiền thuê, mức thuế áp dụng và phần đã thanh toán. Không nhân cọc ban đầu với số kỳ.</p>
     <h2>Kế toán cần hỏi thêm gì?</h2>
     <ul>
       <li><strong>Hai xe cho hai dự án.</strong> Hỏi có thể tách bảng đối soát theo biển số và mã dự án hay không. Ghi yêu cầu ngay trong <a href="/blog/mau-yeu-cau-bao-gia-thue-xe-thang">mẫu hỏi giá</a>.</li>

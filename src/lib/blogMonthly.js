@@ -1,5 +1,5 @@
 import { monthlyBudget, monthlyRequest, monthlyToday, shiftDay, dateLabel } from './monthlyGuide.ts';
-import { estimatedMonthlyVat, monthlyDeposit } from '../data/monthlyTerms.mjs';
+import { estimatedMonthlyVat, monthlyDeposit, MONTHLY_VAT_LABEL } from '../data/monthlyTerms.mjs';
 
 const money = n => n.toLocaleString('vi-VN') + 'đ';
 
@@ -68,7 +68,7 @@ export async function mountMonthlyGuide(root, form) {
       };
       const rows = [
         line(`${count} xe × ${months} kỳ, chưa VAT`, money(total)),
-        line('VAT 8% mỗi kỳ', money(tax)),
+        line(`VAT ${MONTHLY_VAT_LABEL} mỗi kỳ`, money(tax)),
         line('Mỗi kỳ gồm VAT', money(perPeriod + tax), true),
         line('Cọc riêng, tham khảo', deposit ? money(deposit * count) : 'Theo báo giá'),
       ];

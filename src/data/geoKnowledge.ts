@@ -1,3 +1,5 @@
+import { MONTHLY_VAT_LABEL } from './monthlyTerms.mjs';
+
 export type GeoRiskLevel = 'low' | 'medium' | 'high';
 export type GeoReviewStatus = 'reviewed' | 'needs-review';
 
@@ -930,7 +932,7 @@ export const geoPriorityPages: GeoPriorityPage[] = [
     topic: 'Hóa đơn VAT khi công ty thuê xe tháng',
     intent: 'informational',
     journeyStage: 'Consider',
-    directAnswer: 'Car Match có thể xuất hóa đơn công ty. Đơn giá thuê tháng chưa gồm VAT, hiện áp dụng 8% tại thời điểm 13/12/2026. Tách cọc khỏi tiền thuê và đối chiếu thuế trên báo giá từng kỳ.',
+    directAnswer: `Car Match có thể xuất hóa đơn công ty. Giá thuê tháng niêm yết chưa gồm VAT ${MONTHLY_VAT_LABEL}. Tiền cọc được tính riêng. Hãy đối chiếu tiền thuế trên báo giá từng kỳ.`,
     internalLinks: ['/thue-xe-thang', '/blog/mau-yeu-cau-bao-gia-thue-xe-thang', '/blog/thue-xe-thang-doi-xe-huy-som'],
   },
   {

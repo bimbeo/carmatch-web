@@ -178,8 +178,8 @@ test('Monthly price uses full 30-day terms, with the security deposit outside in
   assert.deepEqual(monthlyEstimate(monthly, 3), {
     perPeriod: 10000000,
     total: 30000000,
-    vat: 800000,
-    termWithVat: 32400000,
+    vat: 1000000,
+    termWithVat: 33000000,
     deposit: 15000000,
   });
   assert.equal(monthlyEstimate({ ...monthly, name: 'Other car' }, 1).deposit, null);

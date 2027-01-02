@@ -77,7 +77,7 @@ test('monthly lead idempotency is deterministic and maps only supported CRM colu
   assert.match(insert.note, /Kênh liên hệ: both/);
   assert.match(insert.note, /Doanh nghiệp: Công ty ABC/);
   assert.match(insert.note, /Km giới hạn: 4000 km\/xe\/tháng/);
-  assert.match(insert.note, /VAT: 8% - có yêu cầu hóa đơn, xác nhận thuế theo từng kỳ/);
+  assert.match(insert.note, /VAT: 10% - có yêu cầu hóa đơn, xác nhận thuế theo từng kỳ/);
   assert.deepEqual(Object.keys(insert).sort(), [
     'booking_ref', 'building', 'car_model', 'customer_type', 'duration', 'form_type',
     'name', 'note', 'phone', 'quantity', 'source',

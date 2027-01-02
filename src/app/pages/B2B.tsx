@@ -15,7 +15,7 @@ import ZaloFAB from '../components/ZaloFAB';
 import { useSEO } from '@/hooks/useSEO';
 import { trackCtaClick, trackEvent, trackPhoneClick, trackZaloClick } from '@/lib/analytics';
 import { optimizedImageSrcSet, optimizedImageUrl } from '@/lib/imageUrl';
-import { estimatedMonthlyVat, monthlyDeposit, RENTAL_MONTH_OPTIONS } from '@/data/monthlyTerms.mjs';
+import { estimatedMonthlyVat, monthlyDeposit, MONTHLY_VAT_LABEL, RENTAL_MONTH_OPTIONS } from '@/data/monthlyTerms.mjs';
 import { dateLabel, monthlyRequest, monthlyToday } from '@/lib/monthlyGuide';
 import { rentalPages } from '@/lib/rentalDiscovery';
 import { initialSchedule, isValidRange, selectionQuery } from '@/lib/rentalPlanner';
@@ -101,7 +101,7 @@ const scenarioPresets: Record<Scenario, ScenarioPreset> = {
 };
 
 const businessFaqs = [
-  { question: 'Có thể yêu cầu hóa đơn VAT theo tên và mã số thuế công ty không?', answer: 'Có. Vui lòng gửi tên pháp lý, địa chỉ, mã số thuế và email nhận hóa đơn. Giá thuê chưa gồm VAT. Mức hiện áp dụng là 8%. Đối chiếu thuế và tổng tiền từng kỳ trên báo giá.' },
+  { question: 'Có thể yêu cầu hóa đơn VAT theo tên và mã số thuế công ty không?', answer: `Có. Vui lòng gửi tên pháp lý, địa chỉ, mã số thuế và email nhận hóa đơn. Giá niêm yết chưa gồm VAT ${MONTHLY_VAT_LABEL}. Báo giá từng kỳ ghi riêng tiền thuế và tổng tiền.` },
   { question: 'Báo giá chính thức để trình duyệt cần những thông tin gì?', answer: 'Doanh nghiệp nên gửi số xe, nhóm xe, thời hạn, địa điểm bàn giao, nhu cầu hóa đơn và người phụ trách. Gói thuê áp dụng trọn 30 ngày, tự lái và định mức 4.000 km/xe/tháng.' },
   { question: 'Thuê dài hạn hoặc nhiều xe có được chiết khấu không?', answer: 'Car Match ghi nhận số tháng và số lượng để lập phương án. Không có mức giảm mặc định trên trang; mọi ưu đãi chỉ có hiệu lực khi được ghi trong báo giá chính thức.' },
 ];
@@ -534,7 +534,7 @@ export default function B2B() {
       `Tiền thuê mỗi kỳ 30 ngày gồm VAT tạm tính: ${periodWithVat || 'Theo báo giá'}`,
       `Cọc bảo đảm cho ${config.quantity} xe (tham khảo): ${totalDeposit}`,
       'Tiền giữ lịch báo riêng theo xe và hợp đồng.',
-      'Giá cơ sở chưa gồm VAT (hiện 8%), cọc và phí giao nhận. Xác nhận theo từng kỳ.',
+      `Giá cơ sở chưa gồm VAT ${MONTHLY_VAT_LABEL}, cọc và phí giao nhận. Xác nhận theo từng kỳ.`,
     ].join('\n');
     await copyMessage('estimate', summary);
   };
@@ -710,14 +710,14 @@ export default function B2B() {
                 <div id="monthly-quote" aria-live="polite" className="scroll-mt-20 bg-[#101936] p-5 text-white sm:p-6">
                   <h3 className="text-sm font-bold text-teal-200">{vehicleName} · {config.quantity} xe · {config.months} tháng</h3>
                   <p className="mt-2 text-3xl font-black tracking-tight">{periodWithVat || 'Cần báo giá riêng'}</p>
-                  <p className="mt-1 text-sm text-slate-200">{periodWithVat ? 'Mỗi 30 ngày, đã gồm VAT tạm tính 8%' : 'Car Match sẽ kiểm tra giá và lịch xe.'}</p>
+                  <p className="mt-1 text-sm text-slate-200">{periodWithVat ? `Mỗi 30 ngày, đã gồm VAT tạm tính ${MONTHLY_VAT_LABEL}` : 'Car Match sẽ kiểm tra giá và lịch xe.'}</p>
                 </div>
                 <div className="p-4 sm:p-6">
                   <dl className="space-y-2 text-sm">
                     {[
                       ...(priceForPeriod ? [
                         ['Tiền thuê mỗi kỳ', formatPrice(priceForPeriod)],
-                        ['VAT 8% tạm tính', formatPrice(estimatedMonthlyVat(priceForPeriod))],
+                        [`VAT ${MONTHLY_VAT_LABEL} tạm tính`, formatPrice(estimatedMonthlyVat(priceForPeriod))],
                         ...(config.months > 1 ? [['Cả ' + config.months + ' tháng, chưa VAT', formatBudget(baseBudget)]] : []),
                       ] : []),
                       ['Định mức', MONTHLY_INCLUDED_KM],
@@ -827,7 +827,7 @@ export default function B2B() {
                 <h2 id="monthly-pricing-title" className="text-2xl font-black tracking-tight sm:text-4xl">Bảng giá thuê xe tự lái theo tháng tại Hà Nội</h2>
                 <BlogGuideLink href="/blog/khi-nao-nen-thue-xe-theo-thang">Khi nào thuê tháng có lợi hơn thuê theo ngày?</BlogGuideLink>
                 <p id="monthly-pricing-note" className="mt-2 max-w-3xl text-sm leading-6 text-slate-600">
-                  Định mức gói tiêu chuẩn {MONTHLY_INCLUDED_KM}. Giá thuê chưa gồm VAT (hiện 8%), cọc và phí giao nhận. Gia hạn theo lịch xe và đơn giá được xác nhận.
+                  Định mức gói tiêu chuẩn {MONTHLY_INCLUDED_KM}. Giá thuê chưa gồm VAT {MONTHLY_VAT_LABEL}, cọc và phí giao nhận. Gia hạn theo lịch xe và đơn giá được xác nhận.
                 </p>
               </div>
               <label className="block text-sm font-bold">
@@ -911,7 +911,7 @@ export default function B2B() {
 
         <section className="bg-[#fbfaf6] px-4 py-16"><div className="mx-auto max-w-7xl"><div className="grid gap-4 sm:grid-cols-[1fr_0.55fr] sm:items-end"><div><p className="text-xs font-black uppercase tracking-[0.2em] text-[#07856e]">07 / Quy trình theo nhóm khách</p><h2 className="mt-3 text-3xl font-black tracking-[-0.035em] sm:text-4xl">{customerType === 'business' ? 'Rõ người duyệt. Rõ điều kiện sử dụng.' : 'Gửi nhu cầu nhanh. Nhận xe đúng hẹn.'}</h2></div><p className="text-sm leading-6 text-slate-500">Ngay khi tiếp nhận yêu cầu, chuyên viên Car Match sẽ kiểm tra lịch xe thực tế và phản hồi phương án chi tiết qua kênh bạn đã chọn.</p></div><div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">{processSteps.map(([kicker, title, text]) => <div key={kicker} className="rounded-2xl border border-slate-200 bg-white p-5"><p className="text-[10px] font-black uppercase tracking-wider text-[#07856e]">{kicker}</p><h3 className="mt-3 font-black">{title}</h3><p className="mt-2 text-sm leading-6 text-slate-500">{text}</p></div>)}</div></div></section>
 
-        <section className="bg-white px-4 py-16"><div className="mx-auto grid max-w-7xl gap-10 lg:grid-cols-[0.7fr_1.3fr]"><div><p className="text-xs font-black uppercase tracking-[0.2em] text-[#07856e]">08 / Giải đáp {customerType === 'business' ? 'doanh nghiệp' : 'khách cá nhân'}</p><h2 className="mt-3 text-3xl font-black tracking-[-0.035em] sm:text-4xl">{customerType === 'business' ? 'Điều cần làm rõ trước khi trình ký.' : 'Thuê xe tháng: bạn cần biết gì?'}</h2><p className="mt-5 leading-7 text-slate-500">VAT 8% hiện hành, cọc, định mức 4.000 km/tháng, giao nhận và ưu đãi đều được đối chiếu theo phương án thực tế.</p></div><div>{(['business', 'personal'] as CustomerType[]).map((type) => <div key={type} hidden={customerType !== type}>{(type === 'business' ? businessFaqs : personalFaqs).map((faq) => <details key={faq.question} className="group border-b border-slate-200 py-5"><summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-black"><span>{faq.question}</span><span className="text-xl text-[#07856e] group-open:rotate-45">+</span></summary><p className="mt-4 max-w-3xl text-sm leading-7 text-slate-600">{faq.answer}</p></details>)}</div>)}</div></div></section>
+        <section className="bg-white px-4 py-16"><div className="mx-auto grid max-w-7xl gap-10 lg:grid-cols-[0.7fr_1.3fr]"><div><p className="text-xs font-black uppercase tracking-[0.2em] text-[#07856e]">08 / Giải đáp {customerType === 'business' ? 'doanh nghiệp' : 'khách cá nhân'}</p><h2 className="mt-3 text-3xl font-black tracking-[-0.035em] sm:text-4xl">{customerType === 'business' ? 'Điều cần làm rõ trước khi trình ký.' : 'Thuê xe tháng: bạn cần biết gì?'}</h2><p className="mt-5 leading-7 text-slate-500">VAT {MONTHLY_VAT_LABEL}, cọc, định mức 4.000 km/tháng, giao nhận và ưu đãi đều được đối chiếu theo phương án thực tế.</p></div><div>{(['business', 'personal'] as CustomerType[]).map((type) => <div key={type} hidden={customerType !== type}>{(type === 'business' ? businessFaqs : personalFaqs).map((faq) => <details key={faq.question} className="group border-b border-slate-200 py-5"><summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-black"><span>{faq.question}</span><span className="text-xl text-[#07856e] group-open:rotate-45">+</span></summary><p className="mt-4 max-w-3xl text-sm leading-7 text-slate-600">{faq.answer}</p></details>)}</div>)}</div></div></section>
 
         <section className="bg-white px-4 py-12"><div className="mx-auto max-w-7xl"><h2 className="text-xl font-black">Tìm hiểu thêm trước khi thuê xe tháng</h2><div className="mt-5 flex flex-wrap gap-3">{monthlyGuides.map(([to, label]) => <Link key={to} to={to} className="rounded-full border border-slate-200 bg-[#fbfaf6] px-4 py-2 text-sm font-bold hover:border-[#159c83]">{label}</Link>)}<Link to="/xe" className="rounded-full border border-slate-200 bg-[#fbfaf6] px-4 py-2 text-sm font-bold">Danh sách xe</Link><Link to="/thue-xe-7-cho-tu-lai-ha-noi" className="rounded-full border border-slate-200 bg-[#fbfaf6] px-4 py-2 text-sm font-bold">Xe 7 chỗ</Link><Link to="/chinh-sach" className="rounded-full border border-slate-200 bg-[#fbfaf6] px-4 py-2 text-sm font-bold">Giấy tờ & điều kiện</Link></div></div></section>
       </main>
@@ -920,7 +920,7 @@ export default function B2B() {
         <div className="flex items-start justify-between border-b-2 border-[#101936] pb-5"><div><p className="text-sm font-black text-[#07856e]">CAR MATCH · MONTHLY RENTAL</p><h2 className="mt-2 text-2xl font-black">{customerType === 'business' ? 'PHIẾU ĐỀ XUẤT PHƯƠNG ÁN THUÊ XE' : 'PHIẾU TÓM TẮT NHU CẦU THUÊ XE THÁNG'}</h2></div><span className="border border-[#07856e] px-3 py-2 text-xs font-black text-[#07856e]">DỰ TOÁN THAM KHẢO</span></div>
         <p className="mt-4 text-sm leading-6">Phiếu tự lập từ nhu cầu đã chọn, không phải báo giá, hợp đồng hay hóa đơn chính thức. Mọi giá, xe, VAT, cọc và điều kiện cần được Car Match xác nhận.</p>
         <dl className="mt-6 grid grid-cols-2 gap-x-8 gap-y-3 text-sm">{customerType === 'business' && <><dt className="font-bold">Khách hàng</dt><dd>{contact.companyName || 'Chưa nhập'}</dd></>}<dt className="font-bold">Người liên hệ</dt><dd>{contact.contactName || 'Chưa nhập'} · {contact.phone || 'Chưa nhập'}</dd><dt className="font-bold">Mục đích</dt><dd>{scenarioLabels[config.scenario]}</dd><dt className="font-bold">Phương án xe</dt><dd>{selectedCar ? displayVehicleName(selectedCar.name) : groupLabels[config.vehicleGroup]}</dd><dt className="font-bold">Số xe / thời hạn</dt><dd>{config.quantity} xe · {config.months} tháng</dd><dt className="font-bold">Định mức gói</dt><dd>{config.expectedKm.toLocaleString('vi-VN')} km/xe/30 ngày</dd><dt className="font-bold">Hóa đơn VAT</dt><dd>{config.invoiceRequired ? 'Có yêu cầu' : 'Không yêu cầu'}</dd><dt className="font-bold">Nơi nhận</dt><dd>{config.deliveryArea || 'Chưa nhập'}</dd><dt className="font-bold">Ngân sách thuê cơ sở</dt><dd className="font-black text-[#07856e]">{formatBudget(baseBudget)}</dd>
-          <dt className="font-bold">Mỗi kỳ 30 ngày gồm VAT tạm tính 8%</dt><dd>{periodWithVat || 'Theo báo giá'}</dd>
+          <dt className="font-bold">Mỗi kỳ 30 ngày gồm VAT tạm tính {MONTHLY_VAT_LABEL}</dt><dd>{periodWithVat || 'Theo báo giá'}</dd>
           <dt>Ngày nhận dự kiến</dt><dd>{config.pickupDate ? dateLabel(config.pickupDate) : 'Chưa chốt'}</dd>
           <dt>Tiền giữ lịch</dt><dd>Báo riêng theo xe và hợp đồng</dd>
           <dt className="font-bold">Cọc bảo đảm cho {config.quantity} xe · tham khảo</dt><dd>{totalDeposit}</dd>

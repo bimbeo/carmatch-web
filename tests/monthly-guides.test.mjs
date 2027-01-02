@@ -48,6 +48,19 @@ test('five distinct monthly articles have covers, answers, useful links and the 
   assert.equal(covers.size, 5);
 });
 
+test('monthly guides and the invoice summary agree on VAT and the first payment', () => {
+  const answer = geoPriorityPages.find(page => page.path === '/blog/' + invoiceSlug);
+  for (const text of [posts[0].bodyHtml, posts[4].bodyHtml, posts[4].excerpt, answer.directAnswer]) {
+    assert.match(text, /10%/);
+    assert.doesNotMatch(text, /\b8%/);
+  }
+  for (const amount of ['1.400.000đ', '15.400.000đ', '35.400.000đ']) {
+    assert.ok(posts[4].bodyHtml.includes(amount), amount);
+  }
+  assert.match(posts[0].bodyHtml, /15,4 triệu/);
+  assert.match(posts[0].bodyHtml, /35,4 triệu/);
+});
+
 test('keep original invoice publication and yield to newer editorial changes', () => {
   assert.equal(posts[4].publishedAt, invoice.publishedAt);
   assert.equal(posts[4].title, monthlyInvoiceGuide.title);
@@ -64,7 +77,8 @@ test('30-day periods use local start dates, keep deposit separate and never manu
   assert.equal(shiftDay('2026-12-13', 60), '2027-02-11');
   const vf5 = monthlyBudget(14000000, 1, 6);
   assert.deepEqual(vf5, { perPeriod: 14000000, total: 84000000 });
-  assert.equal(vf5.perPeriod + estimatedMonthlyVat(vf5.perPeriod) + monthlyDeposit('VinFast VF 5'), 35120000);
+  assert.equal(estimatedMonthlyVat(vf5.perPeriod), 1_400_000);
+  assert.equal(vf5.perPeriod + estimatedMonthlyVat(vf5.perPeriod) + monthlyDeposit('VinFast VF 5'), 35_400_000);
   assert.deepEqual(monthlyBudget(16000000, 2, 2), { perPeriod: 32000000, total: 64000000 });
   for (const args of [[0,1,1], [null,1,1], [1,0,1], [1,1,4], [10000000,51,12]]) assert.equal(monthlyBudget(...args), null);
 });
@@ -96,7 +110,7 @@ test('two-month project reaches CRM with the actual need distinct from the 4,000
   };
   assert.equal(validateMonthlyLead(payload, 'monthly:12345678-1234-1234-1234-123456789012'), null);
   const { note } = buildMonthlyLeadInsert(payload, 'CMTH-12345');
-  for (const detail of ['13/12/2026','2 tháng','4.200 km','3 người lái','4000 km','VAT: 8%']) assert.ok(note.includes(detail), detail);
+  for (const detail of ['13/12/2026','2 tháng','4.200 km','3 người lái','4000 km','VAT: 10%']) assert.ok(note.includes(detail), detail);
 });
 
 test('offline comparison reconciles the three example quotes, separates deposits and flags unknown rates', () => {

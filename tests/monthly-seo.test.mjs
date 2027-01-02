@@ -26,7 +26,8 @@ test('monthly-rental page covers dual journeys, shared pricing, EV and long-term
   assert.doesNotMatch(source, /fallbackCars/);
   assert.match(source, /4\.000 km\/(?:xe\/)?tháng/);
   assert.match(source, /Cọc tham khảo \$\{formatPrice\(deposit\)\}/);
-  assert.match(source, /VAT 8%/);
+  assert.ok(source.includes('VAT ${MONTHLY_VAT_LABEL} tạm tính'));
+  assert.doesNotMatch(source, /VAT[^\n]{0,50}\b8%/);
   assert.match(source, /const budget = rentalBudget\(monthlyPrice\)/);
   assert.match(source, /const baseBudget = rentalBudget\(baseMonthlyPrice/);
   assert.match(source, /Gia hạn theo lịch xe và đơn giá được xác nhận/);

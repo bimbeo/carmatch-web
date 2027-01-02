@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { RENTAL_MONTH_OPTIONS } from '../src/data/monthlyTerms.mjs';
+import { MONTHLY_VAT_LABEL, RENTAL_MONTH_OPTIONS } from '../src/data/monthlyTerms.mjs';
 
 const CUSTOMER_TYPES = new Set(['business', 'personal']);
 const SCENARIOS = new Set(['sales', 'project', 'manager', 'fleet', 'commute', 'family', 'expert', 'temporary']);
@@ -75,7 +75,7 @@ export function buildMonthlyLeadInsert(payload, requestRef) {
     `Mã số thuế: ${payload.customer_type === 'business' ? clean(payload.tax_code, 40) || 'Không cung cấp' : 'Không áp dụng'}`,
     payload.source_page === '/thue-xe-thang-cho-doanh-nghiep-ha-noi'
       ? `Yêu cầu hóa đơn công ty: ${boolLabel(payload.invoice_required)}`
-      : `VAT: ${payload.invoice_required === true ? '8% - có yêu cầu hóa đơn, xác nhận thuế theo từng kỳ' : 'Không yêu cầu hóa đơn'}`,
+      : `VAT: ${payload.invoice_required === true ? MONTHLY_VAT_LABEL + ' - có yêu cầu hóa đơn, xác nhận thuế theo từng kỳ' : 'Không yêu cầu hóa đơn'}`,
     `Cần báo giá chính thức: ${boolLabel(payload.formal_quote_required)}`,
     `Yêu cầu mẫu hợp đồng: ${boolLabel(payload.contract_sample_requested)}`,
     `Nguồn: ${clean(payload.source_page, 80) || '/thue-xe-thang'}`,
